@@ -1,0 +1,10 @@
+{
+  "index": {
+    "fields": [
+      "document_type",
+      "lifecycle_status"
+    ]
+  },
+  "name": "trades-by-status",
+  "type": "json"
+}

@@ -1,0 +1,11 @@
+{
+  "index": {
+    "fields": [
+      "document_type",
+      "status",
+      "severity"
+    ]
+  },
+  "name": "exceptions-by-status-severity",
+  "type": "json"
+}

@@ -1,0 +1,10 @@
+{
+  "index": {
+    "fields": [
+      "document_type",
+      "status"
+    ]
+  },
+  "name": "confirmations-by-status",
+  "type": "json"
+}
