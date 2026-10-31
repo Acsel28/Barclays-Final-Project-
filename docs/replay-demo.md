@@ -10,6 +10,22 @@ to each record's `originalTopic`, and detects success/re-failure using DLQ offse
   `cd libs/capstone-events-common && mvn install`
 - Harness and replay service built (or run with `mvn spring-boot:run`).
 
+## Before the demo — start from an empty DLQ
+
+The Phase 6 run left demo records in `deadletter.trade`. Purge the broker volume
+so the "watch the DLQ fill up" moment is clean:
+
+```bash
+make clean && make up
+```
+
+Then rebuild/restart the harness and replay service. To clear only the harness's
+in-memory idempotency and run counters without a restart:
+
+```bash
+curl -X POST 'localhost:8091/api/harness/reset'
+```
+
 ## Terminal A — harness with exhaust ON
 
 ```bash
@@ -190,7 +206,11 @@ or reset its offsets.)
 4. Replay success is inferred from "no newer DLQ entry after the in-flight
    window"; there is no success-topic listener. Freshness uses the DLQ record's
    Kafka timestamp (not consumption order, which is unstable across partitions),
-   and identity is `(dlqPartition, dlqOffset)`.
+   and identity is `(dlqPartition, dlqOffset)`. Ties on the Kafka timestamp are
+   broken by `(partition, offset)` for determinism.
+5. The 30 s `in-flight-window-seconds` is an assumption tuned above local p99;
+   production would derive it from measured p99 or replace it with a CouchDB
+   replay-status check.
 
 ## Live-verified results
 

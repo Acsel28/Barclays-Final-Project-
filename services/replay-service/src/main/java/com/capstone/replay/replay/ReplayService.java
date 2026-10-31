@@ -1,10 +1,12 @@
 package com.capstone.replay.replay;
 
 import com.capstone.events.EventHeaders;
+import com.capstone.events.logging.MdcContext;
 import com.capstone.replay.audit.ReplayAuditEvent;
 import com.capstone.replay.audit.ReplayAuditRepository;
 import com.capstone.replay.dlq.DlqEntry;
 import com.capstone.replay.dlq.DlqIndex;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.common.header.internals.RecordHeaders;
 import org.slf4j.Logger;
@@ -16,6 +18,8 @@ import org.springframework.stereotype.Service;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -27,6 +31,7 @@ public class ReplayService {
     private final ReplayHistory history;
     private final ReplayAuditRepository audit;
     private final KafkaTemplate<String, String> kafka;
+    private final MeterRegistry registry;
 
     @Value("${replay.max-replays:3}")
     int maxReplays;
@@ -35,11 +40,13 @@ public class ReplayService {
     int inFlightWindowSeconds;
 
     public ReplayService(DlqIndex dlqIndex, ReplayHistory history,
-                         ReplayAuditRepository audit, KafkaTemplate<String, String> kafka) {
+                         ReplayAuditRepository audit, KafkaTemplate<String, String> kafka,
+                         MeterRegistry registry) {
         this.dlqIndex = dlqIndex;
         this.history = history;
         this.audit = audit;
         this.kafka = kafka;
+        this.registry = registry;
     }
 
     public Decision decide(String messageId) {
@@ -76,6 +83,21 @@ public class ReplayService {
     public ReplayResult replay(String messageId, String replayedBy) {
         Decision decision = decide(messageId);
 
+        Map<String, String> mdc = new LinkedHashMap<>();
+        mdc.put("messageId", messageId);
+        mdc.put("replayedBy", replayedBy);
+        if (decision.entry() != null) {
+            String correlationId = decision.entry().allHeaders().get(EventHeaders.CORRELATION_ID);
+            if (correlationId != null) {
+                mdc.put("correlationId", correlationId);
+            }
+        }
+        try (var ignored = MdcContext.open(mdc)) {
+            return doReplay(decision, messageId, replayedBy);
+        }
+    }
+
+    private ReplayResult doReplay(Decision decision, String messageId, String replayedBy) {
         audit.save(new ReplayAuditEvent(
                 UUID.randomUUID().toString(), messageId,
                 "REPLAY_REQUESTED",
@@ -84,6 +106,8 @@ public class ReplayService {
                 decision.last() == null ? 0 : decision.last().replayCount()));
 
         if (decision.decision() != ReplayDecision.REPLAYABLE) {
+            registry.counter("replay.requests",
+                    "outcome", decision.decision().name()).increment();
             audit.save(new ReplayAuditEvent(
                     UUID.randomUUID().toString(), messageId,
                     "REPLAY_REJECTED",
@@ -115,6 +139,7 @@ public class ReplayService {
                 replayCount, entry.dlqPartition(), entry.dlqOffset());
         history.record(replayRecord);
 
+        registry.counter("replay.requests", "outcome", "PUBLISHED").increment();
         audit.save(new ReplayAuditEvent(
                 replayId, messageId, "REPLAY_PUBLISHED",
                 entry.originalTopic(), replayedBy, Instant.now(), null, replayCount));

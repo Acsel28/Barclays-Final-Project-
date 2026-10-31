@@ -10,12 +10,16 @@ import com.capstone.events.idempotency.IdempotencyService;
 import com.capstone.harness.config.HarnessFlags;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
+import java.time.Duration;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
@@ -31,6 +35,9 @@ public class TradeRawListener {
     private final ObjectMapper mapper;
     private final IdempotencyService idempotency;
     private final HarnessFlags flags;
+    private final Counter consumed;
+    private final Counter duplicates;
+    private final Timer e2eLatency;
 
     // Tracks messageIds for which we've already thrown the simulateTimeout error.
     // On retry, the same messageId arrives -> we skip the throw and pass.
@@ -44,10 +51,36 @@ public class TradeRawListener {
     public final AtomicLong timeoutRetriesPassed = new AtomicLong();
     public final AtomicLong duplicatesIgnored = new AtomicLong();
 
-    public TradeRawListener(ObjectMapper mapper, IdempotencyService idempotency, HarnessFlags flags) {
+    /** Harness/demo helper: drop per-run state; Micrometer counters stay cumulative. */
+    public void resetRuntimeState() {
+        timeoutThrownOnce.clear();
+        received.set(0);
+        parsed.set(0);
+        parseFailures.set(0);
+        transientThrows.set(0);
+        timeoutRetriesPassed.set(0);
+        duplicatesIgnored.set(0);
+    }
+
+    public TradeRawListener(ObjectMapper mapper, IdempotencyService idempotency,
+                            HarnessFlags flags, MeterRegistry registry) {
         this.mapper = mapper;
         this.idempotency = idempotency;
         this.flags = flags;
+        this.consumed = Counter.builder("trades.consumed")
+                .description("Records delivered to the ingestion stage, including retries")
+                .tag("stage", Stages.INGESTION)
+                .register(registry);
+        this.duplicates = Counter.builder("trades.duplicates.ignored")
+                .description("Duplicate messageIds ignored by the idempotency gate")
+                .tag("stage", Stages.INGESTION)
+                .register(registry);
+        this.e2eLatency = Timer.builder("trade.e2e.latency")
+                .description("Producer send to ingestion parse success")
+                .tag("stage", Stages.INGESTION)
+                .publishPercentiles(0.5, 0.95)
+                .publishPercentileHistogram()
+                .register(registry);
     }
 
     @KafkaListener(
@@ -57,6 +90,7 @@ public class TradeRawListener {
     )
     public void onTradeRaw(ConsumerRecord<String, String> record) {
         received.incrementAndGet();
+        consumed.increment();
         String messageId = HeaderBuilder.get(record.headers(), EventHeaders.MESSAGE_ID);
         String idemKey = messageId != null
                 ? messageId
@@ -65,6 +99,7 @@ public class TradeRawListener {
         // --- Idempotency gate (contract §6): only COMPLETED blocks ---
         if (!idempotency.tryAcquire(idemKey, Stages.INGESTION)) {
             duplicatesIgnored.incrementAndGet();
+            duplicates.increment();
             log.info("Duplicate ignored: messageId={} stage={}", messageId, Stages.INGESTION);
             return;
         }
@@ -118,6 +153,10 @@ public class TradeRawListener {
             }
 
             parsed.incrementAndGet();
+            if (record.timestamp() > 0) {
+                e2eLatency.record(Duration.ofMillis(
+                        Math.max(0L, System.currentTimeMillis() - record.timestamp())));
+            }
             idempotency.markCompleted(idemKey, Stages.INGESTION);
             log.info("OK tradeId={} productType={} messageId={}",
                     tradeId, trade.path("productType").asText("?"), messageId);

@@ -2,6 +2,8 @@ package com.capstone.events.error;
 
 import com.capstone.events.EventHeaders;
 import com.capstone.events.Topics;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.header.Headers;
@@ -11,6 +13,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
 import org.springframework.kafka.listener.DefaultErrorHandler;
+import org.springframework.kafka.listener.RetryListener;
 import org.springframework.kafka.support.serializer.DeserializationException;
 import org.springframework.util.backoff.ExponentialBackOff;
 
@@ -33,6 +36,17 @@ public final class ErrorHandlerFactory {
 
     public static DefaultErrorHandler create(String stage, String serviceName,
                                              KafkaTemplate<String, String> dlqTemplate) {
+        return create(stage, serviceName, dlqTemplate, null);
+    }
+
+    /**
+     * Same handler, plus Micrometer counters when a registry is supplied:
+     *  trades.retried{stage}    - retry-triggering failures (initial + retries)
+     *  trades.deadletter{stage,reason} - records recovered to deadletter.trade
+     */
+    public static DefaultErrorHandler create(String stage, String serviceName,
+                                             KafkaTemplate<String, String> dlqTemplate,
+                                             MeterRegistry meterRegistry) {
 
         var backoff = new ExponentialBackOff(1000L, 2.0); // 1s, 2s, 4s
         backoff.setMaxInterval(4000L);
@@ -55,11 +69,41 @@ public final class ErrorHandlerFactory {
                 org.springframework.messaging.converter.MessageConversionException.class);
         handler.setCommitRecovered(true); // commit offset once the DLQ publish succeeds
 
-        handler.setRetryListeners((record, ex, deliveryAttempt) ->
+        if (meterRegistry == null) {
+            handler.setRetryListeners((record, ex, deliveryAttempt) ->
+                    log.warn("Retry attempt {} for messageId={} stage={} cause={}",
+                            deliveryAttempt,
+                            headerAsString(record.headers(), EventHeaders.MESSAGE_ID),
+                            stage, ex.toString()));
+            return handler;
+        }
+
+        Counter retried = Counter.builder("trades.retried")
+                .description("Retry-triggering failures (initial failure and each retry)")
+                .tag("stage", stage)
+                .register(meterRegistry);
+
+        handler.setRetryListeners(new RetryListener() {
+            @Override
+            public void failedDelivery(ConsumerRecord<?, ?> record, Exception ex, int deliveryAttempt) {
                 log.warn("Retry attempt {} for messageId={} stage={} cause={}",
                         deliveryAttempt,
                         headerAsString(record.headers(), EventHeaders.MESSAGE_ID),
-                        stage, ex.toString()));
+                        stage, ex.toString());
+                if (!isPermanent(ex)) {
+                    retried.increment();
+                }
+            }
+
+            @Override
+            public void recovered(ConsumerRecord<?, ?> record, Exception ex) {
+                String reason = isPermanent(ex) ? "PERMANENT" : "TRANSIENT";
+                meterRegistry.counter("trades.deadletter",
+                        "stage", stage, "reason", reason).increment();
+                log.warn("Dead-lettered messageId={} stage={} reason={}",
+                        headerAsString(record.headers(), EventHeaders.MESSAGE_ID), stage, reason);
+            }
+        });
 
         return handler;
     }

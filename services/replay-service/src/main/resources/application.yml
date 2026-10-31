@@ -17,7 +17,27 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: ${spring.application.name}
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: replay-service
+    description: DLQ replay service
+    version: 1.0.0
+
+logging:
+  level:
+    org.apache.kafka: WARN
+    org.springframework.kafka: WARN
 
 replay:
   max-replays: 3

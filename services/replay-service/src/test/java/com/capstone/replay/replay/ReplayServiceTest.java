@@ -4,6 +4,7 @@ import com.capstone.replay.audit.ReplayAuditEvent;
 import com.capstone.replay.audit.ReplayAuditRepository;
 import com.capstone.replay.dlq.DlqEntry;
 import com.capstone.replay.dlq.DlqIndex;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -13,11 +14,13 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class ReplayServiceTest {
 
     private DlqIndex index;
     private ReplayHistory history;
+    private SimpleMeterRegistry registry;
     private ReplayService service;
 
     private final ReplayAuditRepository noopAudit = new ReplayAuditRepository() {
@@ -30,7 +33,8 @@ class ReplayServiceTest {
     void setUp() {
         index = new DlqIndex();
         history = new ReplayHistory();
-        service = new ReplayService(index, history, noopAudit, null);
+        registry = new SimpleMeterRegistry();
+        service = new ReplayService(index, history, noopAudit, null, registry);
         ReflectionTestUtils.setField(service, "maxReplays", 3);
         ReflectionTestUtils.setField(service, "inFlightWindowSeconds", 30);
     }
@@ -75,6 +79,14 @@ class ReplayServiceTest {
                 "system", Instant.now().minusSeconds(60), 1, 0, 1));
         index.add(entry("MSG-D", 0, 2, "TRANSIENT"));
         assertEquals(ReplayDecision.REPLAYABLE, service.decide("MSG-D").decision());
+    }
+
+    @Test
+    void rejectionIncrementsReplayRequestMetric() {
+        index.add(entry("MSG-P", 0, 1, "PERMANENT"));
+        assertThrows(ReplayException.class, () -> service.replay("MSG-P", "tanay"));
+        assertEquals(1.0, registry.get("replay.requests")
+                .tag("outcome", "NOT_REPLAYABLE").counter().count());
     }
 
     @Test

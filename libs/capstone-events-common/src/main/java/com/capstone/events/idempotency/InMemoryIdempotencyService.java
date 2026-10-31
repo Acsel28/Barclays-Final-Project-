@@ -45,5 +45,10 @@ public class InMemoryIdempotencyService implements IdempotencyService {
         map.put(key(messageId, stage), new Entry(Status.FAILED, Instant.now()));
     }
 
+    /** Harness/demo helper: forget all idempotency state without a restart. */
+    public void reset() {
+        map.clear();
+    }
+
     private static String key(String messageId, String stage) { return stage + "::" + messageId; }
 }

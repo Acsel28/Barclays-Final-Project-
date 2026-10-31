@@ -24,15 +24,18 @@ public class ProducerController {
             @RequestParam(defaultValue = "500") int count,
             @RequestParam(defaultValue = "42") long seed,
             @RequestParam(required = false) Integer rate,
-            @RequestParam(required = false) String scenario) throws Exception {
+            @RequestParam(required = false) String scenario,
+            @RequestParam(required = false) String outputDir) throws Exception {
 
+        Path out = Path.of(outputDir != null && !outputDir.isBlank() ? outputDir : defaultOutDir);
         CliOptions opt = new CliOptions(count, seed, rate, scenario,
-                null, false, Path.of(defaultOutDir));
+                null, false, out);
         runner.execute(opt);
         return ResponseEntity.ok(Map.of(
                 "status", "ok",
                 "count", count,
                 "seed", seed,
-                "scenario", scenario == null ? "MIXED" : scenario));
+                "scenario", scenario == null ? "MIXED" : scenario,
+                "outputDir", out.toString()));
     }
 }

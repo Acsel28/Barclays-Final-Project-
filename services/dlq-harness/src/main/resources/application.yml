@@ -14,8 +14,24 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: ${spring.application.name}
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: dlq-harness
+    description: Retry and DLQ harness
+    version: 1.0.0
 
 logging:
-  pattern:
-    console: "%d{HH:mm:ss.SSS} %-5level [%X{correlationId:-}] [%X{messageId:-}] %logger{20} - %msg%n"
+  level:
+    org.apache.kafka: WARN
+    org.springframework.kafka: WARN

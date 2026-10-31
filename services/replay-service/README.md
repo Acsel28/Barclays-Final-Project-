@@ -44,7 +44,12 @@ Status mapping: `404 NOT_FOUND`, `422 NOT_REPLAYABLE`, `429 MAX_REPLAYS`,
 
 "Newer" compares `(dlqPartition, dlqOffset)`; a partition change counts as a
 fresh entry. "Latest" uses the DLQ record's Kafka timestamp, not consumption
-order (which is unstable across partitions).
+order (which is unstable across partitions). Timestamp ties are broken by
+`(partition, offset)` for determinism.
+
+The 30s `in-flight-window-seconds` is an assumption: it is tuned to exceed local
+p99 end-to-end latency. A production deployment would derive it from measured
+p99 or replace it with a CouchDB-backed replay-status check.
 
 ## Design notes and deviations
 

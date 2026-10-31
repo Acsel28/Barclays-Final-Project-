@@ -3,6 +3,7 @@ package com.capstone.harness.config;
 import com.capstone.events.Stages;
 import com.capstone.events.error.ErrorHandlerFactory;
 import com.capstone.events.logging.CorrelationIdRecordInterceptor;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
@@ -24,8 +25,9 @@ import org.springframework.kafka.listener.DefaultErrorHandler;
 public class ErrorHandlerConfig {
 
     @Bean(name = "ingestionErrorHandler")
-    public DefaultErrorHandler ingestionErrorHandler(KafkaTemplate<String, String> dlqTemplate) {
-        return ErrorHandlerFactory.create(Stages.INGESTION, "dlq-harness", dlqTemplate);
+    public DefaultErrorHandler ingestionErrorHandler(KafkaTemplate<String, String> dlqTemplate,
+                                                     MeterRegistry registry) {
+        return ErrorHandlerFactory.create(Stages.INGESTION, "dlq-harness", dlqTemplate, registry);
     }
 
     @Bean

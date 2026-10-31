@@ -30,6 +30,15 @@ class InMemoryIdempotencyServiceTest {
     }
 
     @Test
+    void resetClearsCompletedState() {
+        assertTrue(svc.tryAcquire("MSG-5", "INGESTION"));
+        svc.markCompleted("MSG-5", "INGESTION");
+        assertFalse(svc.tryAcquire("MSG-5", "INGESTION"));
+        svc.reset();
+        assertTrue(svc.tryAcquire("MSG-5", "INGESTION"));
+    }
+
+    @Test
     void stageIsPartOfTheKey() {
         assertTrue(svc.tryAcquire("MSG-4", "INGESTION"));
         svc.markCompleted("MSG-4", "INGESTION");
