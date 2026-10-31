@@ -14,12 +14,12 @@
 | Format | JSON, UTF-8, `camelCase` field names |
 | Timestamps | ISO-8601 UTC, e.g. `2026-01-15T10:30:00Z` |
 | Dates | `YYYY-MM-DD` |
-| ID formats | `MSG-000001`, `CORR-10001`, `TRD-10001`, `EXC-<tradeId>-<n>`, `CNF-<tradeId>-<version>`, `WI-<n>` |
+| ID formats | `MSG-000001`, `CORR-10001`, `TRD-10001`, `EXC-<tradeId>-<tradeVersion>-<category>`, `CNF-<tradeId>-<tradeVersion>`, `WI-<exceptionId>` |
 | Schema version | `capstone-fpml-json-1.0` |
 | Partition key | `tradeId` (all events of one trade stay in order). If the JSON is unparseable, use `messageId` from the header. |
 | Broker | Apache Kafka (KRaft). Local: `localhost:9092`. Inside Docker: `kafka:29092` |
 | Delivery | At-least-once. Consumers MUST be idempotent (section 6). |
-| Constants | Topic, header and stage names live in the shared library (`Topics`, `Headers`, `Stages`). No string literals in service code. |
+| Constants | Topic, header and stage names live in the shared library (`Topics`, `EventHeaders`, `Stages`). No string literals in service code. |
 
 ## 2. Topics
 
@@ -32,13 +32,15 @@ Local setup: 1 broker, replication factor 1, **3 partitions per topic**. (Design
 | `trade.enriched` | M3 Enrichment | M3 STP rules (`stp-group`) | tradeId | 7d |
 | `stp.validated` | M3 STP rules | M3 Confirmation (`confirmation-group`), M4 Exception service (`exception-group`) | tradeId | 7d |
 | `confirmation.generated` | M3 Confirmation | M5 persistence / status APIs (`persistence-group`) | tradeId | 7d |
-| `exception.created` | M4 Exception service (and M3 for validation failures) | M4 Classifier (`classification-group`) | tradeId | 14d |
+| `exception.created` | M4 Exception service (**single writer**) | M4 Classifier (`classification-group`) | tradeId | 14d |
 | `exception.classified` | M4 Classifier | M4 Work-item linker (`workitem-group`) | tradeId | 14d |
 | `workitem.linked` | M4 Work-item linker | M5 persistence (`persistence-group`) | tradeId | 14d |
 | `manual.review.required` | M4 Classifier | M5 persistence / UI via API (`persistence-group`) | tradeId | 14d |
 | `deadletter.trade` | Error handler (any consumer) | Replay service (`replay-group`) | tradeId or messageId | 30d |
 
 Total: **10 topics**. No separate retry topics in v1 (retries are in-process with backoff, section 7).
+
+M3 publishes `stp.validated` (PASS/FAIL) only. M4 is the **only** producer of `exception.created`: it turns a FAIL into an exception event. No other service writes that topic.
 
 ## 3. Kafka headers (frozen names)
 
@@ -53,6 +55,8 @@ Metadata travels in headers so the JSON body stays clean.
 | `stage` | Each service | `ENRICHMENT` | Stage that last produced/handled the record |
 | `createdTimestamp` | Producer | `2026-01-15T10:30:00Z` | Used for end-to-end latency (STP SLA) |
 | `simulateTimeout` | Producer (test only) | `true` | Demo flag: consumer throws a transient error on first attempt |
+
+`simulateTimeout` is a **Kafka header**, not a body field. It is test-only: set it to `true` to make the consumer throw one `TransientProcessingException` and exercise the retry path. Never set it in production or replay.
 
 **Added only on DLQ records:**
 
@@ -71,6 +75,8 @@ Metadata travels in headers so the JSON body stays clean.
 
 **Added only on replayed records:** `replayId` (UUID), `replayCount` (1..3), `replayedBy` (user or `system`).
 
+**Framework headers:** Spring's `DeadLetterPublishingRecoverer` also attaches `kafka_dlt-original-topic`, `kafka_dlt-original-partition`, `kafka_dlt-original-offset`, `kafka_dlt-original-timestamp`, `kafka_dlt-original-timestamp-type`, `kafka_dlt-original-consumer-group`, `kafka_dlt-exception-fqcn`, `kafka_dlt-exception-cause-fqcn`, `kafka_dlt-exception-message`, and `kafka_dlt-exception-stacktrace`. Both sets are present on the wire. Services MUST read the frozen named headers above; `kafka_dlt-*` are framework details, not the contract.
+
 ## 4. Message bodies
 
 All bodies are JSON. The trade section follows the FpML-inspired model from the spec.
@@ -88,6 +94,7 @@ All bodies are JSON. The trade section follows the FpML-inspired model from the 
   },
   "trade": {
     "tradeId": "TRD-10123",
+    "version": 1,
     "sourceSystemTradeId": "SRC-77881",
     "productType": "FX_OPTION",
     "tradeDate": "2026-01-15",
@@ -109,6 +116,8 @@ All bodies are JSON. The trade section follows the FpML-inspired model from the 
   }
 }
 ```
+
+`trade.version` starts at `1` for `NEW_TRADE` and increments by `1` on each `AMEND`; `CANCEL` carries the last version. It is the deterministic suffix for `CNF`/`EXC` IDs, so reprocessing the same message overwrites the same document.
 
 `trade.enriched` adds an `enrichment` block (M3 owns the exact fields):
 
@@ -153,8 +162,9 @@ Confirmation service reads only `PASS`. Exception service reads only `FAIL`. Eac
 {
   "messageHeader": { "messageId": "MSG-000123", "correlationId": "CORR-10123", "schemaVersion": "capstone-fpml-json-1.0", "createdTimestamp": "2026-01-15T10:30:03Z" },
   "exception": {
-    "exceptionId": "EXC-TRD-10123-1",
+    "exceptionId": "EXC-TRD-10123-1-MISSING_ECONOMIC_DATA",
     "tradeId": "TRD-10123",
+    "tradeVersion": 1,
     "category": "MISSING_ECONOMIC_DATA",
     "reasonCode": "STRIKE_MISSING",
     "details": "economics.strike is required for FX_OPTION",
@@ -166,9 +176,11 @@ Confirmation service reads only `PASS`. Exception service reads only `FAIL`. Eac
 
 Allowed `category` values (MVP, 6 minimum): `MISSING_ECONOMIC_DATA`, `MISSING_REFERENCE_DATA`, `TEMPLATE_ISSUE`, `BUSINESS_RULE_FAILURE`, `TECHNICAL_PROCESSING_FAILURE`, `COUNTERPARTY_MATCHING_DISPUTE`.
 
+IDs are deterministic: `exceptionId = EXC-<tradeId>-<tradeVersion>-<category>`, `workItemId = WI-<exceptionId>`. Reprocessing the same input MUST produce the same IDs so M5 upserts instead of duplicating.
+
 ### 4.5 `exception.classified`, `workitem.linked`, `manual.review.required` (PROPOSED, M4 to define)
 
-Each carries `messageHeader` plus one block (`classification`, `workItem`, `manualReview`) with at least `exceptionId` and `tradeId`. M4: please paste your final examples here.
+Each carries `messageHeader` plus one block (`classification`, `workItem`, `manualReview`) with at least `exceptionId` and `tradeId`. `workItemId` MUST be `WI-<exceptionId>`; any manual-review ID MUST also be deterministic from the exception (e.g. `MR-<exceptionId>`). M4: please paste your final examples here.
 
 ### 4.6 `deadletter.trade`
 
@@ -192,12 +204,12 @@ Each carries `messageHeader` plus one block (`classification`, `workItem`, `manu
 
 1. **Key:** `messageId` + `stage`.
 2. Before any side effect, every consumer calls `idempotencyService.tryAcquire(messageId, stage)`.
-   - `true`: process it.
-   - `false`: duplicate. Log, write audit event `DUPLICATE_IGNORED`, commit offset, return.
-3. On success call `markCompleted(messageId, stage)`.
-4. **On failure call `markFailed(messageId, stage)` BEFORE rethrowing the exception.** Otherwise the retry sees `IN_PROGRESS`, thinks it is a duplicate, and silently drops the message.
-5. `tryAcquire` returns `true` again when the status is `FAILED`, or `IN_PROGRESS` older than 5 minutes.
-6. Output documents use deterministic IDs so reprocessing overwrites instead of duplicating: `CNF-<tradeId>-<version>`, `EXC-<tradeId>-<n>`.
+   - `false` **only** when the status is `COMPLETED`. This is the only duplicate signal.
+   - `true` when absent, `IN_PROGRESS`, or `FAILED`: process it. `IN_PROGRESS` is **not** a lock. A consumer may crash after writing `IN_PROGRESS` and before `markCompleted`; if `IN_PROGRESS` blocked, Kafka's at-least-once redelivery would be silently dropped. Reprocessing is safe because output writes are deterministic upserts (rule 5).
+3. On success call `markCompleted(messageId, stage)`. Later deliveries see `COMPLETED` and are skipped (audit `DUPLICATE_IGNORED`).
+4. On failure call `markFailed(messageId, stage)` **best-effort, for audit/observability**. Correctness must not depend on it: if CouchDB is down and `markFailed` fails, the error handler must still retry or DLQ the record. Never swallow the original exception because bookkeeping failed.
+5. Output documents use deterministic IDs so reprocessing overwrites instead of duplicating: `CNF-<tradeId>-<tradeVersion>`, `EXC-<tradeId>-<tradeVersion>-<category>`, `WI-<exceptionId>`.
+6. Concurrent processing of the same `(messageId, stage)` is possible after a rebalance. It is harmless for the same reason (deterministic upserts). Do not add a distributed lock in v1.
 
 ```java
 public interface IdempotencyService {
@@ -207,7 +219,7 @@ public interface IdempotencyService {
 }
 ```
 
-CouchDB document id (M5 implements): `idem::{stage}::{messageId}` with fields `status` (`IN_PROGRESS|COMPLETED|FAILED`) and `updatedAt`. A create that returns HTTP 409 means it already exists.
+CouchDB document id (M5 implements): `idem::{stage}::{messageId}` with fields `status` (`IN_PROGRESS|COMPLETED|FAILED`) and `updatedAt`. A create that returns HTTP 409 means it already exists; read the doc and block only if `status=COMPLETED`.
 For early development the shared library ships an in-memory implementation.
 
 Stage names: `INGESTION`, `ENRICHMENT`, `STP_VALIDATION`, `CONFIRMATION`, `EXCEPTION_CREATION`, `CLASSIFICATION`, `WORKITEM_LINKING`.
@@ -221,7 +233,11 @@ Stage names: `INGESTION`, `ENRICHMENT`, `STP_VALIDATION`, `CONFIRMATION`, `EXCEP
 | Non-retryable (straight to DLQ) | deserialization errors, `tradeId` missing |
 | Producer | `acks=all`, `enable.idempotence=true` |
 | Consumer | `enable.auto.commit=false`, offset committed after processing |
-| Deserializer | wrapped in `ErrorHandlingDeserializer` so one bad record never blocks a partition |
+| Deserializer | **v1: `StringDeserializer`**. JSON parsing happens in the listener; parse failures throw `PermanentProcessingException` → straight to DLQ. (Stretch: `ErrorHandlingDeserializer` + `JsonDeserializer`.) |
+
+**Deserialization rule (v1):** consumers MUST use `StringDeserializer`. JSON parsing happens in the listener, and parse failures throw `PermanentProcessingException` → straight to DLQ. Do NOT introduce typed deserializers in v1. If added later (stretch), wrap with `ErrorHandlingDeserializer` and swap the DLQ publisher to `KafkaTemplate<String, byte[]>` in `ErrorHandlerFactory`. With String end-to-end, the DLQ value is byte-identical to the original record.
+
+`retryCount` on the DLQ record is `0` when the failure is `PERMANENT` (no retries) and `3` when a `TRANSIENT` failure exhausted its retries. The in-process `DefaultErrorHandler` blocks the partition for at most 7s (1s+2s+4s); this is the v1 MVP trade-off, not the production design.
 
 ## 8. Replay rule
 
@@ -247,7 +263,7 @@ Port `8085`, CORS allowed for `http://localhost:3000`. OpenAPI spec at `/v3/api-
 
 | For | Question |
 |---|---|
-| M3 | Which exceptions do you treat as transient? Does M3 publish `exception.created` directly for schema/validation failures, or only for STP failures? |
+| M3 | Which failures do you classify as transient? Contract intent: M3 publishes `stp.validated` only (FAIL for business failures); M4 is the single writer of `exception.created`. Confirm, or propose a schema-fatal case that must bypass STP. |
 | M4 | Confirm or edit the payloads in 4.4 and 4.5. |
 | M5 | Who writes to CouchDB: each service through your API, or a consumer of the topics? Can you provide the idempotency and audit endpoints (interface now, implementation later)? |
 | M6 | What fields and filters does your DLQ/replay screen need? |

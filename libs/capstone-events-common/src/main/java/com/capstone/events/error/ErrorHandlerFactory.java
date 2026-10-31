@@ -68,21 +68,53 @@ public final class ErrorHandlerFactory {
                                            String stage, String serviceName) {
         Headers out = new RecordHeaders();
         Instant now = Instant.now();
-        boolean permanent = ex instanceof PermanentProcessingException
-                || ex instanceof DeserializationException
-                || ex.getCause() instanceof DeserializationException;
+        boolean permanent = isPermanent(ex);
+        Throwable cause = unwrap(ex);
 
         put(out, EventHeaders.FAILED_STAGE, stage);
         put(out, EventHeaders.FAILED_BY_SERVICE, serviceName);
         put(out, EventHeaders.ERROR_TYPE, permanent ? "PERMANENT" : "TRANSIENT");
-        put(out, EventHeaders.ERROR_CLASS, ex.getClass().getName());
-        put(out, EventHeaders.ERROR_MESSAGE, truncate(ex.getMessage(), 500));
+        put(out, EventHeaders.ERROR_CLASS, cause.getClass().getName());
+        put(out, EventHeaders.ERROR_MESSAGE, truncate(cause.getMessage(), 500));
         put(out, EventHeaders.RETRY_COUNT, String.valueOf(permanent ? 0 : MAX_RETRIES));
         put(out, EventHeaders.FIRST_FAILURE_TS, now.toString());
         put(out, EventHeaders.ORIGINAL_TOPIC, record.topic());
         put(out, EventHeaders.ORIGINAL_PARTITION, String.valueOf(record.partition()));
         put(out, EventHeaders.ORIGINAL_OFFSET, String.valueOf(record.offset()));
         return out;
+    }
+
+    /**
+     * Spring hands the recoverer a ListenerExecutionFailedException wrapping the
+     * listener's exception. Walk the cause chain so a PermanentProcessingException
+     * is still classified PERMANENT.
+     */
+    private static boolean isPermanent(Throwable ex) {
+        Throwable t = ex;
+        while (t != null) {
+            if (t instanceof PermanentProcessingException
+                    || t instanceof DeserializationException
+                    || t instanceof org.springframework.messaging.converter.MessageConversionException) {
+                return true;
+            }
+            t = t.getCause();
+        }
+        return false;
+    }
+
+    /** Returns the most specific exception for errorClass/errorMessage. */
+    private static Throwable unwrap(Throwable ex) {
+        Throwable t = ex;
+        while (t != null) {
+            boolean wrapper = t instanceof org.springframework.kafka.listener.ListenerExecutionFailedException
+                    || t instanceof java.lang.reflect.UndeclaredThrowableException;
+            if (wrapper && t.getCause() != null) {
+                t = t.getCause();
+            } else {
+                return t;
+            }
+        }
+        return ex;
     }
 
     private static void put(Headers h, String k, String v) {

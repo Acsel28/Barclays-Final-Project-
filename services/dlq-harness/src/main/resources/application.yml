@@ -1,0 +1,21 @@
+spring:
+  application:
+    name: dlq-harness
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: false
+
+server:
+  port: 8091
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+logging:
+  pattern:
+    console: "%d{HH:mm:ss.SSS} %-5level [%X{correlationId:-}] [%X{messageId:-}] %logger{20} - %msg%n"

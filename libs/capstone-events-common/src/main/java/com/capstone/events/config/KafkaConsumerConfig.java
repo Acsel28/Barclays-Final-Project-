@@ -17,18 +17,27 @@ import java.util.Map;
 
 /**
  * Contract §7.
- * NOTE: this factory has NO error handler by default. Each @KafkaListener MUST
- * point to its own stage-scoped error handler bean, e.g.:
- *
- *   @KafkaListener(topics = Topics.TRADE_RAW, groupId = "ingestion-group",
- *                  errorHandler = "ingestionErrorHandler")
- *
- * where the bean is:
+ * NOTE: this factory has NO error handler by default. For each stage, build a
+ * dedicated ConcurrentKafkaListenerContainerFactory with the stage-scoped
+ * DefaultErrorHandler installed via setCommonErrorHandler(...), then reference
+ * it from the listener:
  *
  *   @Bean
- *   public DefaultErrorHandler ingestionErrorHandler(KafkaTemplate<String,String> dlqTemplate) {
- *       return ErrorHandlerFactory.create(Stages.INGESTION, "ingestion-service", dlqTemplate);
+ *   public ConcurrentKafkaListenerContainerFactory<String,String> ingestionListenerContainerFactory(
+ *           ConsumerFactory<String,String> cf, CorrelationIdRecordInterceptor interceptor,
+ *           DefaultErrorHandler ingestionErrorHandler) {
+ *       var f = new ConcurrentKafkaListenerContainerFactory<String,String>();
+ *       f.setConsumerFactory(cf);
+ *       f.setRecordInterceptor(interceptor);
+ *       f.setCommonErrorHandler(ingestionErrorHandler);
+ *       return f;
  *   }
+ *
+ *   @KafkaListener(topics = Topics.TRADE_RAW, groupId = "ingestion-group",
+ *                  containerFactory = "ingestionListenerContainerFactory")
+ *
+ * Do NOT use @KafkaListener(errorHandler = "...") for this: that attribute
+ * expects a KafkaListenerErrorHandler, not a DefaultErrorHandler.
  */
 @Configuration
 public class KafkaConsumerConfig {

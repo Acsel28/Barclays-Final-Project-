@@ -117,6 +117,7 @@ public class TradeGenerator {
 
         ObjectNode trade = root.putObject("trade");
         trade.put("tradeId", tradeId);
+        trade.put("version", eventType == EventType.AMEND ? 2 : 1);
         trade.put("sourceSystemTradeId", "SRC-" + (70000 + rng.nextInt(10000)));
         trade.put("productType", "FX_OPTION");
         trade.put("tradeDate", LocalDate.now().toString());

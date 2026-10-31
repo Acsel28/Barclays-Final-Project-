@@ -4,13 +4,15 @@ package com.capstone.events.idempotency;
 public interface IdempotencyService {
 
     /**
-     * @return true if this (messageId, stage) should be processed now,
-     *         false if it is a duplicate (COMPLETED or fresh IN_PROGRESS).
+     * @return false only when this (messageId, stage) is already COMPLETED.
+     *         IN_PROGRESS/FAILED/absent all return true: Kafka is at-least-once
+     *         and a crashed consumer must not cause redelivery to be dropped.
+     *         Reprocessing is safe because outputs use deterministic IDs.
      */
     boolean tryAcquire(String messageId, String stage);
 
     void markCompleted(String messageId, String stage);
 
-    /** MUST be called BEFORE rethrowing an exception from the listener. */
+    /** Best-effort audit hook. Correctness must not depend on it succeeding. */
     void markFailed(String messageId, String stage);
 }
