@@ -1,0 +1,18 @@
+# Local env files
+infra/.env
+.env
+
+# Build output
+target/
+build/
+*.class
+*.jar
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Logs
+*.log
