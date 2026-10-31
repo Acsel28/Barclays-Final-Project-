@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: trade-producer
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+    deserialization:
+      fail-on-unknown-properties: false
+
+server:
+  port: 8090
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+
+producer:
+  output-dir: ${PRODUCER_OUTPUT_DIR:./data}
+  default-count: 500
+  default-seed: 42
