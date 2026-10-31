@@ -1,83 +1,151 @@
-# Phase 1: Kafka (KRaft) + Kafka UI + one-shot topic init.
-# Broker exposes TWO listeners:
-#   - PLAINTEXT on localhost:9092  -> host apps (IDE, CLI tools)
-#   - INTERNAL  on kafka:29092     -> other containers on capstone-net
+# Full system stack. Two profiles:
+#   apps          → producer + harness + replay-service + couchdb
+#   observability → prometheus + grafana
+# Kafka + Kafka UI + topic init always run.
 
 services:
   kafka:
     image: apache/kafka:3.8.0
     container_name: capstone-kafka
     hostname: kafka
-    ports:
-      - "9092:9092"
+    ports: ["9092:9092"]
     environment:
       CLUSTER_ID: "MkU3OEVBNTcwNTJENDM2Qk"
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
-
-      # Listeners
       KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,INTERNAL://:29092
       KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092,INTERNAL://kafka:29092
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,INTERNAL:PLAINTEXT
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
       KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
-
-      # Single-broker defaults (safe for a capstone demo)
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_DEFAULT_REPLICATION_FACTOR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
-
-      # Topics are explicit, never auto-created
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
-
-      # Keep the JVM small
       KAFKA_HEAP_OPTS: "-Xmx512m -Xms256m"
-    volumes:
-      - kafka-data:/var/lib/kafka/data
+    volumes: [kafka-data:/var/lib/kafka/data]
     healthcheck:
       test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null 2>&1"]
       interval: 10s
       timeout: 10s
       retries: 15
       start_period: 30s
-    networks:
-      - capstone-net
+    networks: [capstone-net]
 
   kafka-init:
-    # One-shot: create all 10 topics, then exit 0. Idempotent (--if-not-exists).
     image: apache/kafka:3.8.0
     container_name: capstone-kafka-init
     depends_on:
-      kafka:
-        condition: service_healthy
+      kafka: {condition: service_healthy}
     entrypoint: ["/bin/bash", "/scripts/create-topics.sh"]
-    volumes:
-      - ./kafka/create-topics.sh:/scripts/create-topics.sh:ro
-    networks:
-      - capstone-net
+    volumes: ["./kafka/create-topics.sh:/scripts/create-topics.sh:ro"]
+    networks: [capstone-net]
     restart: "no"
 
   kafka-ui:
     image: provectuslabs/kafka-ui:latest
     container_name: capstone-kafka-ui
-    ports:
-      - "8089:8080"
+    ports: ["${KAFKA_UI_PORT:-8089}:8080"]
     environment:
       KAFKA_CLUSTERS_0_NAME: local
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
       KAFKA_CLUSTERS_0_READONLY: "false"
       DYNAMIC_CONFIG_ENABLED: "true"
     depends_on:
-      kafka:
-        condition: service_healthy
-    networks:
-      - capstone-net
+      kafka: {condition: service_healthy}
+    networks: [capstone-net]
+
+  couchdb:
+    image: couchdb:3.3
+    container_name: capstone-couchdb
+    profiles: [apps]
+    ports: ["5984:5984"]
+    environment:
+      COUCHDB_USER: ${COUCHDB_USER:-admin}
+      COUCHDB_PASSWORD: ${COUCHDB_PASSWORD:-admin}
+    volumes: [couchdb-data:/opt/couchdb/data]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://admin:${COUCHDB_PASSWORD:-admin}@localhost:5984/_up || exit 1"]
+      interval: 10s
+      retries: 10
+    networks: [capstone-net]
+
+  trade-producer:
+    build:
+      context: ..
+      dockerfile: services/trade-producer/Dockerfile
+    image: capstone/trade-producer:1.0.0
+    container_name: capstone-trade-producer
+    profiles: [apps]
+    ports: ["8090:8090"]
+    environment:
+      KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP_DOCKER:-kafka:29092}
+      PRODUCER_OUTPUT_DIR: /app/data
+    depends_on:
+      kafka: {condition: service_healthy}
+    networks: [capstone-net]
+
+  dlq-harness:
+    build:
+      context: ..
+      dockerfile: services/dlq-harness/Dockerfile
+    image: capstone/dlq-harness:1.0.0
+    container_name: capstone-dlq-harness
+    profiles: [apps]
+    ports: ["8091:8091"]
+    environment:
+      KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP_DOCKER:-kafka:29092}
+    depends_on:
+      kafka: {condition: service_healthy}
+    networks: [capstone-net]
+
+  replay-service:
+    build:
+      context: ..
+      dockerfile: services/replay-service/Dockerfile
+    image: capstone/replay-service:1.0.0
+    container_name: capstone-replay-service
+    profiles: [apps]
+    ports: ["8085:8085"]
+    environment:
+      KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP_DOCKER:-kafka:29092}
+    depends_on:
+      kafka: {condition: service_healthy}
+    networks: [capstone-net]
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: capstone-prometheus
+    profiles: [observability]
+    ports: ["9090:9090"]
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    networks: [capstone-net]
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: capstone-grafana
+    profiles: [observability]
+    ports: ["3001:3000"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana-data:/var/lib/grafana
+    depends_on: [prometheus]
+    networks: [capstone-net]
 
 volumes:
   kafka-data:
+  couchdb-data:
+  prometheus-data:
+  grafana-data:
 
 networks:
   capstone-net:

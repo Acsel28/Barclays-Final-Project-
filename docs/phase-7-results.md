@@ -45,19 +45,17 @@ reused across scenarios.
 ## How to reproduce
 
 ```bash
-make up
-# terminal A (harness, exhaust OFF)
-make harness-up
-# terminal B
-make producer-up
-# terminal C (needed for the replay-sample column)
-make replay-up
-# optional visual stack
-make obs-up
+make up               # Kafka + producer + harness + replay in Docker
+make up-obs           # optional: add Prometheus + Grafana
 
-make load-test       # 500 VALID at 50/s
-make load-test-all   # valid, duplicate, malformed, timeout-retry
+make load-test        # 500 VALID at 50/s
+make load-test-all    # valid, duplicate, malformed, timeout-retry
 ```
+
+The load-test script works against either the Docker stack or host-run services
+on the same ports. If you run services on the host instead, use
+`make up-infra` and start `make producer-up`, `make harness-up`, and
+`make replay-up` in separate terminals.
 
 The load-test script warms the consumer group with 3 throwaway records, resets
 the harness idempotency/counters, then measures. This keeps consumer startup

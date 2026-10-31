@@ -1,0 +1,17 @@
+.git
+.mvn
+target
+**/target
+**/data/*.jsonl
+**/data/*.csv
+**/data/export/
+node_modules
+*.log
+.env
+.env.local
+infra/.env
+.gradle
+.idea
+.vscode
+**/*.iml
+docs

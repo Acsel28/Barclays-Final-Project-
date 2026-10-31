@@ -65,14 +65,15 @@ Kafka client loggers are set to `WARN` to keep the JSON stream readable.
 ## Prometheus + Grafana (optional)
 
 ```bash
-make obs-up     # Prometheus :9090, Grafana :3001 (admin/admin)
-make obs-ui
-make obs-down
+make up-obs     # full stack + Prometheus :9090 + Grafana :3001 (admin/admin)
+make obs-down   # stop only Prometheus/Grafana
 ```
 
-Prometheus scrapes `host.docker.internal:8090/8091/8085` every 5s. Grafana is
-provisioned with the `Trade Pipeline (Phase 7)` dashboard (produced/consumed
-rates, DLQ reasons, retries/duplicates, p50/p95, replay outcomes).
+Prometheus and Grafana are now the `observability` profile in the main
+`infra/docker-compose.yml`. Prometheus scrapes `trade-producer:8090`,
+`dlq-harness:8091`, and `replay-service:8085` over `capstone-net` every 15s.
+Grafana auto-provisions the `Trade Pipeline (Phase 7)` dashboard (produced/
+consumed rates, DLQ reasons, retries/duplicates, p50/p95, replay outcomes).
 
 ## Load test
 
@@ -107,9 +108,8 @@ same reset call for manual demos.
   `replay_requests_total{outcome="PUBLISHED|NOT_REPLAYABLE"}`.
 - JSON logs contain `service`, `correlationId`, `messageId`; replay adds
   `replayedBy`.
-- `make obs-up`: Prometheus 2.54.1 scrapes all 3 targets as `up`; Grafana 11.1.0
-  provisions `Trade Pipeline (Phase 7)` with 6 panels and datasource uid
-  `prometheus`.
+- `make up-obs`: Prometheus scrapes all 3 targets as `up`; Grafana provisions
+  `Trade Pipeline (Phase 7)` with 6 panels and datasource uid `prometheus`.
 
 ## Demo reset
 
