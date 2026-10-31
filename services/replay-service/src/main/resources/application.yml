@@ -1,0 +1,27 @@
+spring:
+  application:
+    name: replay-service
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+    consumer:
+      group-id: replay-group
+      auto-offset-reset: earliest
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: false
+
+server:
+  port: 8085
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+replay:
+  max-replays: 3
+  in-flight-window-seconds: 30
+  batch-max: 50
+  batch-rate-per-second: 5
+  cors-allowed-origins: "http://localhost:3000,http://localhost:80"

@@ -24,6 +24,7 @@ public class HarnessStatsController {
         m.put("parseFailures", listener.parseFailures.get());
         m.put("transientThrows", listener.transientThrows.get());
         m.put("timeoutRetriesPassed", listener.timeoutRetriesPassed.get());
+        m.put("duplicatesIgnored", listener.duplicatesIgnored.get());
         return m;
     }
 }

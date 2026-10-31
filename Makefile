@@ -6,7 +6,10 @@ DOCKER := $(shell command -v docker 2>/dev/null || echo $(HOME)/.docker/bin/dock
 INFRA = $(DOCKER) compose -f infra/docker-compose.yml
 
 .PHONY: up down clean ps logs topics kafka-shell ui \
-        harness-up harness-down dlq-count dlq-peek dlq-tail dlq-demo
+        harness-up harness-down dlq-count dlq-peek dlq-tail dlq-demo \
+        replay-up dlq-index replay-demo
+
+REPLAY_DIR = services/replay-service
 
 ## Start Kafka + Kafka UI + auto-create topics
 up:
@@ -78,3 +81,21 @@ dlq-demo:
 	  -Dspring-boot.run.arguments="--count=5 --scenario=MALFORMED --seed=1 --output-dir=./target/dlq-demo-data"
 	cd services/trade-producer && mvn -q spring-boot:run \
 	  -Dspring-boot.run.arguments="--count=5 --scenario=SIMULATE_TIMEOUT --seed=2 --output-dir=./target/dlq-demo-data"
+
+## Run the replay service in the foreground (port 8085)
+replay-up:
+	cd $(REPLAY_DIR) && mvn -q spring-boot:run
+
+## Show the DLQ index as seen by the replay service
+dlq-index:
+	@curl -s 'localhost:8085/api/replay/dlq?size=20' | python3 -m json.tool || true
+
+## Print the Phase 6 replay demo steps (see docs/replay-demo.md)
+replay-demo:
+	@echo "See docs/replay-demo.md. Short version:"
+	@echo "  1. Start harness with exhaust:  mvn -q spring-boot:run -Dspring-boot.run.jvmArguments='-Dharness.exhaust=true'"
+	@echo "  2. Start replay service:        make replay-up"
+	@echo "  3. Send simulateTimeout batch:  (services/trade-producer) --count=5 --scenario=SIMULATE_TIMEOUT --seed=100"
+	@echo "  4. Turn exhaust off:            curl -X POST 'localhost:8091/api/harness/exhaust?enabled=false'"
+	@echo "  5. Replay:                      curl -X POST 'localhost:8085/api/replay/{messageId}'"
+	@echo "  6. Wait 31s, replay again:      409 ALREADY_SUCCEEDED"
