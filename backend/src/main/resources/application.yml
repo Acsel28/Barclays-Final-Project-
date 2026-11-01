@@ -4,12 +4,14 @@ server:
 spring:
   application:
     name: trade-backend
+  config:
+    import: "optional:file:./.env[.properties]"
 
 app:
   couchdb:
     url: ${COUCHDB_URL:http://localhost:5984}
-    username: ${COUCHDB_USERNAME:admin}
-    password: ${COUCHDB_PASSWORD:password}
+    username: ${COUCHDB_USER}
+    password: ${COUCHDB_PASSWORD}
   cors:
     allowed-origin: ${FRONTEND_ORIGIN:http://localhost:5173}
 

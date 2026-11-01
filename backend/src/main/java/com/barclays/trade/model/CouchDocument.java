@@ -1,5 +1,6 @@
 package com.barclays.trade.model;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 public abstract class CouchDocument {
@@ -7,6 +8,7 @@ public abstract class CouchDocument {
     private String id;
 
     @JsonProperty("_rev")
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     private String rev;
 
     public String getId() { return id; }

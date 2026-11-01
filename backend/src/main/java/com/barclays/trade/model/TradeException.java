@@ -7,7 +7,7 @@ import java.time.Instant;
 import java.util.List;
 
 public class TradeException extends CouchDocument {
-    private String documentType = "exception";
+    private String documentType = "exceptions";
     private String exceptionId;
     private String tradeId;
     private ExceptionCategory category;

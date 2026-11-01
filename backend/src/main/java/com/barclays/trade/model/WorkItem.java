@@ -4,7 +4,7 @@ import com.barclays.trade.enums.Priority;
 import java.time.Instant;
 
 public class WorkItem extends CouchDocument {
-    private String documentType = "work_item";
+    private String documentType = "workitems";
     private String workItemId;
     private String exceptionId;
     private String tradeId;

@@ -6,7 +6,7 @@ import java.time.Instant;
 import java.util.List;
 
 public class Trade extends CouchDocument {
-    private String documentType = "trade";
+    private String documentType = "trades";
     private String messageId;
     private String correlationId;
     private String schemaVersion;

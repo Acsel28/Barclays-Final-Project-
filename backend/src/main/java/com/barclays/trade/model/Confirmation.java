@@ -3,7 +3,7 @@ package com.barclays.trade.model;
 import java.time.Instant;
 
 public class Confirmation extends CouchDocument {
-    private String documentType = "confirmation";
+    private String documentType = "confirmations";
     private String confirmationId;
     private String tradeId;
     private String templateId;
