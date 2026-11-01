@@ -1,0 +1,28 @@
+package com.barclays.trade.repository;
+
+import com.barclays.trade.model.WorkItem;
+import org.springframework.stereotype.Repository;
+import java.util.List;
+import java.util.Map;
+
+@Repository
+public class WorkItemRepository {
+    private static final String DATABASE = "work_items";
+    private final CouchDbRepository couchDb;
+
+    public WorkItemRepository(CouchDbRepository couchDb) {
+        this.couchDb = couchDb;
+    }
+
+    public WorkItem save(WorkItem document) {
+        return couchDb.save(DATABASE, document, WorkItem.class);
+    }
+
+    public WorkItem findById(String id) {
+        return couchDb.findById(DATABASE, id, WorkItem.class);
+    }
+
+    public List<Map<String, Object>> findAll() {
+        return couchDb.findAll(DATABASE);
+    }
+}

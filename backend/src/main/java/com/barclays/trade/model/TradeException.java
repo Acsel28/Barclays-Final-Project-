@@ -1,0 +1,46 @@
+package com.barclays.trade.model;
+
+import com.barclays.trade.enums.ExceptionCategory;
+import com.barclays.trade.enums.ExceptionStatus;
+import com.barclays.trade.enums.Priority;
+import java.time.Instant;
+import java.util.List;
+
+public class TradeException extends CouchDocument {
+    private String documentType = "exception";
+    private String exceptionId;
+    private String tradeId;
+    private ExceptionCategory category;
+    private String subCategory;
+    private String description;
+    private List<String> evidence;
+    private String ownerQueue;
+    private String recommendedAction;
+    private Priority priority;
+    private ExceptionStatus status = ExceptionStatus.OPEN;
+    private Instant createdAt;
+
+    public String getDocumentType() { return documentType; }
+    public String getExceptionId() { return exceptionId; }
+    public void setExceptionId(String exceptionId) { this.exceptionId = exceptionId; }
+    public String getTradeId() { return tradeId; }
+    public void setTradeId(String tradeId) { this.tradeId = tradeId; }
+    public ExceptionCategory getCategory() { return category; }
+    public void setCategory(ExceptionCategory category) { this.category = category; }
+    public String getSubCategory() { return subCategory; }
+    public void setSubCategory(String subCategory) { this.subCategory = subCategory; }
+    public String getDescription() { return description; }
+    public void setDescription(String description) { this.description = description; }
+    public List<String> getEvidence() { return evidence; }
+    public void setEvidence(List<String> evidence) { this.evidence = evidence; }
+    public String getOwnerQueue() { return ownerQueue; }
+    public void setOwnerQueue(String ownerQueue) { this.ownerQueue = ownerQueue; }
+    public String getRecommendedAction() { return recommendedAction; }
+    public void setRecommendedAction(String recommendedAction) { this.recommendedAction = recommendedAction; }
+    public Priority getPriority() { return priority; }
+    public void setPriority(Priority priority) { this.priority = priority; }
+    public ExceptionStatus getStatus() { return status; }
+    public void setStatus(ExceptionStatus status) { this.status = status; }
+    public Instant getCreatedAt() { return createdAt; }
+    public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
+}

@@ -1,0 +1,45 @@
+package com.barclays.trade.model;
+
+import com.barclays.trade.dto.request.TradeRequest;
+import com.barclays.trade.enums.TradeStatus;
+import java.time.Instant;
+import java.util.List;
+
+public class Trade extends CouchDocument {
+    private String documentType = "trade";
+    private String messageId;
+    private String correlationId;
+    private String schemaVersion;
+    private String tradeId;
+    private String sourceSystemTradeId;
+    private String productType;
+    private TradeRequest.TradePayload tradeDetails;
+    private TradeStatus status;
+    private List<String> enrichmentNotes;
+    private Instant receivedAt;
+    private Instant updatedAt;
+
+    public String getDocumentType() { return documentType; }
+    public String getMessageId() { return messageId; }
+    public void setMessageId(String messageId) { this.messageId = messageId; }
+    public String getCorrelationId() { return correlationId; }
+    public void setCorrelationId(String correlationId) { this.correlationId = correlationId; }
+    public String getSchemaVersion() { return schemaVersion; }
+    public void setSchemaVersion(String schemaVersion) { this.schemaVersion = schemaVersion; }
+    public String getTradeId() { return tradeId; }
+    public void setTradeId(String tradeId) { this.tradeId = tradeId; }
+    public String getSourceSystemTradeId() { return sourceSystemTradeId; }
+    public void setSourceSystemTradeId(String sourceSystemTradeId) { this.sourceSystemTradeId = sourceSystemTradeId; }
+    public String getProductType() { return productType; }
+    public void setProductType(String productType) { this.productType = productType; }
+    public TradeRequest.TradePayload getTradeDetails() { return tradeDetails; }
+    public void setTradeDetails(TradeRequest.TradePayload tradeDetails) { this.tradeDetails = tradeDetails; }
+    public TradeStatus getStatus() { return status; }
+    public void setStatus(TradeStatus status) { this.status = status; }
+    public List<String> getEnrichmentNotes() { return enrichmentNotes; }
+    public void setEnrichmentNotes(List<String> enrichmentNotes) { this.enrichmentNotes = enrichmentNotes; }
+    public Instant getReceivedAt() { return receivedAt; }
+    public void setReceivedAt(Instant receivedAt) { this.receivedAt = receivedAt; }
+    public Instant getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
+}

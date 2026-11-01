@@ -1,0 +1,20 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: trade-backend
+
+app:
+  couchdb:
+    url: ${COUCHDB_URL:http://localhost:5984}
+    username: ${COUCHDB_USERNAME:admin}
+    password: ${COUCHDB_PASSWORD:password}
+  cors:
+    allowed-origin: ${FRONTEND_ORIGIN:http://localhost:5173}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
