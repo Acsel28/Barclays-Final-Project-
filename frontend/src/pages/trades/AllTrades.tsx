@@ -1,4 +1,5 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import { SubmitTrade } from '../../components/shared/SubmitTrade';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { tradeApi } from '../../services/api';
 import type { Trade, TradeFilters, PagedResult } from '../../types';
@@ -39,20 +40,27 @@ export const AllTradesPage: React.FC = () => {
     confirmationStatus: searchParams.get('confirmationStatus') ?? '',
   });
 
+  const requestVersion = useRef(0);
   const fetchTrades = useCallback(async () => {
+    const requestId = ++requestVersion.current;
     setLoading(true);
     setError(null);
     try {
       const result = await tradeApi.getTrades(filters, page, 10);
+      if (requestId !== requestVersion.current) return;
       setData(result);
-    } catch {
-      setError('Failed to load trades.');
+    } catch (err) {
+      if (requestId !== requestVersion.current) return;
+      setError(err instanceof Error ? err.message : 'Failed to load trades.');
     } finally {
-      setLoading(false);
+      if (requestId === requestVersion.current) setLoading(false);
     }
   }, [filters, page]);
 
-  useEffect(() => { fetchTrades(); }, [fetchTrades]);
+  useEffect(() => {
+    void Promise.resolve().then(fetchTrades);
+    return () => { requestVersion.current += 1; };
+  }, [fetchTrades]);
 
   const handleFilterChange = (key: keyof TradeFilters, value: string) => {
     setFilters(f => ({ ...f, [key]: value }));
@@ -82,6 +90,7 @@ export const AllTradesPage: React.FC = () => {
       </div>
 
       {/* Filters */}
+      <SubmitTrade onSubmitted={() => { void fetchTrades(); }} />
       <div className="filter-bar">
         <div className="search-input-wrapper" style={{ flex: '1 1 220px', minWidth: 180 }}>
           <svg className="search-icon" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">

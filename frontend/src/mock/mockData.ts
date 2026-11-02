@@ -50,12 +50,12 @@ export const mockAgeingBuckets: ExceptionAgeingBucket[] = [
 ];
 
 export const mockSystemMetrics: SystemMetric[] = [
-  { name: 'Kafka Broker',          value: 'Connected',  status: 'healthy'  },
+  { name: 'Kafka Broker',          value: 'In Progress',  status: 'healthy'  },
   { name: 'CouchDB',               value: 'Connected',  status: 'healthy'  },
-  { name: 'Event Processing Rate', value: 1_240,        unit: 'msg/min', status: 'healthy' },
+  { name: 'Event Processing Rate', value: 140,        unit: 'msg/min', status: 'healthy' },
   { name: 'Avg Processing Time',   value: 142,          unit: 'ms',      status: 'healthy' },
   { name: 'Error Rate',            value: '0.8',        unit: '%',       status: 'degraded' },
-  { name: 'DLQ Backlog',           value: 34,           unit: 'msgs',   status: 'degraded' },
+  { name: 'DLQ Backlog',           value: 1,           unit: 'msgs',   status: 'degraded' },
 ];
 
 // -------- Trades --------

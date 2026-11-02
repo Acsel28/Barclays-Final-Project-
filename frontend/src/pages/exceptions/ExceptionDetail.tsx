@@ -1,6 +1,6 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { exceptionApi } from '../../services/api';
+import { exceptionApi, IS_MOCK_MODE } from '../../services/api';
 import type { Exception, TimelineEvent } from '../../types';
 import { LoadingState, ErrorState } from '../../components/shared/States';
 import {
@@ -26,7 +26,7 @@ const Timeline: React.FC<{ events: TimelineEvent[] }> = ({ events }) => (
   </div>
 );
 
-const STATUSES = ['OPEN', 'IN_PROGRESS', 'PENDING_REVIEW', 'RESOLVED', 'CLOSED', 'ESCALATED'];
+const STATUSES = IS_MOCK_MODE ? ['OPEN', 'IN_PROGRESS', 'PENDING_REVIEW', 'RESOLVED', 'CLOSED', 'ESCALATED'] : ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'];
 
 export const ExceptionDetailPage: React.FC = () => {
   const { exceptionId } = useParams<{ exceptionId: string }>();
@@ -38,35 +38,44 @@ export const ExceptionDetailPage: React.FC = () => {
   const [showStatusModal, setShowStatusModal] = useState(false);
   const [newStatus, setNewStatus] = useState('');
   const [statusNotes, setStatusNotes] = useState('');
+  const [actionError, setActionError] = useState('');
 
+  const requestVersion = useRef(0);
   const fetch = useCallback(async () => {
+    const requestId = ++requestVersion.current;
     if (!exceptionId) return;
     setLoading(true);
     setError(null);
     try {
       const e = await exceptionApi.getExceptionById(exceptionId);
+      if (requestId !== requestVersion.current) return;
       if (!e) { setError('Exception not found.'); return; }
       setException(e);
-    } catch {
-      setError('Failed to load exception details.');
+    } catch (err) {
+      if (requestId !== requestVersion.current) return;
+      setError(err instanceof Error ? err.message : 'Failed to load exception details.');
     } finally {
-      setLoading(false);
+      if (requestId === requestVersion.current) setLoading(false);
     }
   }, [exceptionId]);
 
-  useEffect(() => { fetch(); }, [fetch]);
+  useEffect(() => {
+    void Promise.resolve().then(fetch);
+    return () => { requestVersion.current += 1; };
+  }, [fetch]);
 
   const handleUpdateStatus = async () => {
     if (!exception || !newStatus) return;
     setUpdatingStatus(true);
+    setActionError('');
     try {
       await exceptionApi.updateExceptionStatus(exception.exceptionId, newStatus, statusNotes);
       setShowStatusModal(false);
       setNewStatus('');
       setStatusNotes('');
       await fetch();
-    } catch {
-      // pass
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Update failed.');
     } finally {
       setUpdatingStatus(false);
     }
@@ -233,6 +242,7 @@ export const ExceptionDetailPage: React.FC = () => {
               </button>
             </div>
             <div className="modal-body">
+              {actionError && <div role="alert" className="alert alert-error">{actionError}</div>}
               <div className="form-group mb-4">
                 <label className="form-label">New Status</label>
                 <select
@@ -241,7 +251,7 @@ export const ExceptionDetailPage: React.FC = () => {
                   value={newStatus}
                   onChange={e => setNewStatus(e.target.value)}
                 >
-                  {STATUSES.map(s => <option key={s} value={s}>{exceptionStatusLabel(s as never)}</option>)}
+                  {STATUSES.filter(s => IS_MOCK_MODE || s === exception.status || (({OPEN: ['IN_PROGRESS'], IN_PROGRESS: ['OPEN', 'RESOLVED'], RESOLVED: ['IN_PROGRESS', 'CLOSED'], CLOSED: []} as Record<string, string[]>)[exception.status] || []).includes(s)).map(s => <option key={s} value={s}>{exceptionStatusLabel(s as never)}</option>)}
                 </select>
               </div>
               <div className="form-group">

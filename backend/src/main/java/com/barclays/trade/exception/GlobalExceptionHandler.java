@@ -24,11 +24,26 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(RestClientResponseException.class)
     public ResponseEntity<?> handleCouchDb(RestClientResponseException ex) {
-        HttpStatus status = ex.getStatusCode().is4xxClientError()
-                ? HttpStatus.BAD_REQUEST : HttpStatus.SERVICE_UNAVAILABLE;
+        HttpStatus status = ex.getStatusCode().value() == 404 ? HttpStatus.NOT_FOUND
+                : ex.getStatusCode().value() == 409 ? HttpStatus.CONFLICT : HttpStatus.SERVICE_UNAVAILABLE;
         return ResponseEntity.status(status).body(Map.of(
-                "success", false, "message", "A database operation failed.",
+                "success", false, "message", status == HttpStatus.NOT_FOUND ? "Record not found." : status == HttpStatus.CONFLICT ? "The record changed. Refresh and retry." : "Database unavailable.",
                 "databaseStatus", ex.getStatusCode().value()));
+    }
+
+    @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
+    public ResponseEntity<?> handleStatus(org.springframework.web.server.ResponseStatusException ex) {
+        return ResponseEntity.status(ex.getStatusCode()).body(Map.of("success", false, "message", ex.getReason() == null ? "Request failed." : ex.getReason()));
+    }
+
+    @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
+    public ResponseEntity<?> handleMalformed(Exception ex) {
+        return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Invalid JSON request or field value."));
+    }
+
+    @ExceptionHandler(org.springframework.web.client.ResourceAccessException.class)
+    public ResponseEntity<?> handleUnavailable(Exception ex) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of("success", false, "message", "CouchDB is unavailable."));
     }
 
     @ExceptionHandler(Exception.class)

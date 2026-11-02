@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { tradeApi } from '../../services/api';
 import type { Trade, TimelineEvent } from '../../types';
@@ -46,22 +46,29 @@ export const TradeDetailPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('overview');
 
+  const requestVersion = useRef(0);
   const fetchTrade = useCallback(async () => {
+    const requestId = ++requestVersion.current;
     if (!tradeId) return;
     setLoading(true);
     setError(null);
     try {
       const t = await tradeApi.getTradeById(tradeId);
+      if (requestId !== requestVersion.current) return;
       if (!t) { setError('Trade not found.'); return; }
       setTrade(t);
-    } catch {
-      setError('Failed to load trade details.');
+    } catch (err) {
+      if (requestId !== requestVersion.current) return;
+      setError(err instanceof Error ? err.message : 'Failed to load trade details.');
     } finally {
-      setLoading(false);
+      if (requestId === requestVersion.current) setLoading(false);
     }
   }, [tradeId]);
 
-  useEffect(() => { fetchTrade(); }, [fetchTrade]);
+  useEffect(() => {
+    void Promise.resolve().then(fetchTrade);
+    return () => { requestVersion.current += 1; };
+  }, [fetchTrade]);
 
   if (loading) return <LoadingState />;
   if (error || !trade) return <ErrorState message={error ?? 'Trade not found'} onRetry={fetchTrade} />;
@@ -338,6 +345,7 @@ export const TradeDetailPage: React.FC = () => {
         <div className="card">
           <div className="card-body">
             <SectionHeader title="Enrichment Details" />
+            {trade.enrichmentNotes?.map((note,i) => <p key={i} className="text-sm text-secondary">{note}</p>)}
             {trade.enrichmentDetails.length === 0 ? (
               <div className="text-sm text-secondary" style={{ padding: '16px 0' }}>No enrichment data available for this trade.</div>
             ) : (
@@ -379,7 +387,7 @@ export const TradeDetailPage: React.FC = () => {
         <div className="card">
           <div className="card-body">
             <SectionHeader title="Processing Timeline" />
-            <Timeline events={trade.processingTimeline} />
+            {trade.processingTimeline.length ? <Timeline events={trade.processingTimeline} /> : <p className="text-secondary">No processing audit events recorded.</p>}
           </div>
         </div>
       )}
@@ -461,7 +469,8 @@ export const TradeDetailPage: React.FC = () => {
         <div className="card">
           <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <SectionHeader title="Message Inspection" />
-            <JsonViewer label="Raw Message" data={trade.rawMessage ?? {}} defaultExpanded />
+            <p className="text-sm text-secondary">Original and normalized envelopes are shown only when supplied by the data source.</p>
+            <JsonViewer label="Raw Message"  data={trade.rawMessage ?? {}} defaultExpanded />
             <JsonViewer label="Normalized Message" data={trade.normalizedMessage ?? {}} defaultExpanded />
           </div>
         </div>

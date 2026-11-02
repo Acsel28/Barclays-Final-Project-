@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { workItemApi } from '../../services/api';
 import type { WorkItem, WorkItemFilters, PagedResult } from '../../types';
@@ -18,23 +18,32 @@ export const WorkItemsPage: React.FC = () => {
   const [data, setData] = useState<PagedResult<WorkItem> | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [now, setNow] = useState(() => Date.now());
   const [page, setPage] = useState(0);
   const [filters, setFilters] = useState<WorkItemFilters>({ search: '', status: '', priority: '', assignedQueue: '' });
 
+  const requestVersion = useRef(0);
   const fetch = useCallback(async () => {
+    const requestId = ++requestVersion.current;
     setLoading(true);
     setError(null);
     try {
       const result = await workItemApi.getWorkItems(filters, page, 10);
+      if (requestId !== requestVersion.current) return;
       setData(result);
-    } catch {
-      setError('Failed to load work items.');
+      setNow(Date.now());
+    } catch (err) {
+      if (requestId !== requestVersion.current) return;
+      setError(err instanceof Error ? err.message : 'Failed to load work items.');
     } finally {
-      setLoading(false);
+      if (requestId === requestVersion.current) setLoading(false);
     }
   }, [filters, page]);
 
-  useEffect(() => { fetch(); }, [fetch]);
+  useEffect(() => {
+    void Promise.resolve().then(fetch);
+    return () => { requestVersion.current += 1; };
+  }, [fetch]);
 
   const setFilter = (key: keyof WorkItemFilters, value: string) => {
     setFilters(f => ({ ...f, [key]: value }));
@@ -97,7 +106,7 @@ export const WorkItemsPage: React.FC = () => {
                 </thead>
                 <tbody>
                   {data.content.map(wi => {
-                    const isOverdue = wi.dueDate && new Date(wi.dueDate) < new Date() && wi.status !== 'RESOLVED' && wi.status !== 'CLOSED';
+                    const isOverdue = wi.dueDate && Date.parse(wi.dueDate) < now && wi.status !== 'RESOLVED' && wi.status !== 'CLOSED';
                     return (
                       <tr key={wi.workItemId} className="clickable" onClick={() => navigate(`/work-items/${wi.workItemId}`)}>
                         <td><span className="text-mono text-primary-color" style={{ fontSize: 11 }}>{wi.workItemId}</span></td>

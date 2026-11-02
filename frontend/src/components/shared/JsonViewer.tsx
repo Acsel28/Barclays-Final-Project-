@@ -23,7 +23,7 @@ export const JsonViewer: React.FC<JsonViewerProps> = ({ label, data, defaultExpa
 
   // Simple syntax highlighting
   const highlight = (text: string) => {
-    return text
+    return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?)/g, (match) => {
         if (/:$/.test(match)) return `<span class="json-key">${match}</span>`;
         return `<span class="json-string">${match}</span>`;

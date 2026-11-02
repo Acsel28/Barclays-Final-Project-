@@ -43,4 +43,13 @@ public class TradeException extends CouchDocument {
     public void setStatus(ExceptionStatus status) { this.status = status; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
+    private Instant updatedAt;
+    private Instant resolvedAt;
+    private String notes;
+    public Instant getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(Instant value) { this.updatedAt = value; }
+    public Instant getResolvedAt() { return resolvedAt; }
+    public void setResolvedAt(Instant value) { this.resolvedAt = value; }
+    public String getNotes() { return notes; }
+    public void setNotes(String value) { this.notes = value; }
 }

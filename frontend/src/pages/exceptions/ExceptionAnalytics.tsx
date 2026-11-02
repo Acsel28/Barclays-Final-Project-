@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -20,26 +20,33 @@ export const ExceptionAnalyticsPage: React.FC = () => {
   const [ageing, setAgeing] = useState<ExceptionAgeingBucket[]>([]);
   const [exceptions, setExceptions] = useState<Exception[]>([]);
 
+  const requestVersion = useRef(0);
   const fetch = useCallback(async () => {
+    const requestId = ++requestVersion.current;
     setLoading(true);
     setError(null);
     try {
       const [catData, ageData, excPage] = await Promise.all([
         dashboardApi.getExceptionCategories(),
         dashboardApi.getExceptionAgeing(),
-        exceptionApi.getExceptions({}, 0, 50),
+        exceptionApi.getExceptions({}, 0, Number.MAX_SAFE_INTEGER),
       ]);
+      if (requestId !== requestVersion.current) return;
       setCategories(catData);
       setAgeing(ageData);
       setExceptions(excPage.content);
-    } catch {
-      setError('Failed to load analytics data.');
+    } catch (err) {
+      if (requestId !== requestVersion.current) return;
+      setError(err instanceof Error ? err.message : 'Failed to load analytics data.');
     } finally {
-      setLoading(false);
+      if (requestId === requestVersion.current) setLoading(false);
     }
   }, []);
 
-  useEffect(() => { fetch(); }, [fetch]);
+  useEffect(() => {
+    void Promise.resolve().then(fetch);
+    return () => { requestVersion.current += 1; };
+  }, [fetch]);
 
   if (loading) return <LoadingState message="Loading exception analytics…" />;
   if (error) return <ErrorState message={error} onRetry={fetch} />;

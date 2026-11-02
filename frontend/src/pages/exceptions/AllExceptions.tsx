@@ -1,6 +1,6 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { exceptionApi } from '../../services/api';
+import { exceptionApi, IS_MOCK_MODE } from '../../services/api';
 import type { Exception, ExceptionFilters, PagedResult } from '../../types';
 import { LoadingState, EmptyState, ErrorState } from '../../components/shared/States';
 import { Pagination } from '../../components/shared/Pagination';
@@ -20,7 +20,7 @@ const CATEGORIES = [
   'BUSINESS_RULE_FAILURE', 'TECHNICAL_PROCESSING_FAILURE', 'COUNTERPARTY_MATCHING_DISPUTE',
 ];
 const PRIORITIES = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'];
-const STATUSES = ['OPEN', 'IN_PROGRESS', 'PENDING_REVIEW', 'RESOLVED', 'CLOSED', 'ESCALATED'];
+const STATUSES = IS_MOCK_MODE ? ['OPEN', 'IN_PROGRESS', 'PENDING_REVIEW', 'RESOLVED', 'CLOSED', 'ESCALATED'] : ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'];
 const QUEUES = ['Reference Data', 'Data Remediation', 'Template Maintenance', 'Operations Review', 'Technology Support'];
 
 export const AllExceptionsPage: React.FC<AllExceptionsPageProps> = ({ manualReviewMode }) => {
@@ -35,27 +35,34 @@ export const AllExceptionsPage: React.FC<AllExceptionsPageProps> = ({ manualRevi
     search: searchParams.get('search') ?? '',
     category: searchParams.get('category') ?? '',
     priority: '',
-    status: manualReviewMode ? 'PENDING_REVIEW' : '',
+    status: manualReviewMode && IS_MOCK_MODE ? 'PENDING_REVIEW' : '',
     assignedQueue: '',
     replayEligible: '',
   });
 
+  const requestVersion = useRef(0);
   const fetch = useCallback(async () => {
+    const requestId = ++requestVersion.current;
     setLoading(true);
     setError(null);
     try {
       const result = manualReviewMode
         ? await exceptionApi.getManualReviewQueue(filters, page, 10)
         : await exceptionApi.getExceptions(filters, page, 10);
+      if (requestId !== requestVersion.current) return;
       setData(result);
-    } catch {
-      setError('Failed to load exceptions.');
+    } catch (err) {
+      if (requestId !== requestVersion.current) return;
+      setError(err instanceof Error ? err.message : 'Failed to load exceptions.');
     } finally {
-      setLoading(false);
+      if (requestId === requestVersion.current) setLoading(false);
     }
   }, [filters, page, manualReviewMode]);
 
-  useEffect(() => { fetch(); }, [fetch]);
+  useEffect(() => {
+    void Promise.resolve().then(fetch);
+    return () => { requestVersion.current += 1; };
+  }, [fetch]);
 
   const setFilter = (key: keyof ExceptionFilters, value: string) => {
     setFilters(f => ({ ...f, [key]: value }));
@@ -65,7 +72,7 @@ export const AllExceptionsPage: React.FC<AllExceptionsPageProps> = ({ manualRevi
   const clearFilters = () => {
     setFilters({
       search: '', category: '', priority: '',
-      status: manualReviewMode ? 'PENDING_REVIEW' : '',
+      status: manualReviewMode && IS_MOCK_MODE ? 'PENDING_REVIEW' : '',
       assignedQueue: '', replayEligible: '',
     });
     setPage(0);

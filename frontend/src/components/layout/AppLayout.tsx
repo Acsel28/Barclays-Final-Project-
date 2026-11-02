@@ -53,10 +53,10 @@ const TopBar: React.FC<TopBarProps> = ({ breadcrumb }) => {
         ))}
       </nav>
       <div className="topbar-actions">
-        {IS_MOCK_MODE && (
+        {(
           <span className="mock-badge">
             <svg width="8" height="8" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" fill="#F59E0B"/></svg>
-            Mock Data
+            {IS_MOCK_MODE ? 'Mock Data' : 'Backend Data'}
           </span>
         )}
         <span className="text-xs text-secondary" style={{ whiteSpace: 'nowrap' }}>
@@ -87,6 +87,7 @@ export const AppLayout: React.FC<Props> = ({ children }) => {
       <div className="main-content">
         <TopBar breadcrumb={breadcrumb} />
         <main className="page-content" id="main-content">
+          {!IS_MOCK_MODE && <div className="alert alert-info mb-4">Backend mode. System metrics labelled demo are illustrative. DLQ/replay and review approval/rejection are unavailable. Manual review lists open/in-progress exceptions.</div>}
           {children}
         </main>
       </div>

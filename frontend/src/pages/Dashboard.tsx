@@ -1,11 +1,11 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, Legend,
 } from 'recharts';
 import {
-  dashboardApi, tradeApi, exceptionApi,
+  dashboardApi, tradeApi, exceptionApi, IS_MOCK_MODE,
 } from '../services/api';
 import type {
   DashboardKPIs, ProcessingStageCount, ExceptionCategoryCount,
@@ -173,7 +173,7 @@ export const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [lastRefresh, setLastRefresh] = useState(new Date().toISOString());
+  const [lastRefresh, setLastRefresh] = useState(() => new Date().toISOString());
 
   const [kpis, setKpis] = useState<DashboardKPIs | null>(null);
   const [stages, setStages] = useState<ProcessingStageCount[]>([]);
@@ -183,7 +183,9 @@ export const DashboardPage: React.FC = () => {
   const [recentExceptions, setRecentExceptions] = useState<Exception[]>([]);
   const [recentTrades, setRecentTrades] = useState<Trade[]>([]);
 
+  const requestVersion = useRef(0);
   const fetchAll = useCallback(async () => {
+    const requestId = ++requestVersion.current;
     setLoading(true);
     setError(null);
     try {
@@ -199,6 +201,7 @@ export const DashboardPage: React.FC = () => {
         exceptionApi.getExceptions({}, 0, 5),
         tradeApi.getTrades({}, 0, 5),
       ]);
+      if (requestId !== requestVersion.current) return;
       setKpis(kpisData);
       setStages(stagesData);
       setCategories(catData);
@@ -207,14 +210,18 @@ export const DashboardPage: React.FC = () => {
       setRecentExceptions(excPage.content);
       setRecentTrades(tradePage.content);
       setLastRefresh(new Date().toISOString());
-    } catch {
-      setError('Failed to load dashboard data. Please try again.');
+    } catch (err) {
+      if (requestId !== requestVersion.current) return;
+      setError(err instanceof Error ? err.message : 'Failed to load dashboard data. Please try again.');
     } finally {
-      setLoading(false);
+      if (requestId === requestVersion.current) setLoading(false);
     }
   }, []);
 
-  useEffect(() => { fetchAll(); }, [fetchAll]);
+  useEffect(() => {
+    void Promise.resolve().then(fetchAll);
+    return () => { requestVersion.current += 1; };
+  }, [fetchAll]);
 
   if (loading) return <LoadingState message="Loading dashboard…" />;
   if (error || !kpis) return <ErrorState message={error ?? 'Unknown error'} onRetry={fetchAll} />;
@@ -260,7 +267,7 @@ export const DashboardPage: React.FC = () => {
         <KPICard
           label="Total Trades Processed"
           value={kpis.totalTradesProcessed}
-          description="All trades received through Kafka"
+          description="All stored trades"
           icon={<svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" strokeLinecap="round" strokeLinejoin="round"/></svg>}
           onClick={() => navigate('/trades')}
         />
@@ -290,7 +297,7 @@ export const DashboardPage: React.FC = () => {
         />
         <KPICard
           label="Dead Letter Queue"
-          value={kpis.dlqMessageCount}
+          value={IS_MOCK_MODE ? kpis.dlqMessageCount : 'Unavailable'}
           description="Messages requiring replay action"
           variant="warning"
           icon={<svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" strokeLinecap="round" strokeLinejoin="round"/></svg>}
@@ -310,7 +317,7 @@ export const DashboardPage: React.FC = () => {
         <div className="card-header">
           <div>
             <div className="card-title">Trade Processing Pipeline</div>
-            <div className="card-subtitle">Volume at each stage of the processing lifecycle</div>
+            <div className="card-subtitle">Current stored trade states</div>
           </div>
         </div>
         <div className="card-body" style={{ overflowX: 'auto' }}>

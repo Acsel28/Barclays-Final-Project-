@@ -132,6 +132,7 @@ export interface Trade {
   economicTerms: EconomicTerms;
   nonEconomicTerms: NonEconomicTerms;
   enrichmentDetails: EnrichmentField[];
+  enrichmentNotes?: string[];
   processingTimeline: TimelineEvent[];
   relatedExceptionIds: string[];
   confirmationId?: string;
@@ -161,6 +162,7 @@ export interface Exception {
 
 // ---------- Confirmation ----------
 export interface Confirmation {
+  content?: string;
   confirmationId: string;
   tradeId: string;
   productType: ProductType;

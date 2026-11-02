@@ -24,4 +24,16 @@ public class AuditEvent extends CouchDocument {
     public void setPerformedBy(String performedBy) { this.performedBy = performedBy; }
     public Instant getTimestamp() { return timestamp; }
     public void setTimestamp(Instant timestamp) { this.timestamp = timestamp; }
+    private String entityId;
+    private String entityType;
+    private java.util.Map<String, Object> before;
+    private java.util.Map<String, Object> after;
+    public String getEntityId() { return entityId; }
+    public void setEntityId(String value) { this.entityId = value; }
+    public String getEntityType() { return entityType; }
+    public void setEntityType(String value) { this.entityType = value; }
+    public java.util.Map<String, Object> getBefore() { return before; }
+    public void setBefore(java.util.Map<String, Object> value) { this.before = value; }
+    public java.util.Map<String, Object> getAfter() { return after; }
+    public void setAfter(java.util.Map<String, Object> value) { this.after = value; }
 }

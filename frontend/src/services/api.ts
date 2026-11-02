@@ -1,8 +1,6 @@
 // ============================================================
 // API SERVICE LAYER
-// Centralised mock API adapter.
-// To switch to real backend: replace the mock implementations
-// with axios calls to the actual Spring Boot endpoints.
+// Centralised backend/demo API adapter. Backend failures never mutate demo data.
 // ============================================================
 import type {
   Trade, Exception, Confirmation, WorkItem, DLQMessage,
@@ -19,8 +17,10 @@ import {
 } from '../mock/mockData';
 
 // ── Config ──────────────────────────────────────────────────
-export const IS_MOCK_MODE = true;
-const API_BASE_URL = '/api/v1'; // used when IS_MOCK_MODE = false
+import { IS_MOCK_MODE, mutate, client, apiError } from './apiClient';
+import { backend } from './backendApi';
+export { IS_MOCK_MODE } from './apiClient';
+
 
 const MOCK_DELAY_MS = 350;
 
@@ -44,65 +44,50 @@ function paginate<T>(items: T[], page: number, size: number): PagedResult<T> {
 // ── Dashboard ────────────────────────────────────────────────
 export const dashboardApi = {
   async getKPIs(): Promise<DashboardKPIs> {
-    await delay();
-    if (!IS_MOCK_MODE) {
-      const res = await fetch(`${API_BASE_URL}/dashboard/kpis`);
-      return res.json();
-    }
+    if (IS_MOCK_MODE) await delay();
+    if (!IS_MOCK_MODE) return backend.kpis();
     return { ...mockKPIs };
   },
 
   async getProcessingStages(): Promise<ProcessingStageCount[]> {
-    await delay();
-    if (!IS_MOCK_MODE) {
-      const res = await fetch(`${API_BASE_URL}/dashboard/processing-stages`);
-      return res.json();
-    }
+    if (IS_MOCK_MODE) await delay();
+    if (!IS_MOCK_MODE) return backend.stages();
     return [...mockProcessingStages];
   },
 
   async getExceptionCategories(): Promise<ExceptionCategoryCount[]> {
-    await delay();
-    if (!IS_MOCK_MODE) {
-      const res = await fetch(`${API_BASE_URL}/dashboard/exception-categories`);
-      return res.json();
-    }
+    if (IS_MOCK_MODE) await delay();
+    if (!IS_MOCK_MODE) return backend.categories();
     return [...mockExceptionCategories];
   },
 
   async getExceptionAgeing(): Promise<ExceptionAgeingBucket[]> {
-    await delay();
-    if (!IS_MOCK_MODE) {
-      const res = await fetch(`${API_BASE_URL}/dashboard/exception-ageing`);
-      return res.json();
-    }
+    if (IS_MOCK_MODE) await delay();
+    if (!IS_MOCK_MODE) return backend.ageing();
     return [...mockAgeingBuckets];
   },
 
   async getSystemMetrics(): Promise<SystemMetric[]> {
-    await delay();
-    if (!IS_MOCK_MODE) {
-      const res = await fetch(`${API_BASE_URL}/dashboard/system-metrics`);
-      return res.json();
-    }
+    if (IS_MOCK_MODE) await delay();
+    if (!IS_MOCK_MODE) return backend.metrics();
     return [...mockSystemMetrics];
   },
 };
 
 // ── Trades ───────────────────────────────────────────────────
 export const tradeApi = {
+  async submitTrade(request: unknown): Promise<void> {
+    if (IS_MOCK_MODE) throw new Error('Trade submission requires backend mode.');
+    await mutate('/trades', 'post', request);
+  },
   async getTrades(
     filters: TradeFilters = {},
     page = 0,
     size = 20
   ): Promise<PagedResult<Trade>> {
-    await delay();
-    if (!IS_MOCK_MODE) {
-      const params = new URLSearchParams({ page: String(page), size: String(size), ...filters as Record<string, string> });
-      const res = await fetch(`${API_BASE_URL}/trades?${params}`);
-      return res.json();
-    }
-    let data = [...mockTrades];
+    if (IS_MOCK_MODE) await delay();
+
+    let data = IS_MOCK_MODE ? [...mockTrades] : await backend.trades();
     if (filters.search) {
       const q = filters.search.toLowerCase();
       data = data.filter(t =>
@@ -110,6 +95,8 @@ export const tradeApi = {
         t.sourceTradeId.toLowerCase().includes(q)
       );
     }
+    if (filters.tradeDateFrom) data = data.filter(t => t.tradeDate >= filters.tradeDateFrom!);
+    if (filters.tradeDateTo) data = data.filter(t => t.tradeDate <= filters.tradeDateTo!);
     if (filters.productType) data = data.filter(t => t.productType === filters.productType);
     if (filters.processingStatus) data = data.filter(t => t.processingStatus === filters.processingStatus);
     if (filters.confirmationStatus) data = data.filter(t => t.confirmationStatus === filters.confirmationStatus);
@@ -117,21 +104,14 @@ export const tradeApi = {
   },
 
   async getTradeById(tradeId: string): Promise<Trade | null> {
-    await delay();
-    if (!IS_MOCK_MODE) {
-      const res = await fetch(`${API_BASE_URL}/trades/${tradeId}`);
-      if (!res.ok) return null;
-      return res.json();
-    }
+    if (IS_MOCK_MODE) await delay();
+    if (!IS_MOCK_MODE) return backend.trade(tradeId);
     return mockTrades.find(t => t.tradeId === tradeId) ?? null;
   },
 
   async getTradeProcessingStatus(tradeId: string): Promise<Trade[]> {
-    await delay();
-    if (!IS_MOCK_MODE) {
-      const res = await fetch(`${API_BASE_URL}/trades/processing-status`);
-      return res.json();
-    }
+    if (IS_MOCK_MODE) await delay();
+    if (!IS_MOCK_MODE) return (await backend.trades()).filter(t => tradeId === 'ALL' || t.tradeId === tradeId);
     return mockTrades.filter(t => t.tradeId === tradeId || tradeId === 'ALL');
   },
 };
@@ -143,13 +123,9 @@ export const exceptionApi = {
     page = 0,
     size = 20
   ): Promise<PagedResult<Exception>> {
-    await delay();
-    if (!IS_MOCK_MODE) {
-      const params = new URLSearchParams({ page: String(page), size: String(size), ...filters as Record<string, string> });
-      const res = await fetch(`${API_BASE_URL}/exceptions?${params}`);
-      return res.json();
-    }
-    let data = [...mockExceptions];
+    if (IS_MOCK_MODE) await delay();
+
+    let data = IS_MOCK_MODE ? [...mockExceptions] : await backend.exceptions();
     if (filters.search) {
       const q = filters.search.toLowerCase();
       data = data.filter(e =>
@@ -168,12 +144,8 @@ export const exceptionApi = {
   },
 
   async getExceptionById(exceptionId: string): Promise<Exception | null> {
-    await delay();
-    if (!IS_MOCK_MODE) {
-      const res = await fetch(`${API_BASE_URL}/exceptions/${exceptionId}`);
-      if (!res.ok) return null;
-      return res.json();
-    }
+    if (IS_MOCK_MODE) await delay();
+    if (!IS_MOCK_MODE) return (await backend.exceptions(exceptionId)).find(e => e.exceptionId === exceptionId) ?? null;
     return mockExceptions.find(e => e.exceptionId === exceptionId) ?? null;
   },
 
@@ -182,20 +154,18 @@ export const exceptionApi = {
     page = 0,
     size = 20
   ): Promise<PagedResult<Exception>> {
-    await delay();
+    if (IS_MOCK_MODE) await delay();
+    if (!IS_MOCK_MODE) {
+      const all = await exceptionApi.getExceptions({...filters, status: ''}, 0, Number.MAX_SAFE_INTEGER);
+      return paginate(all.content.filter(e => ['OPEN','IN_PROGRESS'].includes(e.status)), page, size);
+    }
     const combined: ExceptionFilters = { ...filters, status: 'PENDING_REVIEW' };
     return exceptionApi.getExceptions(combined, page, size);
   },
 
   async updateExceptionStatus(exceptionId: string, status: string, notes?: string): Promise<void> {
     await delay(500);
-    if (!IS_MOCK_MODE) {
-      await fetch(`${API_BASE_URL}/exceptions/${exceptionId}/status`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status, notes }),
-      });
-    }
+    if (!IS_MOCK_MODE) return mutate('/exceptions/' + encodeURIComponent(exceptionId) + '/status', 'put', {status, notes});
     // In mock mode: update in place
     const ex = mockExceptions.find(e => e.exceptionId === exceptionId);
     if (ex) {
@@ -207,18 +177,41 @@ export const exceptionApi = {
 
 // ── Confirmations ─────────────────────────────────────────────
 export const confirmationApi = {
+  async downloadDocument(confirmationId: string): Promise<{ blob: Blob; filename: string }> {
+    if (IS_MOCK_MODE) throw new Error('PDF download requires backend mode and a saved confirmation.');
+    try {
+      const response = await client.get<Blob>('/confirmations/' + encodeURIComponent(confirmationId) + '/document', {
+        responseType: 'blob',
+      });
+      if (!(response.data instanceof Blob) || !response.data.type.toLowerCase().startsWith('application/pdf')
+          || await response.data.slice(0, 5).text() !== '%PDF-') {
+        throw new Error('The backend did not return a valid PDF document.');
+      }
+      return { blob: response.data, filename: 'confirmation-' + confirmationId.replace(/[^A-Za-z0-9._-]/g, '_') + '.pdf' };
+    } catch (error) {
+      // Axios receives JSON error responses as blobs when downloading binary data.
+      const failure = error as { response?: { data?: unknown } };
+      if (failure.response?.data instanceof Blob) {
+        const message = await failure.response.data.text();
+        try {
+          const body = JSON.parse(message) as { message?: string };
+          if (body.message) throw new Error(body.message);
+        } catch (parsed) {
+          if (parsed instanceof Error && !(parsed instanceof SyntaxError)) throw parsed;
+        }
+      }
+      throw new Error(apiError(error));
+    }
+  },
+
   async getConfirmations(
     filters: ConfirmationFilters = {},
     page = 0,
     size = 20
   ): Promise<PagedResult<Confirmation>> {
-    await delay();
-    if (!IS_MOCK_MODE) {
-      const params = new URLSearchParams({ page: String(page), size: String(size), ...filters as Record<string, string> });
-      const res = await fetch(`${API_BASE_URL}/confirmations?${params}`);
-      return res.json();
-    }
-    let data = [...mockConfirmations];
+    if (IS_MOCK_MODE) await delay();
+
+    let data = IS_MOCK_MODE ? [...mockConfirmations] : await backend.confirmations();
     if (filters.search) {
       const q = filters.search.toLowerCase();
       data = data.filter(c =>
@@ -227,18 +220,16 @@ export const confirmationApi = {
         c.counterparty.toLowerCase().includes(q)
       );
     }
+    if (filters.dateFrom) data = data.filter(c => c.generatedAt.slice(0,10) >= filters.dateFrom!);
+    if (filters.dateTo) data = data.filter(c => c.generatedAt.slice(0,10) <= filters.dateTo!);
     if (filters.productType) data = data.filter(c => c.productType === filters.productType);
     if (filters.status) data = data.filter(c => c.status === filters.status);
     return paginate(data, page, size);
   },
 
   async getConfirmationById(confirmationId: string): Promise<Confirmation | null> {
-    await delay();
-    if (!IS_MOCK_MODE) {
-      const res = await fetch(`${API_BASE_URL}/confirmations/${confirmationId}`);
-      if (!res.ok) return null;
-      return res.json();
-    }
+    if (IS_MOCK_MODE) await delay();
+    if (!IS_MOCK_MODE) return (await backend.confirmations(confirmationId)).find(e => e.confirmationId === confirmationId) ?? null;
     return mockConfirmations.find(c => c.confirmationId === confirmationId) ?? null;
   },
 };
@@ -250,13 +241,9 @@ export const workItemApi = {
     page = 0,
     size = 20
   ): Promise<PagedResult<WorkItem>> {
-    await delay();
-    if (!IS_MOCK_MODE) {
-      const params = new URLSearchParams({ page: String(page), size: String(size), ...filters as Record<string, string> });
-      const res = await fetch(`${API_BASE_URL}/work-items?${params}`);
-      return res.json();
-    }
-    let data = [...mockWorkItems];
+    if (IS_MOCK_MODE) await delay();
+
+    let data = IS_MOCK_MODE ? [...mockWorkItems] : await backend.workItems();
     if (filters.search) {
       const q = filters.search.toLowerCase();
       data = data.filter(w =>
@@ -272,24 +259,14 @@ export const workItemApi = {
   },
 
   async getWorkItemById(workItemId: string): Promise<WorkItem | null> {
-    await delay();
-    if (!IS_MOCK_MODE) {
-      const res = await fetch(`${API_BASE_URL}/work-items/${workItemId}`);
-      if (!res.ok) return null;
-      return res.json();
-    }
+    if (IS_MOCK_MODE) await delay();
+    if (!IS_MOCK_MODE) return (await backend.workItems(workItemId)).find(e => e.workItemId === workItemId) ?? null;
     return mockWorkItems.find(w => w.workItemId === workItemId) ?? null;
   },
 
   async addComment(workItemId: string, content: string, author: string): Promise<void> {
     await delay(400);
-    if (!IS_MOCK_MODE) {
-      await fetch(`${API_BASE_URL}/work-items/${workItemId}/comments`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content, author }),
-      });
-    }
+    if (!IS_MOCK_MODE) return mutate('/work-items/' + encodeURIComponent(workItemId) + '/comments', 'post', {content, author});
     const wi = mockWorkItems.find(w => w.workItemId === workItemId);
     if (wi) {
       wi.comments = wi.comments ?? [];
@@ -302,17 +279,15 @@ export const workItemApi = {
     }
   },
 
-  async updateStatus(workItemId: string, status: string): Promise<void> {
+  async updateStatus(workItemId: string, status: string, notes?: string): Promise<void> {
     await delay(400);
-    if (!IS_MOCK_MODE) {
-      await fetch(`${API_BASE_URL}/work-items/${workItemId}/status`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status }),
-      });
-    }
+    if (!IS_MOCK_MODE) return mutate('/work-items/' + encodeURIComponent(workItemId) + '/status', 'put', {status, notes});
     const wi = mockWorkItems.find(w => w.workItemId === workItemId);
-    if (wi) (wi as unknown as Record<string, unknown>)['status'] = status;
+    if (wi) {
+      wi.status = status as WorkItem['status'];
+      wi.updatedAt = new Date().toISOString();
+      if (notes !== undefined) wi.resolution = notes;
+    }
   },
 };
 
@@ -323,12 +298,8 @@ export const dlqApi = {
     page = 0,
     size = 20
   ): Promise<PagedResult<DLQMessage>> {
-    await delay();
-    if (!IS_MOCK_MODE) {
-      const params = new URLSearchParams({ page: String(page), size: String(size), ...filters as Record<string, string> });
-      const res = await fetch(`${API_BASE_URL}/dlq?${params}`);
-      return res.json();
-    }
+    if (IS_MOCK_MODE) await delay();
+    if (!IS_MOCK_MODE) throw new Error('DLQ/replay is unsupported by this backend. Enable explicit mock mode for the demo.');
     let data = [...mockDLQMessages];
     if (filters.search) {
       const q = filters.search.toLowerCase();
@@ -345,10 +316,7 @@ export const dlqApi = {
 
   async replayMessage(messageId: string): Promise<{ success: boolean; message: string }> {
     await delay(800);
-    if (!IS_MOCK_MODE) {
-      const res = await fetch(`${API_BASE_URL}/dlq/${messageId}/replay`, { method: 'POST' });
-      return res.json();
-    }
+    if (!IS_MOCK_MODE) throw new Error('DLQ/replay is unsupported by this backend. Enable explicit mock mode for the demo.');
     const msg = mockDLQMessages.find(m => m.messageId === messageId);
     if (msg) {
       msg.status = 'IN_PROGRESS';
@@ -361,10 +329,7 @@ export const dlqApi = {
 
   async replayAll(): Promise<{ success: boolean; count: number }> {
     await delay(1000);
-    if (!IS_MOCK_MODE) {
-      const res = await fetch(`${API_BASE_URL}/dlq/replay-all`, { method: 'POST' });
-      return res.json();
-    }
+    if (!IS_MOCK_MODE) throw new Error('DLQ/replay is unsupported by this backend. Enable explicit mock mode for the demo.');
     let count = 0;
     mockDLQMessages.forEach(m => {
       if (m.status === 'PENDING' || m.status === 'DEAD_LETTER') {
@@ -383,13 +348,9 @@ export const auditApi = {
     page = 0,
     size = 20
   ): Promise<PagedResult<AuditEntry>> {
-    await delay();
-    if (!IS_MOCK_MODE) {
-      const params = new URLSearchParams({ page: String(page), size: String(size), ...filters as Record<string, string> });
-      const res = await fetch(`${API_BASE_URL}/audit?${params}`);
-      return res.json();
-    }
-    let data = [...mockAuditEntries];
+    if (IS_MOCK_MODE) await delay();
+
+    let data = IS_MOCK_MODE ? [...mockAuditEntries] : await backend.audit();
     if (filters.search) {
       const q = filters.search.toLowerCase();
       data = data.filter(a =>
@@ -398,6 +359,8 @@ export const auditApi = {
         a.performedBy.toLowerCase().includes(q)
       );
     }
+    if (filters.dateFrom) data = data.filter(a => a.timestamp.slice(0,10) >= filters.dateFrom!);
+    if (filters.dateTo) data = data.filter(a => a.timestamp.slice(0,10) <= filters.dateTo!);
     if (filters.entityType) data = data.filter(a => a.entityType === filters.entityType);
     if (filters.action) data = data.filter(a => a.action === filters.action);
     return paginate(data, page, size);

@@ -78,6 +78,7 @@ public class CouchDbRepository {
                 .map(Map.class::cast)
                 .map(row -> (Map<String, Object>) row.get("doc"))
                 .filter(java.util.Objects::nonNull)
+                .filter(doc -> !String.valueOf(doc.get("_id")).startsWith("_design/"))
                 .toList();
     }
 }

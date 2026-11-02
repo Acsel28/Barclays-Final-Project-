@@ -1,6 +1,6 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { confirmationApi } from '../../services/api';
+import { confirmationApi, IS_MOCK_MODE } from '../../services/api';
 import type { Confirmation } from '../../types';
 import { LoadingState, ErrorState } from '../../components/shared/States';
 import {
@@ -15,22 +15,60 @@ export const ConfirmationDetailPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const [downloading, setDownloading] = useState(false);
+  const [downloadMessage, setDownloadMessage] = useState('');
+  const [downloadError, setDownloadError] = useState(false);
+
+  const downloadDocument = async () => {
+    if (!confirmationId || downloading) return;
+    setDownloading(true);
+    setDownloadMessage('');
+    setDownloadError(false);
+    try {
+      const { blob, filename } = await confirmationApi.downloadDocument(confirmationId);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      try {
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+      } finally {
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+      setDownloadMessage('PDF download started.');
+    } catch (err) {
+      setDownloadError(true);
+      setDownloadMessage(err instanceof Error ? err.message : 'PDF download failed. Please try again.');
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  const requestVersion = useRef(0);
   const fetch = useCallback(async () => {
+    const requestId = ++requestVersion.current;
     if (!confirmationId) return;
     setLoading(true);
     setError(null);
     try {
       const c = await confirmationApi.getConfirmationById(confirmationId);
+      if (requestId !== requestVersion.current) return;
       if (!c) { setError('Confirmation not found.'); return; }
       setConf(c);
-    } catch {
-      setError('Failed to load confirmation.');
+    } catch (err) {
+      if (requestId !== requestVersion.current) return;
+      setError(err instanceof Error ? err.message : 'Failed to load confirmation.');
     } finally {
-      setLoading(false);
+      if (requestId === requestVersion.current) setLoading(false);
     }
   }, [confirmationId]);
 
-  useEffect(() => { fetch(); }, [fetch]);
+  useEffect(() => {
+    void Promise.resolve().then(fetch);
+    return () => { requestVersion.current += 1; };
+  }, [fetch]);
 
   if (loading) return <LoadingState />;
   if (error || !conf) return <ErrorState message={error ?? 'Not found'} onRetry={fetch} />;
@@ -56,11 +94,19 @@ export const ConfirmationDetailPage: React.FC = () => {
             Trade: <span className="text-mono">{conf.tradeId}</span> · {productTypeLabel(conf.productType)} · Generated: {formatDateTime(conf.generatedAt)}
           </div>
         </div>
+        <button className="btn btn-secondary btn-sm" onClick={() => void downloadDocument()}
+          disabled={downloading || IS_MOCK_MODE}
+          title={IS_MOCK_MODE ? 'PDF download requires backend mode' : 'Download confirmation PDF'}>
+          {downloading ? 'Downloading...' : 'Download PDF'}
+        </button>
         <button className="btn btn-secondary btn-sm" onClick={() => navigate(`/trades/${conf.tradeId}`)}>
           View Trade
         </button>
       </div>
 
+      {downloadMessage && <div className={downloadError ? 'alert alert-error mb-4' : 'alert alert-info mb-4'}
+        role={downloadError ? 'alert' : 'status'}>{downloadMessage}</div>}
+      {conf.content && <div className="card mb-4"><div className="card-header"><div className="card-title">Stored confirmation content</div></div><pre className="card-body" style={{whiteSpace: 'pre-wrap'}}>{conf.content}</pre></div>}
       {/* Confirmation Document Preview */}
       <div className="confirmation-doc">
         <div className="confirmation-doc-header">

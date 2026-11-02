@@ -1,0 +1,84 @@
+import assert from 'node:assert/strict';
+import {AxiosError} from 'axios';
+import {client} from '../src/services/apiClient';
+import {tradeApi,exceptionApi,workItemApi,dashboardApi,confirmationApi,auditApi,dlqApi,IS_MOCK_MODE} from '../src/services/api';
+import {mockExceptions,mockWorkItems} from '../src/mock/mockData';
+
+const stamp = '2026-11-02T08:00:00Z';
+const docs: Record<string,unknown> = {
+  '/trades': [
+    {tradeId:'T1',sourceSystemTradeId:'SOURCE-1',productType:'FX_OPTION',status:'CONFIRMED',receivedAt:stamp,updatedAt:stamp,tradeDetails:{tradeDate:'2026-11-02',parties:[{partyRole:'COUNTERPARTY',partyId:'PTY-CP-101'}],economics:{notionalAmount:1000},nonEconomicTerms:{confirmationMethod:'ELECTRONIC'}}},
+    {tradeId:'T2',sourceSystemTradeId:'SOURCE-2',productType:'FX_OPTION',status:'EXCEPTION',receivedAt:stamp,updatedAt:stamp,tradeDetails:{parties:[]}},
+  ],
+  '/exceptions':[{exceptionId:'E2',tradeId:'T2',category:'MISSING_STATIC_REFERENCE_DATA',description:'Counterparty missing',ownerQueue:'REFERENCE_DATA',priority:'HIGH',status:'OPEN',createdAt:stamp}],
+  '/work-items':[{workItemId:'W2',exceptionId:'E2',tradeId:'T2',title:'Remediate',ownerQueue:'REFERENCE_DATA',priority:'HIGH',status:'OPEN',createdAt:stamp,comments:[]}],
+  '/confirmations':[{confirmationId:'C1',tradeId:'T1',templateId:'FX_OPTION_STANDARD',status:'GENERATED',generatedAt:stamp,content:'SIMULATED CONFIRMATION'}],
+  '/audit':[{auditId:'A1',tradeId:'T1',action:'CONFIRMATION_GENERATED',details:'C1',performedBy:'SYSTEM',timestamp:stamp}],
+  '/dashboard/summary':{totalTrades:2,confirmedTrades:1,exceptionTrades:1,stpRate:50},
+};
+docs['/exceptions/E2'] = (docs['/exceptions'] as unknown[])[0];
+docs['/work-items/W2'] = (docs['/work-items'] as unknown[])[0];
+docs['/confirmations/C1'] = (docs['/confirmations'] as unknown[])[0];
+const calls: string[] = [];
+client.defaults.adapter = async config => {
+  calls.push(config.method+' '+config.url);
+  if(config.method !== 'get') throw new AxiosError('offline','ERR_NETWORK',config);
+  const value = docs[config.url || ''];
+  if(value === undefined) throw new AxiosError('not found','ERR_BAD_REQUEST',config,undefined,{data:{message:'Record not found.'},status:404,statusText:'Not Found',headers:{},config});
+  return {data:{success:true,message:'OK',data:value},status:200,statusText:'OK',headers:{},config};
+};
+if(IS_MOCK_MODE) {
+  assert.ok((await tradeApi.getTrades({},0,10)).content.length);
+  const item = mockWorkItems[0];
+  await workItemApi.addComment(item.workItemId,'Demo comment','Analyst');
+  assert.equal((await workItemApi.getWorkItemById(item.workItemId))?.comments?.at(-1)?.content,'Demo comment');
+  assert.equal(calls.length,0);
+  console.log('PASS: explicit mock mode reads/mutations make no backend calls.');
+} else {
+  const ts = await tradeApi.getTrades({search:'SOURCE',productType:'FX_OPTION'},1,1);
+  assert.equal(ts.totalElements,2);assert.equal(ts.content[0].processingStatus,'EXCEPTION_CREATED');assert.equal(ts.totalPages,2);
+  const confirmed = await tradeApi.getTrades({confirmationStatus:'GENERATED'},0,10);
+  assert.equal(confirmed.content[0].confirmationId,'C1');assert.equal(confirmed.content[0].economicTerms.notionalAmount,1000);
+  assert.equal(confirmed.content[0].processingTimeline.length,1);
+  const ex = await exceptionApi.getExceptionById('E2');
+  assert.equal(ex?.category,'MISSING_STATIC_DATA');assert.equal(ex?.assignedOwnerQueue,'Reference Data');assert.equal(ex?.workItemId,'W2');
+  assert.equal((await exceptionApi.getManualReviewQueue()).totalElements,1);
+  assert.equal((await confirmationApi.getConfirmationById('C1'))?.content,'SIMULATED CONFIRMATION');
+  assert.equal((await workItemApi.getWorkItemById('W2'))?.category,'MISSING_STATIC_DATA');
+  assert.equal((await dashboardApi.getKPIs()).openExceptions,1);
+  assert.equal((await auditApi.getAuditTrail({action:'CONFIRMATION_GENERATED'})).totalElements,1);
+  const mockBefore = JSON.stringify([mockExceptions,mockWorkItems]);
+  await assert.rejects(exceptionApi.updateExceptionStatus('E2','IN_PROGRESS'),/Backend unavailable/);
+  await assert.rejects(workItemApi.addComment('W2','Comment','Analyst'),/Backend unavailable/);
+  assert.equal(JSON.stringify([mockExceptions,mockWorkItems]),mockBefore);
+  await assert.rejects(dlqApi.replayMessage('D1'),/unsupported/);
+  await assert.rejects(tradeApi.getTradeById('absent'),/Record not found/);
+  console.log('PASS: DTO mappings, search, filters, pagination, relationships, KPI/audit data, errors, and failed-mutation isolation.');
+}
+
+// Confirmation download only: binary payload, useful errors and explicit mock behavior.
+if (IS_MOCK_MODE) {
+  await assert.rejects(confirmationApi.downloadDocument('C1'), /requires backend mode/);
+} else {
+  client.defaults.adapter = async config => {
+    const path = config.url || '';
+    if (path.includes('/missing/')) {
+      throw new AxiosError('not found','ERR_BAD_REQUEST',config,undefined,{
+        data:new Blob([JSON.stringify({message:'Confirmation not found.'})],{type:'application/json'}),
+        status:404,statusText:'Not Found',headers:{},config,
+      });
+    }
+    if (path.includes('/offline/')) throw new AxiosError('offline','ERR_NETWORK',config);
+    const valid = !path.includes('/invalid/');
+    const blob = new Blob([valid ? '%PDF-1.7 test payload' : 'invalid file'],{type:'application/pdf'});
+    assert.equal(config.responseType,'blob');
+    return {data:blob,status:200,statusText:'OK',headers:{'content-type':'application/pdf'},config};
+  };
+  const download = await confirmationApi.downloadDocument('C1');
+  assert.equal(download.filename,'confirmation-C1.pdf');
+  assert.ok((await download.blob.text()).startsWith('%PDF-'));
+  await assert.rejects(confirmationApi.downloadDocument('missing'),/Confirmation not found/);
+  await assert.rejects(confirmationApi.downloadDocument('offline'),/Backend unavailable/);
+  await assert.rejects(confirmationApi.downloadDocument('invalid'),/valid PDF/);
+}
+console.log('PASS: confirmation PDF download and error handling.');

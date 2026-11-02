@@ -4,6 +4,7 @@ import com.barclays.trade.enums.Priority;
 import java.time.Instant;
 
 public class WorkItem extends CouchDocument {
+    public record Comment(String commentId, String author, String content, Instant timestamp) {}
     private String documentType = "workitems";
     private String workItemId;
     private String exceptionId;
@@ -31,4 +32,22 @@ public class WorkItem extends CouchDocument {
     public void setStatus(String status) { this.status = status; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
+    private Instant updatedAt;
+    private Instant resolvedAt;
+    private Instant dueDate;
+    private String assignedTo;
+    private String resolution;
+    private java.util.List<Comment> comments;
+    public Instant getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(Instant value) { this.updatedAt = value; }
+    public Instant getResolvedAt() { return resolvedAt; }
+    public void setResolvedAt(Instant value) { this.resolvedAt = value; }
+    public Instant getDueDate() { return dueDate; }
+    public void setDueDate(Instant value) { this.dueDate = value; }
+    public String getAssignedTo() { return assignedTo; }
+    public void setAssignedTo(String value) { this.assignedTo = value; }
+    public String getResolution() { return resolution; }
+    public void setResolution(String value) { this.resolution = value; }
+    public java.util.List<Comment> getComments() { return comments; }
+    public void setComments(java.util.List<Comment> value) { this.comments = value; }
 }

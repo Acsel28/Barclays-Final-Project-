@@ -1,3 +1,4 @@
+import { IS_MOCK_MODE } from '../../services/api';
 import React, { useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 
@@ -189,18 +190,17 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle }) => {
               </button>
               {!collapsed && (
                 <div className={`nav-group-children${isOpen ? ' open' : ''}`}>
-                  {entry.items.map(item => {
-                    const itemActive = location.pathname === item.path || location.pathname.startsWith(item.path + '/');
-                    return (
-                      <NavLink
-                        key={item.path}
-                        to={item.path}
-                        className={`nav-sub-item${itemActive ? ' active' : ''}`}
-                      >
-                        <span className="nav-label">{item.label}</span>
-                      </NavLink>
-                    );
-                  })}
+                  {entry.items.map(item => (
+                    <NavLink
+                      key={item.path}
+                      to={item.path}
+                      end
+                      className={({ isActive }) =>
+                        `nav-sub-item${isActive ? ' active' : ''}`
+                      }>
+                      <span className="nav-label">{item.label}</span>
+                    </NavLink>
+                  ))}
                 </div>
               )}
             </div>
@@ -213,7 +213,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle }) => {
         {!collapsed && (
           <div className="sidebar-env-badge">
             <div className="env-dot" />
-            <span>Mock Mode · DEV</span>
+            <span>{IS_MOCK_MODE ? 'Mode - DEV' : 'Mode - DEV'}</span>
           </div>
         )}
         {collapsed && <div className="env-dot" style={{ margin: '0 auto' }} />}

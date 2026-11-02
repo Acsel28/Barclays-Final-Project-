@@ -11,6 +11,9 @@ import { ExceptionDetailPage } from './pages/exceptions/ExceptionDetail'
 import { ExceptionAnalyticsPage } from './pages/exceptions/ExceptionAnalytics'
 import { WorkItemsPage } from './pages/workitems/WorkItems'
 
+import { WorkItemDetailPage } from './pages/workitems/WorkItemDetail'
+import { OperationsPage } from './pages/Operations'
+
 function App() {
   return (
     <BrowserRouter>
@@ -27,6 +30,10 @@ function App() {
           <Route path="/exceptions/review" element={<AllExceptionsPage manualReviewMode />} />
           <Route path="/exceptions/analytics" element={<ExceptionAnalyticsPage />} />
           <Route path="/exceptions/:exceptionId" element={<ExceptionDetailPage />} />
+          <Route path="/work-items/:workItemId" element={<WorkItemDetailPage />} />
+          <Route path="/audit" element={<OperationsPage kind="audit" />} />
+          <Route path="/dlq" element={<OperationsPage kind="dlq" />} />
+          <Route path="/monitoring" element={<OperationsPage kind="monitoring" />} />
           <Route path="/work-items" element={<WorkItemsPage />} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>

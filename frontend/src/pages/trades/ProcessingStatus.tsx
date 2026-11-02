@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { tradeApi } from '../../services/api';
 import type { Trade, PagedResult } from '../../types';
@@ -18,20 +18,27 @@ export const ProcessingStatusPage: React.FC = () => {
   const [page, setPage] = useState(0);
   const [processingFilter, setProcessingFilter] = useState('');
 
+  const requestVersion = useRef(0);
   const fetch = useCallback(async () => {
+    const requestId = ++requestVersion.current;
     setLoading(true);
     setError(null);
     try {
       const result = await tradeApi.getTrades({ processingStatus: processingFilter || undefined }, page, 10);
+      if (requestId !== requestVersion.current) return;
       setData(result);
-    } catch {
-      setError('Failed to load trade processing status.');
+    } catch (err) {
+      if (requestId !== requestVersion.current) return;
+      setError(err instanceof Error ? err.message : 'Failed to load trade processing status.');
     } finally {
-      setLoading(false);
+      if (requestId === requestVersion.current) setLoading(false);
     }
   }, [processingFilter, page]);
 
-  useEffect(() => { fetch(); }, [fetch]);
+  useEffect(() => {
+    void Promise.resolve().then(fetch);
+    return () => { requestVersion.current += 1; };
+  }, [fetch]);
 
   const STATUSES = [
     'RECEIVED', 'SCHEMA_VALIDATED', 'ENRICHED', 'STP_PASSED',

@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { confirmationApi } from '../../services/api';
 import type { Confirmation, ConfirmationFilters, PagedResult } from '../../types';
@@ -19,20 +19,27 @@ export const ConfirmationsPage: React.FC = () => {
   const [page, setPage] = useState(0);
   const [filters, setFilters] = useState<ConfirmationFilters>({ search: '', productType: '', status: '' });
 
+  const requestVersion = useRef(0);
   const fetch = useCallback(async () => {
+    const requestId = ++requestVersion.current;
     setLoading(true);
     setError(null);
     try {
       const result = await confirmationApi.getConfirmations(filters, page, 10);
+      if (requestId !== requestVersion.current) return;
       setData(result);
-    } catch {
-      setError('Failed to load confirmations.');
+    } catch (err) {
+      if (requestId !== requestVersion.current) return;
+      setError(err instanceof Error ? err.message : 'Failed to load confirmations.');
     } finally {
-      setLoading(false);
+      if (requestId === requestVersion.current) setLoading(false);
     }
   }, [filters, page]);
 
-  useEffect(() => { fetch(); }, [fetch]);
+  useEffect(() => {
+    void Promise.resolve().then(fetch);
+    return () => { requestVersion.current += 1; };
+  }, [fetch]);
 
   const hasFilters = !!(filters.search || filters.productType || filters.status);
 

@@ -7,7 +7,7 @@ import java.util.Map;
 
 @Repository
 public class WorkItemRepository {
-    private static final String DATABASE = "work_items";
+    private static final String DATABASE = "workitems";
     private final CouchDbRepository couchDb;
 
     public WorkItemRepository(CouchDbRepository couchDb) {

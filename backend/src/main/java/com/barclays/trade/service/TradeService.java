@@ -36,6 +36,10 @@ public class TradeService {
 
     public TradeProcessingResponse process(TradeRequest request) {
         String tradeId = request.trade().tradeId();
+        if (tradeRepository.findAll().stream().anyMatch(t -> tradeId.equals(t.get("tradeId")))) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.CONFLICT, "Trade ID already exists.");
+        }
         Trade trade = mapTrade(request);
         List<String> structuralIssues = validationService.validateBusinessFields(request);
 
