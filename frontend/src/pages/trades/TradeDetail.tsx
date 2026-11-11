@@ -1,3 +1,4 @@
+import {SmartRecommendations} from '../../components/analytics/TradeIntelligence';
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { tradeApi } from '../../services/api';
@@ -475,6 +476,7 @@ export const TradeDetailPage: React.FC = () => {
           </div>
         </div>
       )}
+      <div className="mt-4"><SmartRecommendations key={trade.tradeId} tradeId={trade.tradeId} /></div>
     </div>
   );
 };

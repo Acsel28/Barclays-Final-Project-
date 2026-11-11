@@ -9,9 +9,15 @@ import org.springframework.web.bind.annotation.*;
 public class DashboardController {
     private final DashboardService dashboardService;
 
-    public DashboardController(DashboardService dashboardService) {
+    private final com.barclays.trade.service.QueryService queries;
+
+    public DashboardController(DashboardService dashboardService, com.barclays.trade.service.QueryService queries) {
         this.dashboardService = dashboardService;
+        this.queries = queries;
     }
+
+    @GetMapping("/analytics")
+    public ApiResponse<?> analytics() { return ApiResponse.success("Trade analytics.", queries.tradeAnalytics()); }
 
     @GetMapping("/summary")
     public ApiResponse<?> summary() {

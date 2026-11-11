@@ -1,3 +1,4 @@
+import {analyticsApi} from '../src/services/analyticsApi';
 import assert from 'node:assert/strict';
 import {AxiosError} from 'axios';
 import {client} from '../src/services/apiClient';
@@ -23,7 +24,16 @@ const calls: string[] = [];
 client.defaults.adapter = async config => {
   calls.push(config.method+' '+config.url);
   if(config.method !== 'get') throw new AxiosError('offline','ERR_NETWORK',config);
-  const value = docs[config.url || ''];
+  const url=new URL(config.url || '', 'http://fixture');
+  let value = docs[url.pathname];
+  if(url.pathname==='/trades'&&url.searchParams.has('page')) {
+    const params=url.searchParams;
+    let rows=(docs['/trades'] as {tradeId:string;sourceSystemTradeId:string;productType:string}[]).slice();
+    if(params.get('search'))rows=rows.filter(t=>(t.tradeId+' '+t.sourceSystemTradeId).includes(params.get('search')!));
+    if(params.get('confirmationStatus')==='GENERATED')rows=rows.filter(t=>t.tradeId==='T1');
+    const page=Number(params.get('page')),size=Number(params.get('size'));
+    value={content:rows.slice(page*size,page*size+size),totalElements:rows.length,totalPages:Math.ceil(rows.length/size),currentPage:page,pageSize:size};
+  }
   if(value === undefined) throw new AxiosError('not found','ERR_BAD_REQUEST',config,undefined,{data:{message:'Record not found.'},status:404,statusText:'Not Found',headers:{},config});
   return {data:{success:true,message:'OK',data:value},status:200,statusText:'OK',headers:{},config};
 };
@@ -82,3 +92,23 @@ if (IS_MOCK_MODE) {
   await assert.rejects(confirmationApi.downloadDocument('invalid'),/valid PDF/);
 }
 console.log('PASS: confirmation PDF download and error handling.');
+
+// Analytics always uses backend responses; no mock intelligence is substituted.
+if(IS_MOCK_MODE) {
+  assert.throws(()=>analyticsApi.clusters(),/requires real backend data/);
+  await assert.rejects(analyticsApi.refresh(3),/requires real backend data/);
+} else {
+  const paths:string[]=[];
+  client.defaults.adapter=async config=>{
+    paths.push(config.url||'');
+    const data=config.url?.includes('/recommendations?')
+      ? {content:[],totalElements:0,totalPages:0,currentPage:2,pageSize:5}
+      : {modelVersion:'v1',effectiveClusters:3,clusters:[],assignments:[]};
+    return {data:{success:true,message:'OK',data},status:200,statusText:'OK',headers:{},config};
+  };
+  assert.equal((await analyticsApi.clusters()).effectiveClusters,3);
+  assert.equal((await analyticsApi.refresh(3)).modelVersion,'v1');
+  assert.equal((await analyticsApi.recommendations(2,'HIGH','EXCEPTION_REVIEW','T1')).currentPage,2);
+  assert.ok(paths.some(p=>p.includes('priority=HIGH')&&p.includes('tradeId=T1')&&p.includes('page=2')));
+}
+console.log('PASS: analytics API routing and explicit backend-only behavior.');

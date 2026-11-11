@@ -1,7 +1,7 @@
 import { SubmitTrade } from '../../components/shared/SubmitTrade';
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { tradeApi } from '../../services/api';
+import { tradeApi, IS_MOCK_MODE } from '../../services/api';
 import type { Trade, TradeFilters, PagedResult } from '../../types';
 import { LoadingState, EmptyState, ErrorState } from '../../components/shared/States';
 import { Pagination } from '../../components/shared/Pagination';
@@ -12,10 +12,10 @@ import {
   productTypeLabel,
 } from '../../utils/format';
 
-const PROCESSING_STATUSES = [
+const PROCESSING_STATUSES = IS_MOCK_MODE ? [
   'RECEIVED', 'SCHEMA_VALIDATED', 'ENRICHED', 'STP_PASSED',
   'STP_FAILED', 'CONFIRMED', 'EXCEPTION_CREATED', 'MANUAL_REVIEW', 'REPLAYED', 'PROCESSING_ERROR',
-];
+] : ['RECEIVED','ENRICHED','STP_PASSED','CONFIRMED','EXCEPTION_CREATED'];
 const CONFIRMATION_STATUSES = [
   'PENDING', 'GENERATED', 'FAILED', 'SENT', 'ACKNOWLEDGED', 'DISPUTED',
 ];

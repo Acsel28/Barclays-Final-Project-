@@ -1,0 +1,722 @@
+[
+  {
+    "_id": "SEED-ANALYTICS-V1-EXC-037",
+    "documentType": "exceptions",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-037",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-037",
+    "category": "MISSING_ECONOMIC_DATA",
+    "subCategory": "MISSING_ECONOMIC_DATA",
+    "description": "Strike is required for this FX option.",
+    "evidence": [
+      "Strike is required for this FX option."
+    ],
+    "ownerQueue": "DATA_REMEDIATION",
+    "recommendedAction": "Obtain the missing strike from the source booking.",
+    "priority": "LOW",
+    "status": "RESOLVED",
+    "createdAt": "2026-10-05T05:00:00Z",
+    "updatedAt": "2026-10-05T07:00:00Z",
+    "resolvedAt": "2026-10-05T07:00:00Z",
+    "notes": "Source agreement provided the strike; booking economics were corrected and verified."
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-EXC-038",
+    "documentType": "exceptions",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-038",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-038",
+    "category": "MISSING_STATIC_REFERENCE_DATA",
+    "subCategory": "MISSING_STATIC_REFERENCE_DATA",
+    "description": "Counterparty reference requires verification.",
+    "evidence": [
+      "Counterparty reference requires verification."
+    ],
+    "ownerQueue": "REFERENCE_DATA",
+    "recommendedAction": "Verify the counterparty reference against the supplied agreement.",
+    "priority": "MEDIUM",
+    "status": "RESOLVED",
+    "createdAt": "2026-10-05T06:30:00Z",
+    "updatedAt": "2026-10-05T08:30:00Z",
+    "resolvedAt": "2026-10-05T08:30:00Z",
+    "notes": "Counterparty reference was checked and corrected against the signed agreement."
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-EXC-039",
+    "documentType": "exceptions",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-039",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-039",
+    "category": "TEMPLATE_ISSUE",
+    "subCategory": "TEMPLATE_ISSUE",
+    "description": "Template eligibility requires review.",
+    "evidence": [
+      "Template eligibility requires review."
+    ],
+    "ownerQueue": "TEMPLATE_MAINTENANCE",
+    "recommendedAction": "Select a valid template after verifying the jurisdiction.",
+    "priority": "HIGH",
+    "status": "RESOLVED",
+    "createdAt": "2026-10-05T08:00:00Z",
+    "updatedAt": "2026-10-05T10:00:00Z",
+    "resolvedAt": "2026-10-05T10:00:00Z",
+    "notes": "Template eligibility for the jurisdiction was corrected and reviewed by operations."
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-EXC-040",
+    "documentType": "exceptions",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-040",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-040",
+    "category": "INVALID_TRADE_DATA",
+    "subCategory": "INVALID_TRADE_DATA",
+    "description": "Effective date cannot be before trade date.",
+    "evidence": [
+      "Effective date cannot be before trade date."
+    ],
+    "ownerQueue": "DATA_REMEDIATION",
+    "recommendedAction": "Correct the inconsistent effective date from the source agreement.",
+    "priority": "CRITICAL",
+    "status": "RESOLVED",
+    "createdAt": "2026-10-05T09:30:00Z",
+    "updatedAt": "2026-10-05T11:30:00Z",
+    "resolvedAt": "2026-10-05T11:30:00Z",
+    "notes": "Effective date was corrected from the source agreement and checked against the trade date."
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-EXC-041",
+    "documentType": "exceptions",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-041",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-041",
+    "category": "CURRENCY_AMOUNT_DISCREPANCY",
+    "subCategory": "CURRENCY_AMOUNT_DISCREPANCY",
+    "description": "Source document currency differs from the recorded booking currency.",
+    "evidence": [
+      "Source document currency differs from the recorded booking currency."
+    ],
+    "ownerQueue": "DATA_REMEDIATION",
+    "recommendedAction": "Verify the currency discrepancy with source operations.",
+    "priority": "LOW",
+    "status": "RESOLVED",
+    "createdAt": "2026-10-05T11:00:00Z",
+    "updatedAt": "2026-10-05T13:00:00Z",
+    "resolvedAt": "2026-10-05T13:00:00Z",
+    "notes": "Source booking currency was reconciled to the agreed currency by operations."
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-EXC-042",
+    "documentType": "exceptions",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-042",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-042",
+    "category": "PROCESSING_DELAY",
+    "subCategory": "PROCESSING_DELAY",
+    "description": "Processing delay: awaiting counterparty clarification.",
+    "evidence": [
+      "Processing delay: awaiting counterparty clarification."
+    ],
+    "ownerQueue": "OPERATIONS_REVIEW",
+    "recommendedAction": "Investigate the recorded processing delay.",
+    "priority": "MEDIUM",
+    "status": "RESOLVED",
+    "createdAt": "2026-10-05T12:30:00Z",
+    "updatedAt": "2026-10-05T14:30:00Z",
+    "resolvedAt": "2026-10-05T14:30:00Z",
+    "notes": "Counterparty clarification was received; the recorded processing delay was investigated."
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-EXC-043",
+    "documentType": "exceptions",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-043",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-043",
+    "category": "DOCUMENTATION_ISSUE",
+    "subCategory": "DOCUMENTATION_ISSUE",
+    "description": "Documentation review: agreement attachment missing.",
+    "evidence": [
+      "Documentation review: agreement attachment missing."
+    ],
+    "ownerQueue": "OPERATIONS_REVIEW",
+    "recommendedAction": "Obtain the specified missing agreement attachment.",
+    "priority": "HIGH",
+    "status": "RESOLVED",
+    "createdAt": "2026-10-05T14:00:00Z",
+    "updatedAt": "2026-10-05T16:00:00Z",
+    "resolvedAt": "2026-10-05T16:00:00Z",
+    "notes": "Missing agreement attachment was obtained and verified by operations."
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-EXC-044",
+    "documentType": "exceptions",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-044",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-044",
+    "category": "BUSINESS_RULE_FAILURE",
+    "subCategory": "BUSINESS_RULE_FAILURE",
+    "description": "Confirmation method requires manual review.",
+    "evidence": [
+      "Confirmation method requires manual review."
+    ],
+    "ownerQueue": "OPERATIONS_REVIEW",
+    "recommendedAction": "Review manual confirmation method eligibility.",
+    "priority": "CRITICAL",
+    "status": "RESOLVED",
+    "createdAt": "2026-10-05T15:30:00Z",
+    "updatedAt": "2026-10-05T17:30:00Z",
+    "resolvedAt": "2026-10-05T17:30:00Z",
+    "notes": "Operations reviewed manual confirmation eligibility and documented the required handling."
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-EXC-045",
+    "documentType": "exceptions",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-045",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-045",
+    "category": "COMPLIANCE_REVIEW",
+    "subCategory": "COMPLIANCE_REVIEW",
+    "description": "Synthetic source compliance review flag; no confirmed violation.",
+    "evidence": [
+      "Synthetic source compliance review flag; no confirmed violation."
+    ],
+    "ownerQueue": "OPERATIONS_REVIEW",
+    "recommendedAction": "Request review of the source flag; no violation is confirmed.",
+    "priority": "LOW",
+    "status": "RESOLVED",
+    "createdAt": "2026-10-05T17:00:00Z",
+    "updatedAt": "2026-10-05T19:00:00Z",
+    "resolvedAt": "2026-10-05T19:00:00Z",
+    "notes": "Authorized review of the synthetic flag completed; no violation was established."
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-EXC-046",
+    "documentType": "exceptions",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-046",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-046",
+    "category": "WORKFLOW_INCONSISTENCY",
+    "subCategory": "WORKFLOW_INCONSISTENCY",
+    "description": "Workflow status inconsistency recorded by source operations.",
+    "evidence": [
+      "Workflow status inconsistency recorded by source operations."
+    ],
+    "ownerQueue": "OPERATIONS_REVIEW",
+    "recommendedAction": "Review inconsistent recorded processing status with operations.",
+    "priority": "MEDIUM",
+    "status": "RESOLVED",
+    "createdAt": "2026-10-05T18:30:00Z",
+    "updatedAt": "2026-10-05T20:30:00Z",
+    "resolvedAt": "2026-10-05T20:30:00Z",
+    "notes": "Recorded workflow state was reconciled against the processing history."
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-EXC-047",
+    "documentType": "exceptions",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-047",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-047",
+    "category": "TECHNICAL_PROCESSING_FAILURE",
+    "subCategory": "TECHNICAL_PROCESSING_FAILURE",
+    "description": "Technical processing timeout recorded during enrichment.",
+    "evidence": [
+      "Technical processing timeout recorded during enrichment."
+    ],
+    "ownerQueue": "TECHNOLOGY_SUPPORT",
+    "recommendedAction": "Investigate timeout evidence before an authorized retry.",
+    "priority": "HIGH",
+    "status": "RESOLVED",
+    "createdAt": "2026-10-05T20:00:00Z",
+    "updatedAt": "2026-10-05T22:00:00Z",
+    "resolvedAt": "2026-10-05T22:00:00Z",
+    "notes": "Recorded enrichment timeout was investigated and its source connection restored."
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-EXC-048",
+    "documentType": "exceptions",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-048",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-048",
+    "category": "COUNTERPARTY_MATCHING_DISPUTE",
+    "subCategory": "COUNTERPARTY_MATCHING_DISPUTE",
+    "description": "Counterparty matching dispute over supplied option terms.",
+    "evidence": [
+      "Counterparty matching dispute over supplied option terms."
+    ],
+    "ownerQueue": "OPERATIONS_REVIEW",
+    "recommendedAction": "Reconcile the specified counterparty term difference.",
+    "priority": "CRITICAL",
+    "status": "RESOLVED",
+    "createdAt": "2026-10-05T21:30:00Z",
+    "updatedAt": "2026-10-05T23:30:00Z",
+    "resolvedAt": "2026-10-05T23:30:00Z",
+    "notes": "Option terms were reconciled with the counterparty and the agreed values recorded."
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-EXC-049",
+    "documentType": "exceptions",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-049",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-049",
+    "category": "MISSING_ECONOMIC_DATA",
+    "subCategory": "MISSING_ECONOMIC_DATA",
+    "description": "Strike is required for this FX option.",
+    "evidence": [
+      "Strike is required for this FX option."
+    ],
+    "ownerQueue": "DATA_REMEDIATION",
+    "recommendedAction": "Obtain the missing strike from the source booking.",
+    "priority": "LOW",
+    "status": "IN_PROGRESS",
+    "createdAt": "2026-10-05T17:00:00Z",
+    "updatedAt": "2026-10-05T17:00:00Z",
+    "resolvedAt": null,
+    "notes": null
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-EXC-050",
+    "documentType": "exceptions",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-050",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-050",
+    "category": "MISSING_STATIC_REFERENCE_DATA",
+    "subCategory": "MISSING_STATIC_REFERENCE_DATA",
+    "description": "Counterparty reference requires verification.",
+    "evidence": [
+      "Counterparty reference requires verification."
+    ],
+    "ownerQueue": "REFERENCE_DATA",
+    "recommendedAction": "Verify the counterparty reference against the supplied agreement.",
+    "priority": "MEDIUM",
+    "status": "OPEN",
+    "createdAt": "2026-10-05T18:30:00Z",
+    "updatedAt": "2026-10-05T18:30:00Z",
+    "resolvedAt": null,
+    "notes": null
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-EXC-051",
+    "documentType": "exceptions",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-051",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-051",
+    "category": "TEMPLATE_ISSUE",
+    "subCategory": "TEMPLATE_ISSUE",
+    "description": "Template eligibility requires review.",
+    "evidence": [
+      "Template eligibility requires review."
+    ],
+    "ownerQueue": "TEMPLATE_MAINTENANCE",
+    "recommendedAction": "Select a valid template after verifying the jurisdiction.",
+    "priority": "HIGH",
+    "status": "OPEN",
+    "createdAt": "2026-10-05T20:00:00Z",
+    "updatedAt": "2026-10-05T20:00:00Z",
+    "resolvedAt": null,
+    "notes": null
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-EXC-052",
+    "documentType": "exceptions",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-052",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-052",
+    "category": "INVALID_TRADE_DATA",
+    "subCategory": "INVALID_TRADE_DATA",
+    "description": "Effective date cannot be before trade date.",
+    "evidence": [
+      "Effective date cannot be before trade date."
+    ],
+    "ownerQueue": "DATA_REMEDIATION",
+    "recommendedAction": "Correct the inconsistent effective date from the source agreement.",
+    "priority": "CRITICAL",
+    "status": "IN_PROGRESS",
+    "createdAt": "2026-10-05T21:30:00Z",
+    "updatedAt": "2026-10-05T21:30:00Z",
+    "resolvedAt": null,
+    "notes": null
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-EXC-053",
+    "documentType": "exceptions",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-053",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-053",
+    "category": "CURRENCY_AMOUNT_DISCREPANCY",
+    "subCategory": "CURRENCY_AMOUNT_DISCREPANCY",
+    "description": "Source document currency differs from the recorded booking currency.",
+    "evidence": [
+      "Source document currency differs from the recorded booking currency."
+    ],
+    "ownerQueue": "DATA_REMEDIATION",
+    "recommendedAction": "Verify the currency discrepancy with source operations.",
+    "priority": "LOW",
+    "status": "OPEN",
+    "createdAt": "2026-10-05T23:00:00Z",
+    "updatedAt": "2026-10-05T23:00:00Z",
+    "resolvedAt": null,
+    "notes": null
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-EXC-054",
+    "documentType": "exceptions",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-054",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-054",
+    "category": "PROCESSING_DELAY",
+    "subCategory": "PROCESSING_DELAY",
+    "description": "Processing delay: awaiting counterparty clarification.",
+    "evidence": [
+      "Processing delay: awaiting counterparty clarification."
+    ],
+    "ownerQueue": "OPERATIONS_REVIEW",
+    "recommendedAction": "Investigate the recorded processing delay.",
+    "priority": "MEDIUM",
+    "status": "OPEN",
+    "createdAt": "2026-10-06T00:30:00Z",
+    "updatedAt": "2026-10-06T00:30:00Z",
+    "resolvedAt": null,
+    "notes": null
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-EXC-055",
+    "documentType": "exceptions",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-055",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-055",
+    "category": "DOCUMENTATION_ISSUE",
+    "subCategory": "DOCUMENTATION_ISSUE",
+    "description": "Documentation review: agreement attachment missing.",
+    "evidence": [
+      "Documentation review: agreement attachment missing."
+    ],
+    "ownerQueue": "OPERATIONS_REVIEW",
+    "recommendedAction": "Obtain the specified missing agreement attachment.",
+    "priority": "HIGH",
+    "status": "IN_PROGRESS",
+    "createdAt": "2026-10-06T02:00:00Z",
+    "updatedAt": "2026-10-06T02:00:00Z",
+    "resolvedAt": null,
+    "notes": null
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-EXC-056",
+    "documentType": "exceptions",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-056",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-056",
+    "category": "BUSINESS_RULE_FAILURE",
+    "subCategory": "BUSINESS_RULE_FAILURE",
+    "description": "Confirmation method requires manual review.",
+    "evidence": [
+      "Confirmation method requires manual review."
+    ],
+    "ownerQueue": "OPERATIONS_REVIEW",
+    "recommendedAction": "Review manual confirmation method eligibility.",
+    "priority": "CRITICAL",
+    "status": "OPEN",
+    "createdAt": "2026-10-06T03:30:00Z",
+    "updatedAt": "2026-10-06T03:30:00Z",
+    "resolvedAt": null,
+    "notes": null
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-EXC-057",
+    "documentType": "exceptions",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-057",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-057",
+    "category": "COMPLIANCE_REVIEW",
+    "subCategory": "COMPLIANCE_REVIEW",
+    "description": "Synthetic source compliance review flag; no confirmed violation.",
+    "evidence": [
+      "Synthetic source compliance review flag; no confirmed violation."
+    ],
+    "ownerQueue": "OPERATIONS_REVIEW",
+    "recommendedAction": "Request review of the source flag; no violation is confirmed.",
+    "priority": "LOW",
+    "status": "OPEN",
+    "createdAt": "2026-10-06T05:00:00Z",
+    "updatedAt": "2026-10-06T05:00:00Z",
+    "resolvedAt": null,
+    "notes": null
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-EXC-058",
+    "documentType": "exceptions",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-058",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-058",
+    "category": "WORKFLOW_INCONSISTENCY",
+    "subCategory": "WORKFLOW_INCONSISTENCY",
+    "description": "Workflow status inconsistency recorded by source operations.",
+    "evidence": [
+      "Workflow status inconsistency recorded by source operations."
+    ],
+    "ownerQueue": "OPERATIONS_REVIEW",
+    "recommendedAction": "Review inconsistent recorded processing status with operations.",
+    "priority": "MEDIUM",
+    "status": "IN_PROGRESS",
+    "createdAt": "2026-10-06T06:30:00Z",
+    "updatedAt": "2026-10-06T06:30:00Z",
+    "resolvedAt": null,
+    "notes": null
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-EXC-059",
+    "documentType": "exceptions",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-059",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-059",
+    "category": "TECHNICAL_PROCESSING_FAILURE",
+    "subCategory": "TECHNICAL_PROCESSING_FAILURE",
+    "description": "Technical processing timeout recorded during enrichment.",
+    "evidence": [
+      "Technical processing timeout recorded during enrichment."
+    ],
+    "ownerQueue": "TECHNOLOGY_SUPPORT",
+    "recommendedAction": "Investigate timeout evidence before an authorized retry.",
+    "priority": "HIGH",
+    "status": "OPEN",
+    "createdAt": "2026-10-06T08:00:00Z",
+    "updatedAt": "2026-10-06T08:00:00Z",
+    "resolvedAt": null,
+    "notes": null
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-EXC-060",
+    "documentType": "exceptions",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-060",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-060",
+    "category": "COUNTERPARTY_MATCHING_DISPUTE",
+    "subCategory": "COUNTERPARTY_MATCHING_DISPUTE",
+    "description": "Counterparty matching dispute over supplied option terms.",
+    "evidence": [
+      "Counterparty matching dispute over supplied option terms."
+    ],
+    "ownerQueue": "OPERATIONS_REVIEW",
+    "recommendedAction": "Reconcile the specified counterparty term difference.",
+    "priority": "CRITICAL",
+    "status": "OPEN",
+    "createdAt": "2026-10-06T09:30:00Z",
+    "updatedAt": "2026-10-06T09:30:00Z",
+    "resolvedAt": null,
+    "notes": null
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-EXC-061",
+    "documentType": "exceptions",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-061",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-061",
+    "category": "MISSING_ECONOMIC_DATA",
+    "subCategory": "MISSING_ECONOMIC_DATA",
+    "description": "Strike is required for this FX option.",
+    "evidence": [
+      "Strike is required for this FX option."
+    ],
+    "ownerQueue": "DATA_REMEDIATION",
+    "recommendedAction": "Obtain the missing strike from the source booking.",
+    "priority": "LOW",
+    "status": "IN_PROGRESS",
+    "createdAt": "2026-10-07T05:00:00Z",
+    "updatedAt": "2026-10-07T05:00:00Z",
+    "resolvedAt": null,
+    "notes": null
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-EXC-062",
+    "documentType": "exceptions",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-062",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-062",
+    "category": "MISSING_STATIC_REFERENCE_DATA",
+    "subCategory": "MISSING_STATIC_REFERENCE_DATA",
+    "description": "Counterparty reference requires verification.",
+    "evidence": [
+      "Counterparty reference requires verification."
+    ],
+    "ownerQueue": "REFERENCE_DATA",
+    "recommendedAction": "Verify the counterparty reference against the supplied agreement.",
+    "priority": "MEDIUM",
+    "status": "OPEN",
+    "createdAt": "2026-10-07T06:30:00Z",
+    "updatedAt": "2026-10-07T06:30:00Z",
+    "resolvedAt": null,
+    "notes": null
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-EXC-063",
+    "documentType": "exceptions",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-063",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-063",
+    "category": "TEMPLATE_ISSUE",
+    "subCategory": "TEMPLATE_ISSUE",
+    "description": "Template eligibility requires review.",
+    "evidence": [
+      "Template eligibility requires review."
+    ],
+    "ownerQueue": "TEMPLATE_MAINTENANCE",
+    "recommendedAction": "Select a valid template after verifying the jurisdiction.",
+    "priority": "HIGH",
+    "status": "OPEN",
+    "createdAt": "2026-10-07T08:00:00Z",
+    "updatedAt": "2026-10-07T08:00:00Z",
+    "resolvedAt": null,
+    "notes": null
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-EXC-064",
+    "documentType": "exceptions",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-064",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-064",
+    "category": "INVALID_TRADE_DATA",
+    "subCategory": "INVALID_TRADE_DATA",
+    "description": "Effective date cannot be before trade date.",
+    "evidence": [
+      "Effective date cannot be before trade date."
+    ],
+    "ownerQueue": "DATA_REMEDIATION",
+    "recommendedAction": "Correct the inconsistent effective date from the source agreement.",
+    "priority": "CRITICAL",
+    "status": "IN_PROGRESS",
+    "createdAt": "2026-10-07T09:30:00Z",
+    "updatedAt": "2026-10-07T09:30:00Z",
+    "resolvedAt": null,
+    "notes": null
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-EXC-065",
+    "documentType": "exceptions",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-065",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-065",
+    "category": "CURRENCY_AMOUNT_DISCREPANCY",
+    "subCategory": "CURRENCY_AMOUNT_DISCREPANCY",
+    "description": "Source document currency differs from the recorded booking currency.",
+    "evidence": [
+      "Source document currency differs from the recorded booking currency."
+    ],
+    "ownerQueue": "DATA_REMEDIATION",
+    "recommendedAction": "Verify the currency discrepancy with source operations.",
+    "priority": "LOW",
+    "status": "OPEN",
+    "createdAt": "2026-10-07T11:00:00Z",
+    "updatedAt": "2026-10-07T11:00:00Z",
+    "resolvedAt": null,
+    "notes": null
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-EXC-066",
+    "documentType": "exceptions",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-066",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-066",
+    "category": "PROCESSING_DELAY",
+    "subCategory": "PROCESSING_DELAY",
+    "description": "Processing delay: awaiting counterparty clarification.",
+    "evidence": [
+      "Processing delay: awaiting counterparty clarification."
+    ],
+    "ownerQueue": "OPERATIONS_REVIEW",
+    "recommendedAction": "Investigate the recorded processing delay.",
+    "priority": "MEDIUM",
+    "status": "OPEN",
+    "createdAt": "2026-10-07T12:30:00Z",
+    "updatedAt": "2026-10-07T12:30:00Z",
+    "resolvedAt": null,
+    "notes": null
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-EXC-067",
+    "documentType": "exceptions",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-067",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-067",
+    "category": "DOCUMENTATION_ISSUE",
+    "subCategory": "DOCUMENTATION_ISSUE",
+    "description": "Documentation review: agreement attachment missing.",
+    "evidence": [
+      "Documentation review: agreement attachment missing."
+    ],
+    "ownerQueue": "OPERATIONS_REVIEW",
+    "recommendedAction": "Obtain the specified missing agreement attachment.",
+    "priority": "HIGH",
+    "status": "IN_PROGRESS",
+    "createdAt": "2026-10-07T14:00:00Z",
+    "updatedAt": "2026-10-07T14:00:00Z",
+    "resolvedAt": null,
+    "notes": null
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-EXC-068",
+    "documentType": "exceptions",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-068",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-068",
+    "category": "BUSINESS_RULE_FAILURE",
+    "subCategory": "BUSINESS_RULE_FAILURE",
+    "description": "Confirmation method requires manual review.",
+    "evidence": [
+      "Confirmation method requires manual review."
+    ],
+    "ownerQueue": "OPERATIONS_REVIEW",
+    "recommendedAction": "Review manual confirmation method eligibility.",
+    "priority": "CRITICAL",
+    "status": "OPEN",
+    "createdAt": "2026-10-07T15:30:00Z",
+    "updatedAt": "2026-10-07T15:30:00Z",
+    "resolvedAt": null,
+    "notes": null
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-EXC-069",
+    "documentType": "exceptions",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-069",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-069",
+    "category": "COMPLIANCE_REVIEW",
+    "subCategory": "COMPLIANCE_REVIEW",
+    "description": "Synthetic source compliance review flag; no confirmed violation.",
+    "evidence": [
+      "Synthetic source compliance review flag; no confirmed violation."
+    ],
+    "ownerQueue": "OPERATIONS_REVIEW",
+    "recommendedAction": "Request review of the source flag; no violation is confirmed.",
+    "priority": "LOW",
+    "status": "OPEN",
+    "createdAt": "2026-10-07T17:00:00Z",
+    "updatedAt": "2026-10-07T17:00:00Z",
+    "resolvedAt": null,
+    "notes": null
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-EXC-070",
+    "documentType": "exceptions",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-070",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-070",
+    "category": "WORKFLOW_INCONSISTENCY",
+    "subCategory": "WORKFLOW_INCONSISTENCY",
+    "description": "Workflow status inconsistency recorded by source operations.",
+    "evidence": [
+      "Workflow status inconsistency recorded by source operations."
+    ],
+    "ownerQueue": "OPERATIONS_REVIEW",
+    "recommendedAction": "Review inconsistent recorded processing status with operations.",
+    "priority": "MEDIUM",
+    "status": "IN_PROGRESS",
+    "createdAt": "2026-10-07T18:30:00Z",
+    "updatedAt": "2026-10-07T18:30:00Z",
+    "resolvedAt": null,
+    "notes": null
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-EXC-071",
+    "documentType": "exceptions",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-071",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-071",
+    "category": "TECHNICAL_PROCESSING_FAILURE",
+    "subCategory": "TECHNICAL_PROCESSING_FAILURE",
+    "description": "Technical processing timeout recorded during enrichment.",
+    "evidence": [
+      "Technical processing timeout recorded during enrichment."
+    ],
+    "ownerQueue": "TECHNOLOGY_SUPPORT",
+    "recommendedAction": "Investigate timeout evidence before an authorized retry.",
+    "priority": "HIGH",
+    "status": "OPEN",
+    "createdAt": "2026-10-07T20:00:00Z",
+    "updatedAt": "2026-10-07T20:00:00Z",
+    "resolvedAt": null,
+    "notes": null
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-EXC-072",
+    "documentType": "exceptions",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-072",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-072",
+    "category": "COUNTERPARTY_MATCHING_DISPUTE",
+    "subCategory": "COUNTERPARTY_MATCHING_DISPUTE",
+    "description": "Counterparty matching dispute over supplied option terms.",
+    "evidence": [
+      "Counterparty matching dispute over supplied option terms."
+    ],
+    "ownerQueue": "OPERATIONS_REVIEW",
+    "recommendedAction": "Reconcile the specified counterparty term difference.",
+    "priority": "CRITICAL",
+    "status": "OPEN",
+    "createdAt": "2026-10-07T21:30:00Z",
+    "updatedAt": "2026-10-07T21:30:00Z",
+    "resolvedAt": null,
+    "notes": null
+  }
+]

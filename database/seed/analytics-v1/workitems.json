@@ -1,0 +1,902 @@
+[
+  {
+    "_id": "SEED-ANALYTICS-V1-WI-037",
+    "documentType": "workitems",
+    "workItemId": "SEED-ANALYTICS-V1-WI-037",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-037",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-037",
+    "title": "Investigate missing economic data",
+    "ownerQueue": "DATA_REMEDIATION",
+    "priority": "LOW",
+    "status": "RESOLVED",
+    "createdAt": "2026-10-05T05:00:00Z",
+    "updatedAt": "2026-10-05T07:00:00Z",
+    "dueDate": "2026-10-07T05:00:00Z",
+    "resolvedAt": "2026-10-05T07:00:00Z",
+    "resolution": "Source agreement provided the strike; booking economics were corrected and verified.",
+    "assignedTo": "Demo Analyst A",
+    "comments": [
+      {
+        "commentId": "COMMENT-SEED-ANALYTICS-V1-WI-037",
+        "author": "Synthetic Seed Loader",
+        "content": "Synthetic historical investigation example.",
+        "timestamp": "2026-10-05T05:00:00Z"
+      }
+    ]
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-WI-038",
+    "documentType": "workitems",
+    "workItemId": "SEED-ANALYTICS-V1-WI-038",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-038",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-038",
+    "title": "Investigate missing static reference data",
+    "ownerQueue": "REFERENCE_DATA",
+    "priority": "MEDIUM",
+    "status": "RESOLVED",
+    "createdAt": "2026-10-05T06:30:00Z",
+    "updatedAt": "2026-10-05T08:30:00Z",
+    "dueDate": "2026-10-07T06:30:00Z",
+    "resolvedAt": "2026-10-05T08:30:00Z",
+    "resolution": "Counterparty reference was checked and corrected against the signed agreement.",
+    "assignedTo": "Demo Analyst B",
+    "comments": [
+      {
+        "commentId": "COMMENT-SEED-ANALYTICS-V1-WI-038",
+        "author": "Synthetic Seed Loader",
+        "content": "Synthetic historical investigation example.",
+        "timestamp": "2026-10-05T06:30:00Z"
+      }
+    ]
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-WI-039",
+    "documentType": "workitems",
+    "workItemId": "SEED-ANALYTICS-V1-WI-039",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-039",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-039",
+    "title": "Investigate template issue",
+    "ownerQueue": "TEMPLATE_MAINTENANCE",
+    "priority": "HIGH",
+    "status": "RESOLVED",
+    "createdAt": "2026-10-05T08:00:00Z",
+    "updatedAt": "2026-10-05T10:00:00Z",
+    "dueDate": "2026-10-07T08:00:00Z",
+    "resolvedAt": "2026-10-05T10:00:00Z",
+    "resolution": "Template eligibility for the jurisdiction was corrected and reviewed by operations.",
+    "assignedTo": "Demo Analyst A",
+    "comments": [
+      {
+        "commentId": "COMMENT-SEED-ANALYTICS-V1-WI-039",
+        "author": "Synthetic Seed Loader",
+        "content": "Synthetic historical investigation example.",
+        "timestamp": "2026-10-05T08:00:00Z"
+      }
+    ]
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-WI-040",
+    "documentType": "workitems",
+    "workItemId": "SEED-ANALYTICS-V1-WI-040",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-040",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-040",
+    "title": "Investigate invalid trade data",
+    "ownerQueue": "DATA_REMEDIATION",
+    "priority": "CRITICAL",
+    "status": "RESOLVED",
+    "createdAt": "2026-10-05T09:30:00Z",
+    "updatedAt": "2026-10-05T11:30:00Z",
+    "dueDate": "2026-10-07T09:30:00Z",
+    "resolvedAt": "2026-10-05T11:30:00Z",
+    "resolution": "Effective date was corrected from the source agreement and checked against the trade date.",
+    "assignedTo": "Demo Analyst B",
+    "comments": [
+      {
+        "commentId": "COMMENT-SEED-ANALYTICS-V1-WI-040",
+        "author": "Synthetic Seed Loader",
+        "content": "Synthetic historical investigation example.",
+        "timestamp": "2026-10-05T09:30:00Z"
+      }
+    ]
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-WI-041",
+    "documentType": "workitems",
+    "workItemId": "SEED-ANALYTICS-V1-WI-041",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-041",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-041",
+    "title": "Investigate currency amount discrepancy",
+    "ownerQueue": "DATA_REMEDIATION",
+    "priority": "LOW",
+    "status": "RESOLVED",
+    "createdAt": "2026-10-05T11:00:00Z",
+    "updatedAt": "2026-10-05T13:00:00Z",
+    "dueDate": "2026-10-07T11:00:00Z",
+    "resolvedAt": "2026-10-05T13:00:00Z",
+    "resolution": "Source booking currency was reconciled to the agreed currency by operations.",
+    "assignedTo": "Demo Analyst A",
+    "comments": [
+      {
+        "commentId": "COMMENT-SEED-ANALYTICS-V1-WI-041",
+        "author": "Synthetic Seed Loader",
+        "content": "Synthetic historical investigation example.",
+        "timestamp": "2026-10-05T11:00:00Z"
+      }
+    ]
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-WI-042",
+    "documentType": "workitems",
+    "workItemId": "SEED-ANALYTICS-V1-WI-042",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-042",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-042",
+    "title": "Investigate processing delay",
+    "ownerQueue": "OPERATIONS_REVIEW",
+    "priority": "MEDIUM",
+    "status": "RESOLVED",
+    "createdAt": "2026-10-05T12:30:00Z",
+    "updatedAt": "2026-10-05T14:30:00Z",
+    "dueDate": "2026-10-07T12:30:00Z",
+    "resolvedAt": "2026-10-05T14:30:00Z",
+    "resolution": "Counterparty clarification was received; the recorded processing delay was investigated.",
+    "assignedTo": "Demo Analyst B",
+    "comments": [
+      {
+        "commentId": "COMMENT-SEED-ANALYTICS-V1-WI-042",
+        "author": "Synthetic Seed Loader",
+        "content": "Synthetic historical investigation example.",
+        "timestamp": "2026-10-05T12:30:00Z"
+      }
+    ]
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-WI-043",
+    "documentType": "workitems",
+    "workItemId": "SEED-ANALYTICS-V1-WI-043",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-043",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-043",
+    "title": "Investigate documentation issue",
+    "ownerQueue": "OPERATIONS_REVIEW",
+    "priority": "HIGH",
+    "status": "RESOLVED",
+    "createdAt": "2026-10-05T14:00:00Z",
+    "updatedAt": "2026-10-05T16:00:00Z",
+    "dueDate": "2026-10-07T14:00:00Z",
+    "resolvedAt": "2026-10-05T16:00:00Z",
+    "resolution": "Missing agreement attachment was obtained and verified by operations.",
+    "assignedTo": "Demo Analyst A",
+    "comments": [
+      {
+        "commentId": "COMMENT-SEED-ANALYTICS-V1-WI-043",
+        "author": "Synthetic Seed Loader",
+        "content": "Synthetic historical investigation example.",
+        "timestamp": "2026-10-05T14:00:00Z"
+      }
+    ]
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-WI-044",
+    "documentType": "workitems",
+    "workItemId": "SEED-ANALYTICS-V1-WI-044",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-044",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-044",
+    "title": "Investigate business rule failure",
+    "ownerQueue": "OPERATIONS_REVIEW",
+    "priority": "CRITICAL",
+    "status": "RESOLVED",
+    "createdAt": "2026-10-05T15:30:00Z",
+    "updatedAt": "2026-10-05T17:30:00Z",
+    "dueDate": "2026-10-07T15:30:00Z",
+    "resolvedAt": "2026-10-05T17:30:00Z",
+    "resolution": "Operations reviewed manual confirmation eligibility and documented the required handling.",
+    "assignedTo": "Demo Analyst B",
+    "comments": [
+      {
+        "commentId": "COMMENT-SEED-ANALYTICS-V1-WI-044",
+        "author": "Synthetic Seed Loader",
+        "content": "Synthetic historical investigation example.",
+        "timestamp": "2026-10-05T15:30:00Z"
+      }
+    ]
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-WI-045",
+    "documentType": "workitems",
+    "workItemId": "SEED-ANALYTICS-V1-WI-045",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-045",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-045",
+    "title": "Investigate compliance review",
+    "ownerQueue": "OPERATIONS_REVIEW",
+    "priority": "LOW",
+    "status": "RESOLVED",
+    "createdAt": "2026-10-05T17:00:00Z",
+    "updatedAt": "2026-10-05T19:00:00Z",
+    "dueDate": "2026-10-07T17:00:00Z",
+    "resolvedAt": "2026-10-05T19:00:00Z",
+    "resolution": "Authorized review of the synthetic flag completed; no violation was established.",
+    "assignedTo": "Demo Analyst A",
+    "comments": [
+      {
+        "commentId": "COMMENT-SEED-ANALYTICS-V1-WI-045",
+        "author": "Synthetic Seed Loader",
+        "content": "Synthetic historical investigation example.",
+        "timestamp": "2026-10-05T17:00:00Z"
+      }
+    ]
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-WI-046",
+    "documentType": "workitems",
+    "workItemId": "SEED-ANALYTICS-V1-WI-046",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-046",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-046",
+    "title": "Investigate workflow inconsistency",
+    "ownerQueue": "OPERATIONS_REVIEW",
+    "priority": "MEDIUM",
+    "status": "RESOLVED",
+    "createdAt": "2026-10-05T18:30:00Z",
+    "updatedAt": "2026-10-05T20:30:00Z",
+    "dueDate": "2026-10-07T18:30:00Z",
+    "resolvedAt": "2026-10-05T20:30:00Z",
+    "resolution": "Recorded workflow state was reconciled against the processing history.",
+    "assignedTo": "Demo Analyst B",
+    "comments": [
+      {
+        "commentId": "COMMENT-SEED-ANALYTICS-V1-WI-046",
+        "author": "Synthetic Seed Loader",
+        "content": "Synthetic historical investigation example.",
+        "timestamp": "2026-10-05T18:30:00Z"
+      }
+    ]
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-WI-047",
+    "documentType": "workitems",
+    "workItemId": "SEED-ANALYTICS-V1-WI-047",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-047",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-047",
+    "title": "Investigate technical processing failure",
+    "ownerQueue": "TECHNOLOGY_SUPPORT",
+    "priority": "HIGH",
+    "status": "RESOLVED",
+    "createdAt": "2026-10-05T20:00:00Z",
+    "updatedAt": "2026-10-05T22:00:00Z",
+    "dueDate": "2026-10-07T20:00:00Z",
+    "resolvedAt": "2026-10-05T22:00:00Z",
+    "resolution": "Recorded enrichment timeout was investigated and its source connection restored.",
+    "assignedTo": "Demo Analyst A",
+    "comments": [
+      {
+        "commentId": "COMMENT-SEED-ANALYTICS-V1-WI-047",
+        "author": "Synthetic Seed Loader",
+        "content": "Synthetic historical investigation example.",
+        "timestamp": "2026-10-05T20:00:00Z"
+      }
+    ]
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-WI-048",
+    "documentType": "workitems",
+    "workItemId": "SEED-ANALYTICS-V1-WI-048",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-048",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-048",
+    "title": "Investigate counterparty matching dispute",
+    "ownerQueue": "OPERATIONS_REVIEW",
+    "priority": "CRITICAL",
+    "status": "RESOLVED",
+    "createdAt": "2026-10-05T21:30:00Z",
+    "updatedAt": "2026-10-05T23:30:00Z",
+    "dueDate": "2026-10-07T21:30:00Z",
+    "resolvedAt": "2026-10-05T23:30:00Z",
+    "resolution": "Option terms were reconciled with the counterparty and the agreed values recorded.",
+    "assignedTo": "Demo Analyst B",
+    "comments": [
+      {
+        "commentId": "COMMENT-SEED-ANALYTICS-V1-WI-048",
+        "author": "Synthetic Seed Loader",
+        "content": "Synthetic historical investigation example.",
+        "timestamp": "2026-10-05T21:30:00Z"
+      }
+    ]
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-WI-049",
+    "documentType": "workitems",
+    "workItemId": "SEED-ANALYTICS-V1-WI-049",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-049",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-049",
+    "title": "Investigate missing economic data",
+    "ownerQueue": "DATA_REMEDIATION",
+    "priority": "LOW",
+    "status": "IN_PROGRESS",
+    "createdAt": "2026-10-05T17:00:00Z",
+    "updatedAt": "2026-10-05T17:00:00Z",
+    "dueDate": "2026-10-07T17:00:00Z",
+    "resolvedAt": null,
+    "resolution": null,
+    "assignedTo": "Demo Analyst A",
+    "comments": [
+      {
+        "commentId": "COMMENT-SEED-ANALYTICS-V1-WI-049",
+        "author": "Synthetic Seed Loader",
+        "content": "Synthetic historical investigation example.",
+        "timestamp": "2026-10-05T17:00:00Z"
+      }
+    ]
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-WI-050",
+    "documentType": "workitems",
+    "workItemId": "SEED-ANALYTICS-V1-WI-050",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-050",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-050",
+    "title": "Investigate missing static reference data",
+    "ownerQueue": "REFERENCE_DATA",
+    "priority": "MEDIUM",
+    "status": "OPEN",
+    "createdAt": "2026-10-05T18:30:00Z",
+    "updatedAt": "2026-10-05T18:30:00Z",
+    "dueDate": "2026-10-07T18:30:00Z",
+    "resolvedAt": null,
+    "resolution": null,
+    "assignedTo": "Demo Analyst B",
+    "comments": [
+      {
+        "commentId": "COMMENT-SEED-ANALYTICS-V1-WI-050",
+        "author": "Synthetic Seed Loader",
+        "content": "Synthetic historical investigation example.",
+        "timestamp": "2026-10-05T18:30:00Z"
+      }
+    ]
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-WI-051",
+    "documentType": "workitems",
+    "workItemId": "SEED-ANALYTICS-V1-WI-051",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-051",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-051",
+    "title": "Investigate template issue",
+    "ownerQueue": "TEMPLATE_MAINTENANCE",
+    "priority": "HIGH",
+    "status": "OPEN",
+    "createdAt": "2026-10-05T20:00:00Z",
+    "updatedAt": "2026-10-05T20:00:00Z",
+    "dueDate": "2026-10-07T20:00:00Z",
+    "resolvedAt": null,
+    "resolution": null,
+    "assignedTo": "Demo Analyst A",
+    "comments": [
+      {
+        "commentId": "COMMENT-SEED-ANALYTICS-V1-WI-051",
+        "author": "Synthetic Seed Loader",
+        "content": "Synthetic historical investigation example.",
+        "timestamp": "2026-10-05T20:00:00Z"
+      }
+    ]
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-WI-052",
+    "documentType": "workitems",
+    "workItemId": "SEED-ANALYTICS-V1-WI-052",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-052",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-052",
+    "title": "Investigate invalid trade data",
+    "ownerQueue": "DATA_REMEDIATION",
+    "priority": "CRITICAL",
+    "status": "IN_PROGRESS",
+    "createdAt": "2026-10-05T21:30:00Z",
+    "updatedAt": "2026-10-05T21:30:00Z",
+    "dueDate": "2026-10-07T21:30:00Z",
+    "resolvedAt": null,
+    "resolution": null,
+    "assignedTo": "Demo Analyst B",
+    "comments": [
+      {
+        "commentId": "COMMENT-SEED-ANALYTICS-V1-WI-052",
+        "author": "Synthetic Seed Loader",
+        "content": "Synthetic historical investigation example.",
+        "timestamp": "2026-10-05T21:30:00Z"
+      }
+    ]
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-WI-053",
+    "documentType": "workitems",
+    "workItemId": "SEED-ANALYTICS-V1-WI-053",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-053",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-053",
+    "title": "Investigate currency amount discrepancy",
+    "ownerQueue": "DATA_REMEDIATION",
+    "priority": "LOW",
+    "status": "OPEN",
+    "createdAt": "2026-10-05T23:00:00Z",
+    "updatedAt": "2026-10-05T23:00:00Z",
+    "dueDate": "2026-10-07T23:00:00Z",
+    "resolvedAt": null,
+    "resolution": null,
+    "assignedTo": "Demo Analyst A",
+    "comments": [
+      {
+        "commentId": "COMMENT-SEED-ANALYTICS-V1-WI-053",
+        "author": "Synthetic Seed Loader",
+        "content": "Synthetic historical investigation example.",
+        "timestamp": "2026-10-05T23:00:00Z"
+      }
+    ]
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-WI-054",
+    "documentType": "workitems",
+    "workItemId": "SEED-ANALYTICS-V1-WI-054",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-054",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-054",
+    "title": "Investigate processing delay",
+    "ownerQueue": "OPERATIONS_REVIEW",
+    "priority": "MEDIUM",
+    "status": "OPEN",
+    "createdAt": "2026-10-06T00:30:00Z",
+    "updatedAt": "2026-10-06T00:30:00Z",
+    "dueDate": "2026-10-08T00:30:00Z",
+    "resolvedAt": null,
+    "resolution": null,
+    "assignedTo": "Demo Analyst B",
+    "comments": [
+      {
+        "commentId": "COMMENT-SEED-ANALYTICS-V1-WI-054",
+        "author": "Synthetic Seed Loader",
+        "content": "Synthetic historical investigation example.",
+        "timestamp": "2026-10-06T00:30:00Z"
+      }
+    ]
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-WI-055",
+    "documentType": "workitems",
+    "workItemId": "SEED-ANALYTICS-V1-WI-055",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-055",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-055",
+    "title": "Investigate documentation issue",
+    "ownerQueue": "OPERATIONS_REVIEW",
+    "priority": "HIGH",
+    "status": "IN_PROGRESS",
+    "createdAt": "2026-10-06T02:00:00Z",
+    "updatedAt": "2026-10-06T02:00:00Z",
+    "dueDate": "2026-10-08T02:00:00Z",
+    "resolvedAt": null,
+    "resolution": null,
+    "assignedTo": "Demo Analyst A",
+    "comments": [
+      {
+        "commentId": "COMMENT-SEED-ANALYTICS-V1-WI-055",
+        "author": "Synthetic Seed Loader",
+        "content": "Synthetic historical investigation example.",
+        "timestamp": "2026-10-06T02:00:00Z"
+      }
+    ]
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-WI-056",
+    "documentType": "workitems",
+    "workItemId": "SEED-ANALYTICS-V1-WI-056",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-056",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-056",
+    "title": "Investigate business rule failure",
+    "ownerQueue": "OPERATIONS_REVIEW",
+    "priority": "CRITICAL",
+    "status": "OPEN",
+    "createdAt": "2026-10-06T03:30:00Z",
+    "updatedAt": "2026-10-06T03:30:00Z",
+    "dueDate": "2026-10-08T03:30:00Z",
+    "resolvedAt": null,
+    "resolution": null,
+    "assignedTo": "Demo Analyst B",
+    "comments": [
+      {
+        "commentId": "COMMENT-SEED-ANALYTICS-V1-WI-056",
+        "author": "Synthetic Seed Loader",
+        "content": "Synthetic historical investigation example.",
+        "timestamp": "2026-10-06T03:30:00Z"
+      }
+    ]
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-WI-057",
+    "documentType": "workitems",
+    "workItemId": "SEED-ANALYTICS-V1-WI-057",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-057",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-057",
+    "title": "Investigate compliance review",
+    "ownerQueue": "OPERATIONS_REVIEW",
+    "priority": "LOW",
+    "status": "OPEN",
+    "createdAt": "2026-10-06T05:00:00Z",
+    "updatedAt": "2026-10-06T05:00:00Z",
+    "dueDate": "2026-10-08T05:00:00Z",
+    "resolvedAt": null,
+    "resolution": null,
+    "assignedTo": "Demo Analyst A",
+    "comments": [
+      {
+        "commentId": "COMMENT-SEED-ANALYTICS-V1-WI-057",
+        "author": "Synthetic Seed Loader",
+        "content": "Synthetic historical investigation example.",
+        "timestamp": "2026-10-06T05:00:00Z"
+      }
+    ]
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-WI-058",
+    "documentType": "workitems",
+    "workItemId": "SEED-ANALYTICS-V1-WI-058",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-058",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-058",
+    "title": "Investigate workflow inconsistency",
+    "ownerQueue": "OPERATIONS_REVIEW",
+    "priority": "MEDIUM",
+    "status": "IN_PROGRESS",
+    "createdAt": "2026-10-06T06:30:00Z",
+    "updatedAt": "2026-10-06T06:30:00Z",
+    "dueDate": "2026-10-08T06:30:00Z",
+    "resolvedAt": null,
+    "resolution": null,
+    "assignedTo": "Demo Analyst B",
+    "comments": [
+      {
+        "commentId": "COMMENT-SEED-ANALYTICS-V1-WI-058",
+        "author": "Synthetic Seed Loader",
+        "content": "Synthetic historical investigation example.",
+        "timestamp": "2026-10-06T06:30:00Z"
+      }
+    ]
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-WI-059",
+    "documentType": "workitems",
+    "workItemId": "SEED-ANALYTICS-V1-WI-059",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-059",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-059",
+    "title": "Investigate technical processing failure",
+    "ownerQueue": "TECHNOLOGY_SUPPORT",
+    "priority": "HIGH",
+    "status": "OPEN",
+    "createdAt": "2026-10-06T08:00:00Z",
+    "updatedAt": "2026-10-06T08:00:00Z",
+    "dueDate": "2026-10-08T08:00:00Z",
+    "resolvedAt": null,
+    "resolution": null,
+    "assignedTo": "Demo Analyst A",
+    "comments": [
+      {
+        "commentId": "COMMENT-SEED-ANALYTICS-V1-WI-059",
+        "author": "Synthetic Seed Loader",
+        "content": "Synthetic historical investigation example.",
+        "timestamp": "2026-10-06T08:00:00Z"
+      }
+    ]
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-WI-060",
+    "documentType": "workitems",
+    "workItemId": "SEED-ANALYTICS-V1-WI-060",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-060",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-060",
+    "title": "Investigate counterparty matching dispute",
+    "ownerQueue": "OPERATIONS_REVIEW",
+    "priority": "CRITICAL",
+    "status": "OPEN",
+    "createdAt": "2026-10-06T09:30:00Z",
+    "updatedAt": "2026-10-06T09:30:00Z",
+    "dueDate": "2026-10-08T09:30:00Z",
+    "resolvedAt": null,
+    "resolution": null,
+    "assignedTo": "Demo Analyst B",
+    "comments": [
+      {
+        "commentId": "COMMENT-SEED-ANALYTICS-V1-WI-060",
+        "author": "Synthetic Seed Loader",
+        "content": "Synthetic historical investigation example.",
+        "timestamp": "2026-10-06T09:30:00Z"
+      }
+    ]
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-WI-061",
+    "documentType": "workitems",
+    "workItemId": "SEED-ANALYTICS-V1-WI-061",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-061",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-061",
+    "title": "Investigate missing economic data",
+    "ownerQueue": "DATA_REMEDIATION",
+    "priority": "LOW",
+    "status": "IN_PROGRESS",
+    "createdAt": "2026-10-07T05:00:00Z",
+    "updatedAt": "2026-10-07T05:00:00Z",
+    "dueDate": "2026-10-09T05:00:00Z",
+    "resolvedAt": null,
+    "resolution": null,
+    "assignedTo": "Demo Analyst A",
+    "comments": [
+      {
+        "commentId": "COMMENT-SEED-ANALYTICS-V1-WI-061",
+        "author": "Synthetic Seed Loader",
+        "content": "Synthetic historical investigation example.",
+        "timestamp": "2026-10-07T05:00:00Z"
+      }
+    ]
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-WI-062",
+    "documentType": "workitems",
+    "workItemId": "SEED-ANALYTICS-V1-WI-062",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-062",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-062",
+    "title": "Investigate missing static reference data",
+    "ownerQueue": "REFERENCE_DATA",
+    "priority": "MEDIUM",
+    "status": "OPEN",
+    "createdAt": "2026-10-07T06:30:00Z",
+    "updatedAt": "2026-10-07T06:30:00Z",
+    "dueDate": "2026-10-09T06:30:00Z",
+    "resolvedAt": null,
+    "resolution": null,
+    "assignedTo": "Demo Analyst B",
+    "comments": [
+      {
+        "commentId": "COMMENT-SEED-ANALYTICS-V1-WI-062",
+        "author": "Synthetic Seed Loader",
+        "content": "Synthetic historical investigation example.",
+        "timestamp": "2026-10-07T06:30:00Z"
+      }
+    ]
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-WI-063",
+    "documentType": "workitems",
+    "workItemId": "SEED-ANALYTICS-V1-WI-063",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-063",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-063",
+    "title": "Investigate template issue",
+    "ownerQueue": "TEMPLATE_MAINTENANCE",
+    "priority": "HIGH",
+    "status": "OPEN",
+    "createdAt": "2026-10-07T08:00:00Z",
+    "updatedAt": "2026-10-07T08:00:00Z",
+    "dueDate": "2026-10-09T08:00:00Z",
+    "resolvedAt": null,
+    "resolution": null,
+    "assignedTo": "Demo Analyst A",
+    "comments": [
+      {
+        "commentId": "COMMENT-SEED-ANALYTICS-V1-WI-063",
+        "author": "Synthetic Seed Loader",
+        "content": "Synthetic historical investigation example.",
+        "timestamp": "2026-10-07T08:00:00Z"
+      }
+    ]
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-WI-064",
+    "documentType": "workitems",
+    "workItemId": "SEED-ANALYTICS-V1-WI-064",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-064",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-064",
+    "title": "Investigate invalid trade data",
+    "ownerQueue": "DATA_REMEDIATION",
+    "priority": "CRITICAL",
+    "status": "IN_PROGRESS",
+    "createdAt": "2026-10-07T09:30:00Z",
+    "updatedAt": "2026-10-07T09:30:00Z",
+    "dueDate": "2026-10-09T09:30:00Z",
+    "resolvedAt": null,
+    "resolution": null,
+    "assignedTo": "Demo Analyst B",
+    "comments": [
+      {
+        "commentId": "COMMENT-SEED-ANALYTICS-V1-WI-064",
+        "author": "Synthetic Seed Loader",
+        "content": "Synthetic historical investigation example.",
+        "timestamp": "2026-10-07T09:30:00Z"
+      }
+    ]
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-WI-065",
+    "documentType": "workitems",
+    "workItemId": "SEED-ANALYTICS-V1-WI-065",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-065",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-065",
+    "title": "Investigate currency amount discrepancy",
+    "ownerQueue": "DATA_REMEDIATION",
+    "priority": "LOW",
+    "status": "OPEN",
+    "createdAt": "2026-10-07T11:00:00Z",
+    "updatedAt": "2026-10-07T11:00:00Z",
+    "dueDate": "2026-10-09T11:00:00Z",
+    "resolvedAt": null,
+    "resolution": null,
+    "assignedTo": "Demo Analyst A",
+    "comments": [
+      {
+        "commentId": "COMMENT-SEED-ANALYTICS-V1-WI-065",
+        "author": "Synthetic Seed Loader",
+        "content": "Synthetic historical investigation example.",
+        "timestamp": "2026-10-07T11:00:00Z"
+      }
+    ]
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-WI-066",
+    "documentType": "workitems",
+    "workItemId": "SEED-ANALYTICS-V1-WI-066",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-066",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-066",
+    "title": "Investigate processing delay",
+    "ownerQueue": "OPERATIONS_REVIEW",
+    "priority": "MEDIUM",
+    "status": "OPEN",
+    "createdAt": "2026-10-07T12:30:00Z",
+    "updatedAt": "2026-10-07T12:30:00Z",
+    "dueDate": "2026-10-09T12:30:00Z",
+    "resolvedAt": null,
+    "resolution": null,
+    "assignedTo": "Demo Analyst B",
+    "comments": [
+      {
+        "commentId": "COMMENT-SEED-ANALYTICS-V1-WI-066",
+        "author": "Synthetic Seed Loader",
+        "content": "Synthetic historical investigation example.",
+        "timestamp": "2026-10-07T12:30:00Z"
+      }
+    ]
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-WI-067",
+    "documentType": "workitems",
+    "workItemId": "SEED-ANALYTICS-V1-WI-067",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-067",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-067",
+    "title": "Investigate documentation issue",
+    "ownerQueue": "OPERATIONS_REVIEW",
+    "priority": "HIGH",
+    "status": "IN_PROGRESS",
+    "createdAt": "2026-10-07T14:00:00Z",
+    "updatedAt": "2026-10-07T14:00:00Z",
+    "dueDate": "2026-10-09T14:00:00Z",
+    "resolvedAt": null,
+    "resolution": null,
+    "assignedTo": "Demo Analyst A",
+    "comments": [
+      {
+        "commentId": "COMMENT-SEED-ANALYTICS-V1-WI-067",
+        "author": "Synthetic Seed Loader",
+        "content": "Synthetic historical investigation example.",
+        "timestamp": "2026-10-07T14:00:00Z"
+      }
+    ]
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-WI-068",
+    "documentType": "workitems",
+    "workItemId": "SEED-ANALYTICS-V1-WI-068",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-068",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-068",
+    "title": "Investigate business rule failure",
+    "ownerQueue": "OPERATIONS_REVIEW",
+    "priority": "CRITICAL",
+    "status": "OPEN",
+    "createdAt": "2026-10-07T15:30:00Z",
+    "updatedAt": "2026-10-07T15:30:00Z",
+    "dueDate": "2026-10-09T15:30:00Z",
+    "resolvedAt": null,
+    "resolution": null,
+    "assignedTo": "Demo Analyst B",
+    "comments": [
+      {
+        "commentId": "COMMENT-SEED-ANALYTICS-V1-WI-068",
+        "author": "Synthetic Seed Loader",
+        "content": "Synthetic historical investigation example.",
+        "timestamp": "2026-10-07T15:30:00Z"
+      }
+    ]
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-WI-069",
+    "documentType": "workitems",
+    "workItemId": "SEED-ANALYTICS-V1-WI-069",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-069",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-069",
+    "title": "Investigate compliance review",
+    "ownerQueue": "OPERATIONS_REVIEW",
+    "priority": "LOW",
+    "status": "OPEN",
+    "createdAt": "2026-10-07T17:00:00Z",
+    "updatedAt": "2026-10-07T17:00:00Z",
+    "dueDate": "2026-10-09T17:00:00Z",
+    "resolvedAt": null,
+    "resolution": null,
+    "assignedTo": "Demo Analyst A",
+    "comments": [
+      {
+        "commentId": "COMMENT-SEED-ANALYTICS-V1-WI-069",
+        "author": "Synthetic Seed Loader",
+        "content": "Synthetic historical investigation example.",
+        "timestamp": "2026-10-07T17:00:00Z"
+      }
+    ]
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-WI-070",
+    "documentType": "workitems",
+    "workItemId": "SEED-ANALYTICS-V1-WI-070",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-070",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-070",
+    "title": "Investigate workflow inconsistency",
+    "ownerQueue": "OPERATIONS_REVIEW",
+    "priority": "MEDIUM",
+    "status": "IN_PROGRESS",
+    "createdAt": "2026-10-07T18:30:00Z",
+    "updatedAt": "2026-10-07T18:30:00Z",
+    "dueDate": "2026-10-09T18:30:00Z",
+    "resolvedAt": null,
+    "resolution": null,
+    "assignedTo": "Demo Analyst B",
+    "comments": [
+      {
+        "commentId": "COMMENT-SEED-ANALYTICS-V1-WI-070",
+        "author": "Synthetic Seed Loader",
+        "content": "Synthetic historical investigation example.",
+        "timestamp": "2026-10-07T18:30:00Z"
+      }
+    ]
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-WI-071",
+    "documentType": "workitems",
+    "workItemId": "SEED-ANALYTICS-V1-WI-071",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-071",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-071",
+    "title": "Investigate technical processing failure",
+    "ownerQueue": "TECHNOLOGY_SUPPORT",
+    "priority": "HIGH",
+    "status": "OPEN",
+    "createdAt": "2026-10-07T20:00:00Z",
+    "updatedAt": "2026-10-07T20:00:00Z",
+    "dueDate": "2026-10-09T20:00:00Z",
+    "resolvedAt": null,
+    "resolution": null,
+    "assignedTo": "Demo Analyst A",
+    "comments": [
+      {
+        "commentId": "COMMENT-SEED-ANALYTICS-V1-WI-071",
+        "author": "Synthetic Seed Loader",
+        "content": "Synthetic historical investigation example.",
+        "timestamp": "2026-10-07T20:00:00Z"
+      }
+    ]
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-WI-072",
+    "documentType": "workitems",
+    "workItemId": "SEED-ANALYTICS-V1-WI-072",
+    "exceptionId": "SEED-ANALYTICS-V1-EXC-072",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-072",
+    "title": "Investigate counterparty matching dispute",
+    "ownerQueue": "OPERATIONS_REVIEW",
+    "priority": "CRITICAL",
+    "status": "OPEN",
+    "createdAt": "2026-10-07T21:30:00Z",
+    "updatedAt": "2026-10-07T21:30:00Z",
+    "dueDate": "2026-10-09T21:30:00Z",
+    "resolvedAt": null,
+    "resolution": null,
+    "assignedTo": "Demo Analyst B",
+    "comments": [
+      {
+        "commentId": "COMMENT-SEED-ANALYTICS-V1-WI-072",
+        "author": "Synthetic Seed Loader",
+        "content": "Synthetic historical investigation example.",
+        "timestamp": "2026-10-07T21:30:00Z"
+      }
+    ]
+  }
+]

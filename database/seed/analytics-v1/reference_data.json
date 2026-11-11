@@ -1,0 +1,120 @@
+[
+  {
+    "_id": "SEED-ANALYTICS-V1-REF-PTY-BANK-001",
+    "document_type": "counterparty",
+    "counterparty_id": "PTY-BANK-001",
+    "name": "Barclays Synthetic Operations",
+    "country": "GB",
+    "supported_channels": [
+      "PAPERLESS",
+      "PAPERED"
+    ],
+    "active": true
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-REF-PTY-CP-101",
+    "document_type": "counterparty",
+    "counterparty_id": "PTY-CP-101",
+    "name": "Northbridge Markets (Synthetic)",
+    "country": "US",
+    "supported_channels": [
+      "PAPERLESS",
+      "PAPERED"
+    ],
+    "active": true
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-REF-PTY-CP-102",
+    "document_type": "counterparty",
+    "counterparty_id": "PTY-CP-102",
+    "name": "Riverton Securities (Synthetic)",
+    "country": "GB",
+    "supported_channels": [
+      "PAPERLESS",
+      "PAPERED"
+    ],
+    "active": true
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-REF-PTY-CP-103",
+    "document_type": "counterparty",
+    "counterparty_id": "PTY-CP-103",
+    "name": "Sakura Capital (Synthetic)",
+    "country": "JP",
+    "supported_channels": [
+      "PAPERLESS",
+      "PAPERED"
+    ],
+    "active": true
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-REF-CCY-USD",
+    "document_type": "currency",
+    "currency_code": "USD",
+    "currency_name": "US Dollar",
+    "active": true
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-REF-CCY-EUR",
+    "document_type": "currency",
+    "currency_code": "EUR",
+    "currency_name": "Euro",
+    "active": true
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-REF-CCY-GBP",
+    "document_type": "currency",
+    "currency_code": "GBP",
+    "currency_name": "Pound Sterling",
+    "active": true
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-REF-CCY-JPY",
+    "document_type": "currency",
+    "currency_code": "JPY",
+    "currency_name": "Japanese Yen",
+    "active": true
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-REF-PROD-FX_OPTION",
+    "document_type": "product",
+    "product_code": "FX_OPTION",
+    "product_name": "Fx Option",
+    "active": true
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-REF-TEMPLATE-FX_OPTION",
+    "document_type": "confirmation_template",
+    "template_id": "FX_OPTION_STANDARD",
+    "product_code": "FX_OPTION",
+    "active": true
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-REF-PROD-EQUITY_OPTION",
+    "document_type": "product",
+    "product_code": "EQUITY_OPTION",
+    "product_name": "Equity Option",
+    "active": true
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-REF-TEMPLATE-EQUITY_OPTION",
+    "document_type": "confirmation_template",
+    "template_id": "EQUITY_OPTION_STANDARD",
+    "product_code": "EQUITY_OPTION",
+    "active": true
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-REF-PROD-INTEREST_RATE_SWAP",
+    "document_type": "product",
+    "product_code": "INTEREST_RATE_SWAP",
+    "product_name": "Interest Rate Swap",
+    "active": true
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-REF-TEMPLATE-INTEREST_RATE_SWAP",
+    "document_type": "confirmation_template",
+    "template_id": "INTEREST_RATE_SWAP_STANDARD",
+    "product_code": "INTEREST_RATE_SWAP",
+    "active": true
+  }
+]

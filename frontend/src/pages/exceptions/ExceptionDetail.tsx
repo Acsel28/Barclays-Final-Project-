@@ -212,7 +212,7 @@ export const ExceptionDetailPage: React.FC = () => {
           )}
           {exception.notes && (
             <div className="card">
-              <div className="card-header"><div className="card-title">Notes</div></div>
+              <div className="card-header"><div className="card-title">{exception.resolvedAt ? 'Resolution Notes' : 'Notes'}</div></div>
               <div className="card-body">
                 <p style={{ fontSize: 14, lineHeight: 1.6 }}>{exception.notes}</p>
               </div>

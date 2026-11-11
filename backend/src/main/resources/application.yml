@@ -8,6 +8,9 @@ spring:
     import: "optional:file:./.env[.properties]"
 
 app:
+  analytics:
+    cluster-count: ${ANALYTICS_CLUSTER_COUNT:3}
+    cache-seconds: ${ANALYTICS_CACHE_SECONDS:600}
   couchdb:
     url: ${COUCHDB_URL:http://localhost:5984}
     username: ${COUCHDB_USER}

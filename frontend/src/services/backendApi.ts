@@ -1,5 +1,5 @@
 import type { Trade, Exception, Confirmation, WorkItem, AuditEntry, TimelineEvent, Party,
-  EconomicTerms, NonEconomicTerms, DashboardKPIs, ProcessingStageCount,
+  EconomicTerms, NonEconomicTerms, DashboardKPIs, ProcessingStageCount, TradeFilters, PagedResult,
   ExceptionCategoryCount, ExceptionAgeingBucket, SystemMetric } from '../types';
 import { get } from './apiClient';
 import { mockSystemMetrics } from '../mock/mockData';
@@ -54,6 +54,15 @@ function mapTrade(t: TradeDocument, es: ExceptionDocument[], cs: ConfirmationDoc
   };
 }
 export const backend = {
+  async tradePage(filters:TradeFilters,page:number,size:number):Promise<PagedResult<Trade>> {
+    const params=new URLSearchParams({page:String(page),size:String(size)});
+    Object.entries(filters).forEach(([key,value])=>{if(value)params.set(key,value);});
+    const [result,es,cs,as]=await Promise.all([
+      get<PagedResult<TradeDocument>>('/trades?'+params),get<ExceptionDocument[]>('/exceptions'),
+      get<ConfirmationDocument[]>('/confirmations'),get<AuditDocument[]>('/audit'),
+    ]);
+    return {...result,content:result.content.map(t=>mapTrade(t,es,cs,as))};
+  },
   async trades(): Promise<Trade[]> {
     const [ts,es,cs,as] = await Promise.all([get<TradeDocument[]>('/trades'),get<ExceptionDocument[]>('/exceptions'),get<ConfirmationDocument[]>('/confirmations'),get<AuditDocument[]>('/audit')]);
     return ts.map(t => mapTrade(t,es,cs,as)).sort((a,b) => b.updatedAt.localeCompare(a.updatedAt));
@@ -116,7 +125,7 @@ export const backend = {
   },
   async categories(): Promise<ExceptionCategoryCount[]> {
     const es = await backend.exceptions();
-    const categories: Exception['category'][] = ['MISSING_ECONOMIC_DATA','MISSING_STATIC_DATA','TEMPLATE_ISSUE','BUSINESS_RULE_FAILURE','TECHNICAL_PROCESSING_FAILURE','COUNTERPARTY_MATCHING_DISPUTE'];
+    const categories: Exception['category'][] = ['MISSING_ECONOMIC_DATA','MISSING_STATIC_DATA','TEMPLATE_ISSUE','BUSINESS_RULE_FAILURE','TECHNICAL_PROCESSING_FAILURE','COUNTERPARTY_MATCHING_DISPUTE','INVALID_TRADE_DATA','PROCESSING_DELAY','CURRENCY_AMOUNT_DISCREPANCY','DOCUMENTATION_ISSUE','COMPLIANCE_REVIEW','WORKFLOW_INCONSISTENCY'];
     return categories.map(category => ({category, label: category.replace(/_/g,' '), count: es.filter(e => e.category === category).length}));
   },
   async ageing(): Promise<ExceptionAgeingBucket[]> {

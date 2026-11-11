@@ -14,15 +14,21 @@ public class ExceptionController {
 
     private final WorkflowService workflow;
 
-    public ExceptionController(ExceptionRepository repository, WorkflowService workflow) {
+    private final com.barclays.trade.service.QueryService queries;
+
+    public ExceptionController(ExceptionRepository repository, WorkflowService workflow, com.barclays.trade.service.QueryService queries) {
         this.repository = repository;
+        this.queries = queries;
         this.workflow = workflow;
     }
 
     @GetMapping
-    public ApiResponse<?> getAll() {
-        return ApiResponse.success("Exceptions retrieved.", repository.findAll());
+    public ApiResponse<?> getAll(@RequestParam java.util.Map<String,String> filters) {
+        return ApiResponse.success("Exceptions retrieved.", queries.exceptions(filters));
     }
+
+    @GetMapping("/summary")
+    public ApiResponse<?> summary() { return ApiResponse.success("Exception statistics.", queries.exceptionSummary()); }
 
     @GetMapping("/{exceptionId}")
     public ApiResponse<?> getById(@PathVariable String exceptionId) {

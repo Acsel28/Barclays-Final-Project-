@@ -13,6 +13,19 @@ public class ValidationService {
         TradeRequest.TradePayload trade = request.trade();
         TradeRequest.Economics economics = trade.economics();
 
+        if (economics.notionalAmount() != null && !Double.isFinite(economics.notionalAmount()))
+            issues.add("notionalAmount must be finite");
+        if (economics.strike() != null && !Double.isFinite(economics.strike())) issues.add("strike must be finite");
+        if (economics.premiumAmount() != null && (!Double.isFinite(economics.premiumAmount()) || economics.premiumAmount() < 0))
+            issues.add("premiumAmount must be finite and nonnegative");
+        if (!isBlank(economics.notionalCurrency())) {
+            try { java.util.Currency.getInstance(economics.notionalCurrency()); }
+            catch (IllegalArgumentException invalid) { issues.add("notional currency code is invalid"); }
+        }
+        if (!isBlank(economics.buySell()) && !List.of("BUY","SELL").contains(economics.buySell()))
+            issues.add("buySell must be BUY or SELL");
+        if (!isBlank(economics.optionType()) && !List.of("CALL","PUT").contains(economics.optionType()))
+            issues.add("optionType must be CALL or PUT");
         if (trade.tradeDate() == null) issues.add("tradeDate is missing");
         if (trade.effectiveDate() == null) issues.add("effectiveDate is missing");
         if (trade.maturityDate() == null) issues.add("maturityDate is missing");

@@ -173,6 +173,12 @@ export function priorityBadgeClass(p: Priority): string {
 
 export function categoryLabel(c: ExceptionCategory): string {
   const map: Record<ExceptionCategory, string> = {
+    INVALID_TRADE_DATA: 'Invalid Trade Data',
+    PROCESSING_DELAY: 'Processing Delay',
+    CURRENCY_AMOUNT_DISCREPANCY: 'Currency Amount Discrepancy',
+    DOCUMENTATION_ISSUE: 'Documentation Issue',
+    COMPLIANCE_REVIEW: 'Compliance Review',
+    WORKFLOW_INCONSISTENCY: 'Workflow Inconsistency',
     MISSING_ECONOMIC_DATA:         'Missing Economic Data',
     MISSING_STATIC_DATA:           'Missing Static / Ref Data',
     TEMPLATE_ISSUE:                'Template Issue',

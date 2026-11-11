@@ -15,9 +15,12 @@ public class WorkItemService {
         this.repository = repository;
     }
 
-    public WorkItem createFor(TradeException exception) {
+    public synchronized WorkItem createFor(TradeException exception) {
+        var existing = repository.findAll().stream()
+                .filter(item -> exception.getExceptionId().equals(item.get("exceptionId"))).findFirst();
+        if (existing.isPresent()) return repository.findById(String.valueOf(existing.get().get("workItemId")));
         WorkItem item = new WorkItem();
-        String id = "WI-" + UUID.randomUUID();
+        String id = "WI-" + UUID.nameUUIDFromBytes(exception.getExceptionId().getBytes(java.nio.charset.StandardCharsets.UTF_8));
         item.setId(id);
         item.setWorkItemId(id);
         item.setExceptionId(exception.getExceptionId());
@@ -26,6 +29,10 @@ public class WorkItemService {
         item.setOwnerQueue(exception.getOwnerQueue());
         item.setPriority(exception.getPriority());
         item.setCreatedAt(Instant.now());
-        return repository.save(item);
+        try { return repository.save(item); }
+        catch (org.springframework.web.client.RestClientResponseException conflict) {
+            if (conflict.getStatusCode().value() != 409) throw conflict;
+            return repository.findById(id);
+        }
     }
 }

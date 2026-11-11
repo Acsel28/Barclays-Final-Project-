@@ -677,3 +677,39 @@ For a fresh setup, additionally run database initialization, seed insertion and 
 **End of CouchDB Setup Guide**
 
 For any database setup or integration issues, coordinate with the database layer owner.
+## Analytics demonstration seed (optional, additive)
+
+From the repository root, after the existing databases have been initialized:
+
+~~~powershell
+.\database\seed-analytics.ps1 -ValidateOnly
+.\database\seed-analytics.ps1
+~~~
+
+The loader reads database/.env, accepts COUCHDB_URL or COUCH_URL (defaults to
+http://localhost:5984), and inserts only the SEED-ANALYTICS-V1- cohort.
+An optional -DatabaseUrl http://localhost:5984 overrides the URL.
+There are 72 trades, 36 exceptions, 36 work items, 35 confirmations, 84 audit
+records, and 14 companion reference records. Existing seed files are unchanged.
+A create-only PUT never supplies _rev, so existing or user-edited documents
+are preserved. The loader checks relationships before writing; interrupted runs
+can be rerun. No documents are deleted and no migration is required.
+
+These are explicitly synthetic imported historical examples, including product
+families beyond the current live FX-option STP scope. They do not claim to have
+passed the running processor. Stored exceptions and resolution notes document
+the intended investigation examples. Jurisdiction is used as the geographical
+feature; it is not treated as verified counterparty country.
+
+Set VITE_USE_MOCK_DATA=false, open Exception Analytics, and click Refresh model.
+The snapshot is cached for ten minutes by default. The existing dashboard and
+trade-detail pages show real recommendations from that snapshot.
+
+Verify create-only behavior without touching CouchDB:
+
+~~~powershell
+python database/tests/verify_seed_safety.py
+~~~
+
+This test uses a local HTTP stub, not the configured database. No Python runtime
+is needed to run the application or its ML; Python is used only by this optional test.

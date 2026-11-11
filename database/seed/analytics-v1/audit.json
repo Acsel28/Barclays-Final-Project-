@@ -1,0 +1,938 @@
+[
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-001",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-001",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-001",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-01T09:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-002",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-002",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-002",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-01T09:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-003",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-003",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-003",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-01T10:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-004",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-004",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-004",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-01T10:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-005",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-005",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-005",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-01T11:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-006",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-006",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-006",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-01T11:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-007",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-007",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-007",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-01T12:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-008",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-008",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-008",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-01T12:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-009",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-009",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-009",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-01T13:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-010",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-010",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-010",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-01T13:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-011",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-011",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-011",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-01T14:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-012",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-012",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-012",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-01T14:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-013",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-013",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-013",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-02T09:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-014",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-014",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-014",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-02T09:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-015",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-015",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-015",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-02T10:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-016",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-016",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-016",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-02T10:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-017",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-017",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-017",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-02T11:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-018",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-018",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-018",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-02T11:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-019",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-019",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-019",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-02T12:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-020",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-020",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-020",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-02T12:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-021",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-021",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-021",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-02T13:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-022",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-022",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-022",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-02T13:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-023",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-023",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-023",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-02T14:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-024",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-024",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-024",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-02T14:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-025",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-025",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-025",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-03T09:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-026",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-026",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-026",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-03T09:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-027",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-027",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-027",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-03T10:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-028",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-028",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-028",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-03T10:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-029",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-029",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-029",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-03T11:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-030",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-030",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-030",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-03T11:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-031",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-031",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-031",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-03T12:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-032",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-032",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-032",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-03T12:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-033",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-033",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-033",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-03T13:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-034",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-034",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-034",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-03T13:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-035",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-035",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-035",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-03T14:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-036",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-036",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-036",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-03T14:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-037",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-037",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-037",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-04T09:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-037-RESOLVED",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-037-RESOLVED",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-037",
+    "entityId": "SEED-ANALYTICS-V1-EXC-037",
+    "entityType": "EXCEPTION",
+    "action": "EXCEPTION_STATUS_UPDATED",
+    "details": "Synthetic historical resolution: Source agreement provided the strike; booking economics were corrected and verified.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-05T07:00:00Z",
+    "before": {
+      "status": "IN_PROGRESS"
+    },
+    "after": {
+      "status": "RESOLVED"
+    }
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-038",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-038",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-038",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-04T09:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-038-RESOLVED",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-038-RESOLVED",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-038",
+    "entityId": "SEED-ANALYTICS-V1-EXC-038",
+    "entityType": "EXCEPTION",
+    "action": "EXCEPTION_STATUS_UPDATED",
+    "details": "Synthetic historical resolution: Counterparty reference was checked and corrected against the signed agreement.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-05T08:30:00Z",
+    "before": {
+      "status": "IN_PROGRESS"
+    },
+    "after": {
+      "status": "RESOLVED"
+    }
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-039",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-039",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-039",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-04T10:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-039-RESOLVED",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-039-RESOLVED",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-039",
+    "entityId": "SEED-ANALYTICS-V1-EXC-039",
+    "entityType": "EXCEPTION",
+    "action": "EXCEPTION_STATUS_UPDATED",
+    "details": "Synthetic historical resolution: Template eligibility for the jurisdiction was corrected and reviewed by operations.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-05T10:00:00Z",
+    "before": {
+      "status": "IN_PROGRESS"
+    },
+    "after": {
+      "status": "RESOLVED"
+    }
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-040",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-040",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-040",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-04T10:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-040-RESOLVED",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-040-RESOLVED",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-040",
+    "entityId": "SEED-ANALYTICS-V1-EXC-040",
+    "entityType": "EXCEPTION",
+    "action": "EXCEPTION_STATUS_UPDATED",
+    "details": "Synthetic historical resolution: Effective date was corrected from the source agreement and checked against the trade date.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-05T11:30:00Z",
+    "before": {
+      "status": "IN_PROGRESS"
+    },
+    "after": {
+      "status": "RESOLVED"
+    }
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-041",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-041",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-041",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-04T11:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-041-RESOLVED",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-041-RESOLVED",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-041",
+    "entityId": "SEED-ANALYTICS-V1-EXC-041",
+    "entityType": "EXCEPTION",
+    "action": "EXCEPTION_STATUS_UPDATED",
+    "details": "Synthetic historical resolution: Source booking currency was reconciled to the agreed currency by operations.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-05T13:00:00Z",
+    "before": {
+      "status": "IN_PROGRESS"
+    },
+    "after": {
+      "status": "RESOLVED"
+    }
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-042",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-042",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-042",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-04T11:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-042-RESOLVED",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-042-RESOLVED",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-042",
+    "entityId": "SEED-ANALYTICS-V1-EXC-042",
+    "entityType": "EXCEPTION",
+    "action": "EXCEPTION_STATUS_UPDATED",
+    "details": "Synthetic historical resolution: Counterparty clarification was received; the recorded processing delay was investigated.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-05T14:30:00Z",
+    "before": {
+      "status": "IN_PROGRESS"
+    },
+    "after": {
+      "status": "RESOLVED"
+    }
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-043",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-043",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-043",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-04T12:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-043-RESOLVED",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-043-RESOLVED",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-043",
+    "entityId": "SEED-ANALYTICS-V1-EXC-043",
+    "entityType": "EXCEPTION",
+    "action": "EXCEPTION_STATUS_UPDATED",
+    "details": "Synthetic historical resolution: Missing agreement attachment was obtained and verified by operations.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-05T16:00:00Z",
+    "before": {
+      "status": "IN_PROGRESS"
+    },
+    "after": {
+      "status": "RESOLVED"
+    }
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-044",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-044",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-044",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-04T12:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-044-RESOLVED",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-044-RESOLVED",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-044",
+    "entityId": "SEED-ANALYTICS-V1-EXC-044",
+    "entityType": "EXCEPTION",
+    "action": "EXCEPTION_STATUS_UPDATED",
+    "details": "Synthetic historical resolution: Operations reviewed manual confirmation eligibility and documented the required handling.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-05T17:30:00Z",
+    "before": {
+      "status": "IN_PROGRESS"
+    },
+    "after": {
+      "status": "RESOLVED"
+    }
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-045",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-045",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-045",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-04T13:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-045-RESOLVED",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-045-RESOLVED",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-045",
+    "entityId": "SEED-ANALYTICS-V1-EXC-045",
+    "entityType": "EXCEPTION",
+    "action": "EXCEPTION_STATUS_UPDATED",
+    "details": "Synthetic historical resolution: Authorized review of the synthetic flag completed; no violation was established.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-05T19:00:00Z",
+    "before": {
+      "status": "IN_PROGRESS"
+    },
+    "after": {
+      "status": "RESOLVED"
+    }
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-046",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-046",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-046",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-04T13:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-046-RESOLVED",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-046-RESOLVED",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-046",
+    "entityId": "SEED-ANALYTICS-V1-EXC-046",
+    "entityType": "EXCEPTION",
+    "action": "EXCEPTION_STATUS_UPDATED",
+    "details": "Synthetic historical resolution: Recorded workflow state was reconciled against the processing history.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-05T20:30:00Z",
+    "before": {
+      "status": "IN_PROGRESS"
+    },
+    "after": {
+      "status": "RESOLVED"
+    }
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-047",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-047",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-047",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-04T14:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-047-RESOLVED",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-047-RESOLVED",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-047",
+    "entityId": "SEED-ANALYTICS-V1-EXC-047",
+    "entityType": "EXCEPTION",
+    "action": "EXCEPTION_STATUS_UPDATED",
+    "details": "Synthetic historical resolution: Recorded enrichment timeout was investigated and its source connection restored.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-05T22:00:00Z",
+    "before": {
+      "status": "IN_PROGRESS"
+    },
+    "after": {
+      "status": "RESOLVED"
+    }
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-048",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-048",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-048",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-04T14:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-048-RESOLVED",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-048-RESOLVED",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-048",
+    "entityId": "SEED-ANALYTICS-V1-EXC-048",
+    "entityType": "EXCEPTION",
+    "action": "EXCEPTION_STATUS_UPDATED",
+    "details": "Synthetic historical resolution: Option terms were reconciled with the counterparty and the agreed values recorded.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-05T23:30:00Z",
+    "before": {
+      "status": "IN_PROGRESS"
+    },
+    "after": {
+      "status": "RESOLVED"
+    }
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-049",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-049",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-049",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-05T09:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-050",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-050",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-050",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-05T09:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-051",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-051",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-051",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-05T10:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-052",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-052",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-052",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-05T10:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-053",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-053",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-053",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-05T11:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-054",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-054",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-054",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-05T11:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-055",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-055",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-055",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-05T12:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-056",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-056",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-056",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-05T12:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-057",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-057",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-057",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-05T13:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-058",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-058",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-058",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-05T13:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-059",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-059",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-059",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-05T14:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-060",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-060",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-060",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-05T14:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-061",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-061",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-061",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-06T09:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-062",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-062",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-062",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-06T09:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-063",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-063",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-063",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-06T10:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-064",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-064",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-064",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-06T10:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-065",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-065",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-065",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-06T11:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-066",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-066",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-066",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-06T11:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-067",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-067",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-067",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-06T12:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-068",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-068",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-068",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-06T12:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-069",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-069",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-069",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-06T13:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-070",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-070",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-070",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-06T13:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-071",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-071",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-071",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-06T14:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-AUD-072",
+    "documentType": "audit",
+    "auditId": "SEED-ANALYTICS-V1-AUD-072",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-072",
+    "action": "SYNTHETIC_HISTORY_IMPORTED",
+    "details": "Imported synthetic historical example; no live processing action is asserted.",
+    "performedBy": "SEED_LOADER",
+    "timestamp": "2026-10-06T14:30:00Z"
+  }
+]

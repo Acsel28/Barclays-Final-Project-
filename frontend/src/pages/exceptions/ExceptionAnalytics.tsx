@@ -1,3 +1,4 @@
+import {TradeClusters} from '../../components/analytics/TradeIntelligence';
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -82,6 +83,7 @@ export const ExceptionAnalyticsPage: React.FC = () => {
         <p className="page-description">Analytical breakdown of exceptions by category, priority, status, ageing, and assigned queue.</p>
       </div>
 
+      <TradeClusters />
       {/* Summary Row */}
       <div className="kpi-grid mb-5">
         {categories.map((c, i) => (
@@ -92,7 +94,7 @@ export const ExceptionAnalyticsPage: React.FC = () => {
             onClick={() => navigate(`/exceptions?category=${c.category}`)}
           >
             <div className="kpi-label" style={{ fontSize: 10 }}>{c.label}</div>
-            <div className="kpi-value" style={{ fontSize: 28, color: CATEGORY_COLORS[i] }}>{formatNumber(c.count)}</div>
+            <div className="kpi-value" style={{ fontSize: 28, color: CATEGORY_COLORS[i % CATEGORY_COLORS.length] }}>{formatNumber(c.count)}</div>
           </div>
         ))}
       </div>

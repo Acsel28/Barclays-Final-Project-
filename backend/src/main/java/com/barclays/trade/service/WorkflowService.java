@@ -36,7 +36,8 @@ public class WorkflowService {
         item.setStatus(ExceptionStatus.valueOf(request.status()));
         item.setUpdatedAt(Instant.now());
         if (request.notes() != null) item.setNotes(request.notes());
-        item.setResolvedAt(List.of("RESOLVED", "CLOSED").contains(request.status()) ? Instant.now() : null);
+        item.setResolvedAt(List.of("RESOLVED", "CLOSED").contains(request.status())
+                ? (item.getResolvedAt() == null ? Instant.now() : item.getResolvedAt()) : null);
         TradeException saved = exceptions.save(item);
         audit(item.getTradeId(), id, "EXCEPTION", "EXCEPTION_STATUS_UPDATED", before, request.status(), "Exception status updated.");
         return saved;
@@ -48,7 +49,8 @@ public class WorkflowService {
         item.setStatus(request.status());
         item.setUpdatedAt(Instant.now());
         if (request.notes() != null) item.setResolution(request.notes());
-        item.setResolvedAt(List.of("RESOLVED", "CLOSED").contains(request.status()) ? Instant.now() : null);
+        item.setResolvedAt(List.of("RESOLVED", "CLOSED").contains(request.status())
+                ? (item.getResolvedAt() == null ? Instant.now() : item.getResolvedAt()) : null);
         WorkItem saved = workItems.save(item);
         audit(item.getTradeId(), id, "WORK_ITEM", "WORK_ITEM_STATUS_UPDATED", before, request.status(), "Work item status updated.");
         return saved;

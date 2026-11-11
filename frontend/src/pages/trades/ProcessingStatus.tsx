@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { tradeApi } from '../../services/api';
+import { tradeApi, IS_MOCK_MODE } from '../../services/api';
 import type { Trade, PagedResult } from '../../types';
 import { LoadingState, EmptyState, ErrorState } from '../../components/shared/States';
 import {
@@ -40,11 +40,11 @@ export const ProcessingStatusPage: React.FC = () => {
     return () => { requestVersion.current += 1; };
   }, [fetch]);
 
-  const STATUSES = [
+  const STATUSES = IS_MOCK_MODE ? [
     'RECEIVED', 'SCHEMA_VALIDATED', 'ENRICHED', 'STP_PASSED',
     'STP_FAILED', 'CONFIRMED', 'EXCEPTION_CREATED', 'MANUAL_REVIEW',
     'REPLAYED', 'PROCESSING_ERROR',
-  ];
+  ] : ['RECEIVED','ENRICHED','STP_PASSED','CONFIRMED','EXCEPTION_CREATED'];
 
   // Status counts
   const statusBreakdown = STATUSES.map(s => ({

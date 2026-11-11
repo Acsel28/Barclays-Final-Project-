@@ -4,49 +4,91 @@ import com.barclays.trade.enums.*;
 import com.barclays.trade.model.TradeException;
 import com.barclays.trade.repository.ExceptionRepository;
 import org.springframework.stereotype.Service;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
+import static com.barclays.trade.service.AnalyticsData.*;
 
 @Service
 public class ExceptionService {
+    public record Classification(ExceptionCategory category, String ownerQueue, String action, Priority priority) {}
     private final ExceptionRepository repository;
+    public ExceptionService(ExceptionRepository repository) { this.repository = repository; }
 
-    public ExceptionService(ExceptionRepository repository) {
-        this.repository = repository;
-    }
-
-    public TradeException create(String tradeId, List<String> reasons) {
-        TradeException exception = new TradeException();
-        String id = "EXC-" + UUID.randomUUID();
-        exception.setId(id);
-        exception.setExceptionId(id);
-        exception.setTradeId(tradeId);
-        exception.setEvidence(reasons);
-        exception.setDescription(String.join("; ", reasons));
-
-        String combined = exception.getDescription().toLowerCase();
-        if (combined.contains("template")) {
-            exception.setCategory(ExceptionCategory.TEMPLATE_ISSUE);
-            exception.setOwnerQueue("TEMPLATE_MAINTENANCE");
-            exception.setRecommendedAction("Review or create the appropriate confirmation template.");
-        } else if (combined.contains("counterparty") || combined.contains("reference")) {
-            exception.setCategory(ExceptionCategory.MISSING_STATIC_REFERENCE_DATA);
-            exception.setOwnerQueue("REFERENCE_DATA");
-            exception.setRecommendedAction("Verify and correct the relevant reference data, then retry processing.");
-        } else if (combined.contains("notional") || combined.contains("strike") || combined.contains("missing")) {
-            exception.setCategory(ExceptionCategory.MISSING_ECONOMIC_DATA);
-            exception.setOwnerQueue("DATA_REMEDIATION");
-            exception.setRecommendedAction("Obtain the missing trade economics and replay after correction.");
+    public static Classification classify(List<String> reasons) {
+        String combined=canonical(reasons);
+        ExceptionCategory category; String queue, action; Priority priority=Priority.MEDIUM;
+        if (combined.contains("compliance") && (combined.contains("review") || combined.contains("flag"))) {
+            category=ExceptionCategory.COMPLIANCE_REVIEW; queue="OPERATIONS_REVIEW";
+            action="Ask the compliance reviewer to assess the recorded flag. A review flag is not a confirmed violation."; priority=Priority.HIGH;
+        } else if (combined.contains("timeout") || combined.contains("technical processing")) {
+            category=ExceptionCategory.TECHNICAL_PROCESSING_FAILURE; queue="TECHNOLOGY_SUPPORT";
+            action="Investigate the recorded processing failure before attempting an authorized retry."; priority=Priority.HIGH;
+        } else if (combined.contains("delay") || combined.contains("overdue")) {
+            category=ExceptionCategory.PROCESSING_DELAY; queue="OPERATIONS_REVIEW";
+            action="Investigate observed processing age and the recorded delay cause.";
+        } else if (combined.contains("workflow") || combined.contains("status inconsisten")) {
+            category=ExceptionCategory.WORKFLOW_INCONSISTENCY; queue="OPERATIONS_REVIEW";
+            action="Review the inconsistent workflow state and its recorded history."; priority=Priority.HIGH;
+        } else if (combined.contains("discrepancy") || combined.contains("currency is invalid")
+                || combined.contains("currency code") || combined.contains("must be greater than")
+                || combined.contains("must be finite") || combined.contains("premiumamount must")) {
+            category=ExceptionCategory.CURRENCY_AMOUNT_DISCREPANCY; queue="DATA_REMEDIATION";
+            action="Verify the supplied amount or currency against the agreed trade terms."; priority=Priority.HIGH;
+        } else if (combined.contains("cannot be before") || combined.contains("invalid") || combined.contains("must be buy")
+                || combined.contains("must be call")) {
+            category=ExceptionCategory.INVALID_TRADE_DATA; queue="DATA_REMEDIATION";
+            action="Correct the inconsistent trade fields against the source record."; priority=Priority.HIGH;
+        } else if (combined.contains("template")) {
+            category=ExceptionCategory.TEMPLATE_ISSUE; queue="TEMPLATE_MAINTENANCE";
+            action="Review or create the appropriate confirmation template.";
+        } else if (combined.contains("documentation") || combined.contains("document missing")) {
+            category=ExceptionCategory.DOCUMENTATION_ISSUE; queue="OPERATIONS_REVIEW";
+            action="Obtain and verify the specified missing documentation.";
+        } else if (combined.contains("counterparty") || combined.contains("reference") || combined.contains("party is missing")) {
+            category=ExceptionCategory.MISSING_STATIC_REFERENCE_DATA; queue="REFERENCE_DATA";
+            action="Verify and correct the relevant reference data before further processing.";
+        } else if (combined.contains("missing") || combined.contains("required")) {
+            category=ExceptionCategory.MISSING_ECONOMIC_DATA; queue="DATA_REMEDIATION";
+            action="Obtain missing trade information and verify it against the source record.";
         } else {
-            exception.setCategory(ExceptionCategory.BUSINESS_RULE_FAILURE);
-            exception.setOwnerQueue("OPERATIONS_REVIEW");
-            exception.setRecommendedAction("Review the failed STP rule and determine the required manual action.");
+            category=ExceptionCategory.BUSINESS_RULE_FAILURE; queue="OPERATIONS_REVIEW";
+            action="Review the failed STP rule and determine the required manual action.";
         }
-
-        exception.setPriority(reasons.size() >= 3 ? Priority.HIGH : Priority.MEDIUM);
-        exception.setSubCategory(exception.getCategory().name());
-        exception.setCreatedAt(Instant.now());
-        return repository.save(exception);
+        if (reasons.size()>=3) priority=Priority.HIGH;
+        return new Classification(category,queue,action,priority);
+    }
+    private static String canonical(List<String> reasons) {
+        return reasons.stream().filter(Objects::nonNull).map(s->s.trim().toLowerCase(Locale.ROOT).replaceAll("\\s+"," "))
+                .filter(s->!s.isBlank()).distinct().sorted().reduce((a,b)->a+"; "+b).orElse("");
+    }
+    public synchronized TradeException create(String tradeId, List<String> reasons) {
+        String issue=canonical(reasons);
+        if (tradeId==null || tradeId.isBlank() || issue.isBlank()) throw new IllegalArgumentException("Trade and exception evidence are required.");
+        boolean previous=false;
+        for (var row:repository.findAll()) {
+            if (!tradeId.equals(text(row,"tradeId"))) continue;
+            Object evidence=row.get("evidence");
+            String existing=evidence instanceof List<?> list ? canonical(list.stream().map(String::valueOf).toList())
+                    : canonical(List.of(text(row,"description")));
+            if (!issue.equals(existing)) continue;
+            previous=true;
+            if (unresolved(row)) return repository.findById(text(row,"exceptionId"));
+        }
+        var classification=classify(reasons);
+        TradeException exception=new TradeException();
+        String id="EXC-"+(previous ? UUID.randomUUID() : UUID.nameUUIDFromBytes((tradeId+"|"+issue).getBytes(StandardCharsets.UTF_8)));
+        exception.setId(id); exception.setExceptionId(id); exception.setTradeId(tradeId);
+        exception.setEvidence(List.copyOf(reasons)); exception.setDescription(String.join("; ",reasons));
+        exception.setCategory(classification.category()); exception.setSubCategory(classification.category().name());
+        exception.setOwnerQueue(classification.ownerQueue()); exception.setRecommendedAction(classification.action());
+        exception.setPriority(classification.priority()); exception.setCreatedAt(Instant.now()); exception.setUpdatedAt(exception.getCreatedAt());
+        try {return repository.save(exception);}
+        catch (org.springframework.web.client.RestClientResponseException conflict) {
+            if (conflict.getStatusCode().value()!=409) throw conflict;
+            TradeException existing=repository.findById(id);
+            if (existing.getStatus()==ExceptionStatus.OPEN || existing.getStatus()==ExceptionStatus.IN_PROGRESS) return existing;
+            throw conflict;
+        }
     }
 }

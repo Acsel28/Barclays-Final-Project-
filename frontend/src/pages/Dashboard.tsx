@@ -1,3 +1,4 @@
+import {SmartRecommendations} from '../components/analytics/TradeIntelligence';
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -435,6 +436,7 @@ export const DashboardPage: React.FC = () => {
         </div>
       </div>
 
+      <SmartRecommendations />
       {/* Recent Exceptions */}
       <div className="card mb-5">
         <div className="card-header">

@@ -15,8 +15,11 @@ public class TradeController {
     private final TradeService tradeService;
     private final TradeRepository tradeRepository;
 
-    public TradeController(TradeService tradeService, TradeRepository tradeRepository) {
+    private final com.barclays.trade.service.QueryService queries;
+
+    public TradeController(TradeService tradeService, TradeRepository tradeRepository, com.barclays.trade.service.QueryService queries) {
         this.tradeService = tradeService;
+        this.queries = queries;
         this.tradeRepository = tradeRepository;
     }
 
@@ -27,8 +30,8 @@ public class TradeController {
     }
 
     @GetMapping
-    public ApiResponse<?> getAll() {
-        return ApiResponse.success("Trades retrieved.", tradeRepository.findAll());
+    public ApiResponse<?> getAll(@RequestParam java.util.Map<String,String> filters) {
+        return ApiResponse.success("Trades retrieved.", queries.trades(filters));
     }
 
     @GetMapping("/{tradeId}")

@@ -45,7 +45,9 @@ class WorkflowServiceTests {
         when(workItems.findById("W")).thenReturn(item); when(workItems.save(item)).thenReturn(item);
         service.updateWorkItem("W", new StatusUpdateRequest("RESOLVED","Corrected reference data"));
         assertNotNull(item.getResolvedAt()); assertEquals("Corrected reference data",item.getResolution());
+        var resolvedAt = item.getResolvedAt();
         service.updateWorkItem("W", new StatusUpdateRequest("CLOSED",null));
+        assertEquals(resolvedAt, item.getResolvedAt());
         assertThrows(ResponseStatusException.class, () -> service.updateWorkItem("W", new StatusUpdateRequest("OPEN",null)));
     }
     @Test void failedDatabaseSaveDoesNotProduceSuccessAudit() {

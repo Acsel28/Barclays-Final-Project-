@@ -1,0 +1,3508 @@
+[
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-001",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-001",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-001",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-001",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-001",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "FX_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-001",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-001",
+      "productType": "FX_OPTION",
+      "tradeDate": "2026-10-01",
+      "effectiveDate": "2026-10-03",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-101"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 75000,
+        "notionalCurrency": "USD",
+        "buySell": "BUY",
+        "optionType": "CALL",
+        "strike": 1.05,
+        "underlier": "EUR/USD"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "UK",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "FX_OPTION_STANDARD"
+      }
+    },
+    "status": "CONFIRMED",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-01T09:00:00Z",
+    "updatedAt": "2026-10-01T09:00:04Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-002",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-002",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-002",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-002",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-002",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "EQUITY_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-002",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-002",
+      "productType": "EQUITY_OPTION",
+      "tradeDate": "2026-10-01",
+      "effectiveDate": "2026-10-03",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-102"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 99000,
+        "notionalCurrency": "EUR",
+        "buySell": "SELL",
+        "optionType": "PUT",
+        "strike": 1.06,
+        "underlier": "SYNTHETIC-INDEX",
+        "premiumAmount": 792.0,
+        "premiumCurrency": "EUR"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "US",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "EQUITY_OPTION_STANDARD"
+      }
+    },
+    "status": "CONFIRMED",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-01T09:30:00Z",
+    "updatedAt": "2026-10-01T09:30:05Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-003",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-003",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-003",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-003",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-003",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "INTEREST_RATE_SWAP",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-003",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-003",
+      "productType": "INTEREST_RATE_SWAP",
+      "tradeDate": "2026-10-01",
+      "effectiveDate": "2026-10-03",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-103"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 123000,
+        "notionalCurrency": "GBP",
+        "buySell": "BUY",
+        "optionType": "CALL",
+        "strike": 1.07,
+        "underlier": "SYNTHETIC-INDEX",
+        "premiumAmount": 984.0,
+        "premiumCurrency": "GBP"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "DE",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "INTEREST_RATE_SWAP_STANDARD"
+      }
+    },
+    "status": "CONFIRMED",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-01T10:00:00Z",
+    "updatedAt": "2026-10-01T10:00:06Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-004",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-004",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-004",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-004",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-004",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "FX_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-004",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-004",
+      "productType": "FX_OPTION",
+      "tradeDate": "2026-10-01",
+      "effectiveDate": "2026-10-03",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-101"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 21315000,
+        "notionalCurrency": "JPY",
+        "buySell": "SELL",
+        "optionType": "PUT",
+        "strike": 1.08,
+        "underlier": "EUR/USD",
+        "premiumAmount": 170520.0,
+        "premiumCurrency": "JPY"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "JP",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "FX_OPTION_STANDARD"
+      }
+    },
+    "status": "CONFIRMED",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-01T10:30:00Z",
+    "updatedAt": "2026-10-01T10:30:07Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-005",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-005",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-005",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-005",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-005",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "EQUITY_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-005",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-005",
+      "productType": "EQUITY_OPTION",
+      "tradeDate": "2026-10-01",
+      "effectiveDate": "2026-10-03",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-102"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 171000,
+        "notionalCurrency": "USD",
+        "buySell": "BUY",
+        "optionType": "CALL",
+        "strike": 1.09,
+        "underlier": "SYNTHETIC-INDEX",
+        "premiumAmount": 1368.0,
+        "premiumCurrency": "USD"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "UK",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "EQUITY_OPTION_STANDARD"
+      }
+    },
+    "status": "CONFIRMED",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-01T11:00:00Z",
+    "updatedAt": "2026-10-01T11:00:08Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-006",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-006",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-006",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-006",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-006",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "INTEREST_RATE_SWAP",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-006",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-006",
+      "productType": "INTEREST_RATE_SWAP",
+      "tradeDate": "2026-10-01",
+      "effectiveDate": "2026-10-03",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-103"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 195000,
+        "notionalCurrency": "EUR",
+        "buySell": "SELL",
+        "optionType": "PUT",
+        "strike": 1.1,
+        "underlier": "SYNTHETIC-INDEX",
+        "premiumAmount": 1560.0,
+        "premiumCurrency": "EUR"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "US",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "INTEREST_RATE_SWAP_STANDARD"
+      }
+    },
+    "status": "CONFIRMED",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-01T11:30:00Z",
+    "updatedAt": "2026-10-01T11:30:09Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-007",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-007",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-007",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-007",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-007",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "FX_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-007",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-007",
+      "productType": "FX_OPTION",
+      "tradeDate": "2026-10-01",
+      "effectiveDate": "2026-10-03",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-101"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 219000,
+        "notionalCurrency": "GBP",
+        "buySell": "BUY",
+        "optionType": "CALL",
+        "strike": 1.11,
+        "underlier": "EUR/USD",
+        "premiumAmount": 1752.0,
+        "premiumCurrency": "GBP"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "DE",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "FX_OPTION_STANDARD"
+      }
+    },
+    "status": "CONFIRMED",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-01T12:00:00Z",
+    "updatedAt": "2026-10-01T12:00:10Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-008",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-008",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-008",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-008",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-008",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "EQUITY_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-008",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-008",
+      "productType": "EQUITY_OPTION",
+      "tradeDate": "2026-10-01",
+      "effectiveDate": "2026-10-03",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-102"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 35235000,
+        "notionalCurrency": "JPY",
+        "buySell": "SELL",
+        "optionType": "PUT",
+        "strike": 1.12,
+        "underlier": "SYNTHETIC-INDEX"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "JP",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "EQUITY_OPTION_STANDARD"
+      }
+    },
+    "status": "CONFIRMED",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-01T12:30:00Z",
+    "updatedAt": "2026-10-01T12:30:11Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-009",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-009",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-009",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-009",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-009",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "INTEREST_RATE_SWAP",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-009",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-009",
+      "productType": "INTEREST_RATE_SWAP",
+      "tradeDate": "2026-10-01",
+      "effectiveDate": "2026-10-03",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-103"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 267000,
+        "notionalCurrency": "USD",
+        "buySell": "BUY",
+        "optionType": "CALL",
+        "strike": 1.1300000000000001,
+        "underlier": "SYNTHETIC-INDEX",
+        "premiumAmount": 2136.0,
+        "premiumCurrency": "USD"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "UK",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "INTEREST_RATE_SWAP_STANDARD"
+      }
+    },
+    "status": "CONFIRMED",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-01T13:00:00Z",
+    "updatedAt": "2026-10-01T13:00:12Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-010",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-010",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-010",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-010",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-010",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "FX_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-010",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-010",
+      "productType": "FX_OPTION",
+      "tradeDate": "2026-10-01",
+      "effectiveDate": "2026-10-03",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-101"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 75000,
+        "notionalCurrency": "EUR",
+        "buySell": "SELL",
+        "optionType": "PUT",
+        "strike": 1.1400000000000001,
+        "underlier": "EUR/USD",
+        "premiumAmount": 600.0,
+        "premiumCurrency": "EUR"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "US",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "FX_OPTION_STANDARD"
+      }
+    },
+    "status": "CONFIRMED",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-01T13:30:00Z",
+    "updatedAt": "2026-10-01T13:30:13Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-011",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-011",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-011",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-011",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-011",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "EQUITY_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-011",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-011",
+      "productType": "EQUITY_OPTION",
+      "tradeDate": "2026-10-01",
+      "effectiveDate": "2026-10-03",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-102"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 99000,
+        "notionalCurrency": "GBP",
+        "buySell": "BUY",
+        "optionType": "CALL",
+        "strike": 1.05,
+        "underlier": "SYNTHETIC-INDEX",
+        "premiumAmount": 792.0,
+        "premiumCurrency": "GBP"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "DE",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "EQUITY_OPTION_STANDARD"
+      }
+    },
+    "status": "CONFIRMED",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-01T14:00:00Z",
+    "updatedAt": "2026-10-01T14:00:14Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-012",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-012",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-012",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-012",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-012",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "INTEREST_RATE_SWAP",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-012",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-012",
+      "productType": "INTEREST_RATE_SWAP",
+      "tradeDate": "2026-10-01",
+      "effectiveDate": "2026-10-03",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-103"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 17835000,
+        "notionalCurrency": "JPY",
+        "buySell": "SELL",
+        "optionType": "PUT",
+        "strike": 1.06,
+        "underlier": "SYNTHETIC-INDEX",
+        "premiumAmount": 142680.0,
+        "premiumCurrency": "JPY"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "JP",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "INTEREST_RATE_SWAP_STANDARD"
+      }
+    },
+    "status": "CONFIRMED",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-01T14:30:00Z",
+    "updatedAt": "2026-10-01T14:30:04Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-013",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-013",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-013",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-013",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-013",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "FX_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-013",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-013",
+      "productType": "FX_OPTION",
+      "tradeDate": "2026-10-02",
+      "effectiveDate": "2026-10-04",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-101"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 147000,
+        "notionalCurrency": "USD",
+        "buySell": "BUY",
+        "optionType": "CALL",
+        "strike": 1.07,
+        "underlier": "EUR/USD",
+        "premiumAmount": 1176.0,
+        "premiumCurrency": "USD"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "UK",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "FX_OPTION_STANDARD"
+      }
+    },
+    "status": "CONFIRMED",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-02T09:00:00Z",
+    "updatedAt": "2026-10-02T09:00:05Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-014",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-014",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-014",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-014",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-014",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "EQUITY_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-014",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-014",
+      "productType": "EQUITY_OPTION",
+      "tradeDate": "2026-10-02",
+      "effectiveDate": "2026-10-04",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-102"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 171000,
+        "notionalCurrency": "EUR",
+        "buySell": "SELL",
+        "optionType": "PUT",
+        "strike": 1.08,
+        "underlier": "SYNTHETIC-INDEX",
+        "premiumAmount": 1368.0,
+        "premiumCurrency": "EUR"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "US",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "EQUITY_OPTION_STANDARD"
+      }
+    },
+    "status": "CONFIRMED",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-02T09:30:00Z",
+    "updatedAt": "2026-10-02T09:30:06Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-015",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-015",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-015",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-015",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-015",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "INTEREST_RATE_SWAP",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-015",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-015",
+      "productType": "INTEREST_RATE_SWAP",
+      "tradeDate": "2026-10-02",
+      "effectiveDate": "2026-10-04",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-103"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 195000,
+        "notionalCurrency": "GBP",
+        "buySell": "BUY",
+        "optionType": "CALL",
+        "strike": 1.09,
+        "underlier": "SYNTHETIC-INDEX"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "DE",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "INTEREST_RATE_SWAP_STANDARD"
+      }
+    },
+    "status": "CONFIRMED",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-02T10:00:00Z",
+    "updatedAt": "2026-10-02T10:00:07Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-016",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-016",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-016",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-016",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-016",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "FX_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-016",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-016",
+      "productType": "FX_OPTION",
+      "tradeDate": "2026-10-02",
+      "effectiveDate": "2026-10-04",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-101"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 31755000,
+        "notionalCurrency": "JPY",
+        "buySell": "SELL",
+        "optionType": "PUT",
+        "strike": 1.1,
+        "underlier": "EUR/USD",
+        "premiumAmount": 254040.0,
+        "premiumCurrency": "JPY"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "JP",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "FX_OPTION_STANDARD"
+      }
+    },
+    "status": "CONFIRMED",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-02T10:30:00Z",
+    "updatedAt": "2026-10-02T10:30:08Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-017",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-017",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-017",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-017",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-017",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "EQUITY_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-017",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-017",
+      "productType": "EQUITY_OPTION",
+      "tradeDate": "2026-10-02",
+      "effectiveDate": "2026-10-04",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-102"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 243000,
+        "notionalCurrency": "USD",
+        "buySell": "BUY",
+        "optionType": "CALL",
+        "strike": 1.11,
+        "underlier": "SYNTHETIC-INDEX",
+        "premiumAmount": 1944.0,
+        "premiumCurrency": "USD"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "UK",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "EQUITY_OPTION_STANDARD"
+      }
+    },
+    "status": "CONFIRMED",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-02T11:00:00Z",
+    "updatedAt": "2026-10-02T11:00:09Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-018",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-018",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-018",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-018",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-018",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "INTEREST_RATE_SWAP",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-018",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-018",
+      "productType": "INTEREST_RATE_SWAP",
+      "tradeDate": "2026-10-02",
+      "effectiveDate": "2026-10-04",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-103"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 267000,
+        "notionalCurrency": "EUR",
+        "buySell": "SELL",
+        "optionType": "PUT",
+        "strike": 1.12,
+        "underlier": "SYNTHETIC-INDEX",
+        "premiumAmount": 2136.0,
+        "premiumCurrency": "EUR"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "US",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "INTEREST_RATE_SWAP_STANDARD"
+      }
+    },
+    "status": "CONFIRMED",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-02T11:30:00Z",
+    "updatedAt": "2026-10-02T11:30:10Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-019",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-019",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-019",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-019",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-019",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "FX_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-019",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-019",
+      "productType": "FX_OPTION",
+      "tradeDate": "2026-10-02",
+      "effectiveDate": "2026-10-04",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-101"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 75000,
+        "notionalCurrency": "GBP",
+        "buySell": "BUY",
+        "optionType": "CALL",
+        "strike": 1.1300000000000001,
+        "underlier": "EUR/USD",
+        "premiumAmount": 600.0,
+        "premiumCurrency": "GBP"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "DE",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "FX_OPTION_STANDARD"
+      }
+    },
+    "status": "CONFIRMED",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-02T12:00:00Z",
+    "updatedAt": "2026-10-02T12:00:11Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-020",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-020",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-020",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-020",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-020",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "EQUITY_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-020",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-020",
+      "productType": "EQUITY_OPTION",
+      "tradeDate": "2026-10-02",
+      "effectiveDate": "2026-10-04",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-102"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 14355000,
+        "notionalCurrency": "JPY",
+        "buySell": "SELL",
+        "optionType": "PUT",
+        "strike": 1.1400000000000001,
+        "underlier": "SYNTHETIC-INDEX",
+        "premiumAmount": 114840.0,
+        "premiumCurrency": "JPY"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "JP",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "EQUITY_OPTION_STANDARD"
+      }
+    },
+    "status": "CONFIRMED",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-02T12:30:00Z",
+    "updatedAt": "2026-10-02T12:30:12Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-021",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-021",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-021",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-021",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-021",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "INTEREST_RATE_SWAP",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-021",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-021",
+      "productType": "INTEREST_RATE_SWAP",
+      "tradeDate": "2026-10-02",
+      "effectiveDate": "2026-10-04",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-103"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 123000,
+        "notionalCurrency": "USD",
+        "buySell": "BUY",
+        "optionType": "CALL",
+        "strike": 1.05,
+        "underlier": "SYNTHETIC-INDEX",
+        "premiumAmount": 984.0,
+        "premiumCurrency": "USD"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "UK",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "INTEREST_RATE_SWAP_STANDARD"
+      }
+    },
+    "status": "CONFIRMED",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-02T13:00:00Z",
+    "updatedAt": "2026-10-02T13:00:13Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-022",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-022",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-022",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-022",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-022",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "FX_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-022",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-022",
+      "productType": "FX_OPTION",
+      "tradeDate": "2026-10-02",
+      "effectiveDate": "2026-10-04",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-101"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 147000,
+        "notionalCurrency": "EUR",
+        "buySell": "SELL",
+        "optionType": "PUT",
+        "strike": 1.06,
+        "underlier": "EUR/USD"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "US",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "FX_OPTION_STANDARD"
+      }
+    },
+    "status": "CONFIRMED",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-02T13:30:00Z",
+    "updatedAt": "2026-10-02T13:30:14Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-023",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-023",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-023",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-023",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-023",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "EQUITY_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-023",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-023",
+      "productType": "EQUITY_OPTION",
+      "tradeDate": "2026-10-02",
+      "effectiveDate": "2026-10-04",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-102"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 171000,
+        "notionalCurrency": "GBP",
+        "buySell": "BUY",
+        "optionType": "CALL",
+        "strike": 1.07,
+        "underlier": "SYNTHETIC-INDEX",
+        "premiumAmount": 1368.0,
+        "premiumCurrency": "GBP"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "DE",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "EQUITY_OPTION_STANDARD"
+      }
+    },
+    "status": "CONFIRMED",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-02T14:00:00Z",
+    "updatedAt": "2026-10-02T14:00:04Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-024",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-024",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-024",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-024",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-024",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "INTEREST_RATE_SWAP",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-024",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-024",
+      "productType": "INTEREST_RATE_SWAP",
+      "tradeDate": "2026-10-02",
+      "effectiveDate": "2026-10-04",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-103"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 28275000,
+        "notionalCurrency": "JPY",
+        "buySell": "SELL",
+        "optionType": "PUT",
+        "strike": 1.08,
+        "underlier": "SYNTHETIC-INDEX",
+        "premiumAmount": 226200.0,
+        "premiumCurrency": "JPY"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "JP",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "INTEREST_RATE_SWAP_STANDARD"
+      }
+    },
+    "status": "CONFIRMED",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-02T14:30:00Z",
+    "updatedAt": "2026-10-02T14:30:05Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-025",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-025",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-025",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-025",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-025",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "FX_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-025",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-025",
+      "productType": "FX_OPTION",
+      "tradeDate": "2026-10-03",
+      "effectiveDate": "2026-10-05",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-101"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 36000000,
+        "notionalCurrency": "USD",
+        "buySell": "BUY",
+        "optionType": "CALL",
+        "strike": 1.09,
+        "underlier": "EUR/USD",
+        "premiumAmount": 288000.0,
+        "premiumCurrency": "USD"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "UK",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "FX_OPTION_STANDARD"
+      }
+    },
+    "status": "CONFIRMED",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-03T09:00:00Z",
+    "updatedAt": "2026-10-03T17:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-026",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-026",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-026",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-026",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-026",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "EQUITY_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-026",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-026",
+      "productType": "EQUITY_OPTION",
+      "tradeDate": "2026-10-03",
+      "effectiveDate": "2026-10-05",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-102"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 39000000,
+        "notionalCurrency": "EUR",
+        "buySell": "SELL",
+        "optionType": "PUT",
+        "strike": 1.1,
+        "underlier": "SYNTHETIC-INDEX",
+        "premiumAmount": 312000.0,
+        "premiumCurrency": "EUR"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "US",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "EQUITY_OPTION_STANDARD"
+      }
+    },
+    "status": "CONFIRMED",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-03T09:30:00Z",
+    "updatedAt": "2026-10-03T18:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-027",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-027",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-027",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-027",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-027",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "INTEREST_RATE_SWAP",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-027",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-027",
+      "productType": "INTEREST_RATE_SWAP",
+      "tradeDate": "2026-10-03",
+      "effectiveDate": "2026-10-05",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-103"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 42000000,
+        "notionalCurrency": "GBP",
+        "buySell": "BUY",
+        "optionType": "CALL",
+        "strike": 1.11,
+        "underlier": "SYNTHETIC-INDEX",
+        "premiumAmount": 336000.0,
+        "premiumCurrency": "GBP"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "DE",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "INTEREST_RATE_SWAP_STANDARD"
+      }
+    },
+    "status": "CONFIRMED",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-03T10:00:00Z",
+    "updatedAt": "2026-10-03T20:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-028",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-028",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-028",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-028",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-028",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "FX_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-028",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-028",
+      "productType": "FX_OPTION",
+      "tradeDate": "2026-10-03",
+      "effectiveDate": "2026-10-05",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-101"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 2610000000,
+        "notionalCurrency": "JPY",
+        "buySell": "SELL",
+        "optionType": "PUT",
+        "strike": 1.12,
+        "underlier": "EUR/USD",
+        "premiumAmount": 20880000.0,
+        "premiumCurrency": "JPY"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "JP",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "FX_OPTION_STANDARD"
+      }
+    },
+    "status": "CONFIRMED",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-03T10:30:00Z",
+    "updatedAt": "2026-10-03T21:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-029",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-029",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-029",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-029",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-029",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "EQUITY_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-029",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-029",
+      "productType": "EQUITY_OPTION",
+      "tradeDate": "2026-10-03",
+      "effectiveDate": "2026-10-05",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-102"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 21000000,
+        "notionalCurrency": "USD",
+        "buySell": "BUY",
+        "optionType": "CALL",
+        "strike": 1.1300000000000001,
+        "underlier": "SYNTHETIC-INDEX"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "UK",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "EQUITY_OPTION_STANDARD"
+      }
+    },
+    "status": "CONFIRMED",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-03T11:00:00Z",
+    "updatedAt": "2026-10-03T23:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-030",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-030",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-030",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-030",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-030",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "INTEREST_RATE_SWAP",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-030",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-030",
+      "productType": "INTEREST_RATE_SWAP",
+      "tradeDate": "2026-10-03",
+      "effectiveDate": "2026-10-05",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-103"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 24000000,
+        "notionalCurrency": "EUR",
+        "buySell": "SELL",
+        "optionType": "PUT",
+        "strike": 1.1400000000000001,
+        "underlier": "SYNTHETIC-INDEX",
+        "premiumAmount": 192000.0,
+        "premiumCurrency": "EUR"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "US",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "INTEREST_RATE_SWAP_STANDARD"
+      }
+    },
+    "status": "CONFIRMED",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-03T11:30:00Z",
+    "updatedAt": "2026-10-04T00:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-031",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-031",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-031",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-031",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-031",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "FX_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-031",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-031",
+      "productType": "FX_OPTION",
+      "tradeDate": "2026-10-03",
+      "effectiveDate": "2026-10-05",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-101"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 27000000,
+        "notionalCurrency": "GBP",
+        "buySell": "BUY",
+        "optionType": "CALL",
+        "strike": 1.05,
+        "underlier": "EUR/USD",
+        "premiumAmount": 216000.0,
+        "premiumCurrency": "GBP"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "DE",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "FX_OPTION_STANDARD"
+      }
+    },
+    "status": "CONFIRMED",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-03T12:00:00Z",
+    "updatedAt": "2026-10-04T02:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-032",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-032",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-032",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-032",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-032",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "EQUITY_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-032",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-032",
+      "productType": "EQUITY_OPTION",
+      "tradeDate": "2026-10-03",
+      "effectiveDate": "2026-10-05",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-102"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 4350000000,
+        "notionalCurrency": "JPY",
+        "buySell": "SELL",
+        "optionType": "PUT",
+        "strike": 1.06,
+        "underlier": "SYNTHETIC-INDEX",
+        "premiumAmount": 34800000.0,
+        "premiumCurrency": "JPY"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "JP",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "EQUITY_OPTION_STANDARD"
+      }
+    },
+    "status": "CONFIRMED",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-03T12:30:00Z",
+    "updatedAt": "2026-10-04T03:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-033",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-033",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-033",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-033",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-033",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "INTEREST_RATE_SWAP",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-033",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-033",
+      "productType": "INTEREST_RATE_SWAP",
+      "tradeDate": "2026-10-03",
+      "effectiveDate": "2026-10-05",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-103"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 33000000,
+        "notionalCurrency": "USD",
+        "buySell": "BUY",
+        "optionType": "CALL",
+        "strike": 1.07,
+        "underlier": "SYNTHETIC-INDEX",
+        "premiumAmount": 264000.0,
+        "premiumCurrency": "USD"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "UK",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "INTEREST_RATE_SWAP_STANDARD"
+      }
+    },
+    "status": "CONFIRMED",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-03T13:00:00Z",
+    "updatedAt": "2026-10-04T05:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-034",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-034",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-034",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-034",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-034",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "FX_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-034",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-034",
+      "productType": "FX_OPTION",
+      "tradeDate": "2026-10-03",
+      "effectiveDate": "2026-10-05",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-101"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 36000000,
+        "notionalCurrency": "EUR",
+        "buySell": "SELL",
+        "optionType": "PUT",
+        "strike": 1.08,
+        "underlier": "EUR/USD",
+        "premiumAmount": 288000.0,
+        "premiumCurrency": "EUR"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "US",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "FX_OPTION_STANDARD"
+      }
+    },
+    "status": "CONFIRMED",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-03T13:30:00Z",
+    "updatedAt": "2026-10-04T06:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-035",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-035",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-035",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-035",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-035",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "EQUITY_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-035",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-035",
+      "productType": "EQUITY_OPTION",
+      "tradeDate": "2026-10-03",
+      "effectiveDate": "2026-10-05",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-102"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 39000000,
+        "notionalCurrency": "GBP",
+        "buySell": "BUY",
+        "optionType": "CALL",
+        "strike": 1.09,
+        "underlier": "SYNTHETIC-INDEX",
+        "premiumAmount": 312000.0,
+        "premiumCurrency": "GBP"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "DE",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "EQUITY_OPTION_STANDARD"
+      }
+    },
+    "status": "CONFIRMED",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-03T14:00:00Z",
+    "updatedAt": "2026-10-04T08:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-036",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-036",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-036",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-036",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-036",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "INTEREST_RATE_SWAP",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-036",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-036",
+      "productType": "INTEREST_RATE_SWAP",
+      "tradeDate": "2026-10-03",
+      "effectiveDate": "2026-10-05",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-103"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 6090000000,
+        "notionalCurrency": "JPY",
+        "buySell": "SELL",
+        "optionType": "PUT",
+        "strike": 1.1,
+        "underlier": "SYNTHETIC-INDEX"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "JP",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "INTEREST_RATE_SWAP_STANDARD"
+      }
+    },
+    "status": "RECEIVED",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-03T14:30:00Z",
+    "updatedAt": "2026-10-04T09:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-037",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-037",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-037",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-037",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-037",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "FX_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-037",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-037",
+      "productType": "FX_OPTION",
+      "tradeDate": "2026-10-04",
+      "effectiveDate": "2026-10-06",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-101"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 18000000,
+        "notionalCurrency": "USD",
+        "buySell": "BUY",
+        "optionType": "CALL",
+        "strike": 1.11,
+        "underlier": "EUR/USD",
+        "premiumAmount": 144000.0,
+        "premiumCurrency": "USD"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "UK",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "FX_OPTION_STANDARD"
+      }
+    },
+    "status": "EXCEPTION",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-04T09:00:00Z",
+    "updatedAt": "2026-10-05T05:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-038",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-038",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-038",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-038",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-038",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "EQUITY_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-038",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-038",
+      "productType": "EQUITY_OPTION",
+      "tradeDate": "2026-10-04",
+      "effectiveDate": "2026-10-06",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-102"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 21000000,
+        "notionalCurrency": "EUR",
+        "buySell": "SELL",
+        "optionType": "PUT",
+        "strike": 1.12,
+        "underlier": "SYNTHETIC-INDEX",
+        "premiumAmount": 168000.0,
+        "premiumCurrency": "EUR"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "US",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "EQUITY_OPTION_STANDARD"
+      }
+    },
+    "status": "EXCEPTION",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-04T09:30:00Z",
+    "updatedAt": "2026-10-05T06:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-039",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-039",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-039",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-039",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-039",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "INTEREST_RATE_SWAP",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-039",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-039",
+      "productType": "INTEREST_RATE_SWAP",
+      "tradeDate": "2026-10-04",
+      "effectiveDate": "2026-10-06",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-103"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 24000000,
+        "notionalCurrency": "GBP",
+        "buySell": "BUY",
+        "optionType": "CALL",
+        "strike": 1.1300000000000001,
+        "underlier": "SYNTHETIC-INDEX",
+        "premiumAmount": 192000.0,
+        "premiumCurrency": "GBP"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "DE",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "INTEREST_RATE_SWAP_STANDARD"
+      }
+    },
+    "status": "EXCEPTION",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-04T10:00:00Z",
+    "updatedAt": "2026-10-05T08:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-040",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-040",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-040",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-040",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-040",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "FX_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-040",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-040",
+      "productType": "FX_OPTION",
+      "tradeDate": "2026-10-04",
+      "effectiveDate": "2026-10-06",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-101"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 3915000000,
+        "notionalCurrency": "JPY",
+        "buySell": "SELL",
+        "optionType": "PUT",
+        "strike": 1.1400000000000001,
+        "underlier": "EUR/USD",
+        "premiumAmount": 31320000.0,
+        "premiumCurrency": "JPY"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "JP",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "FX_OPTION_STANDARD"
+      }
+    },
+    "status": "EXCEPTION",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-04T10:30:00Z",
+    "updatedAt": "2026-10-05T09:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-041",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-041",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-041",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-041",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-041",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "EQUITY_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-041",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-041",
+      "productType": "EQUITY_OPTION",
+      "tradeDate": "2026-10-04",
+      "effectiveDate": "2026-10-06",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-102"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 30000000,
+        "notionalCurrency": "USD",
+        "buySell": "BUY",
+        "optionType": "CALL",
+        "strike": 1.05,
+        "underlier": "SYNTHETIC-INDEX",
+        "premiumAmount": 240000.0,
+        "premiumCurrency": "USD"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "UK",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "EQUITY_OPTION_STANDARD"
+      }
+    },
+    "status": "EXCEPTION",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-04T11:00:00Z",
+    "updatedAt": "2026-10-05T11:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-042",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-042",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-042",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-042",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-042",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "INTEREST_RATE_SWAP",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-042",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-042",
+      "productType": "INTEREST_RATE_SWAP",
+      "tradeDate": "2026-10-04",
+      "effectiveDate": "2026-10-06",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-103"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 33000000,
+        "notionalCurrency": "EUR",
+        "buySell": "SELL",
+        "optionType": "PUT",
+        "strike": 1.06,
+        "underlier": "SYNTHETIC-INDEX",
+        "premiumAmount": 264000.0,
+        "premiumCurrency": "EUR"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "US",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "INTEREST_RATE_SWAP_STANDARD"
+      }
+    },
+    "status": "EXCEPTION",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-04T11:30:00Z",
+    "updatedAt": "2026-10-05T12:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-043",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-043",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-043",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-043",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-043",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "FX_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-043",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-043",
+      "productType": "FX_OPTION",
+      "tradeDate": "2026-10-04",
+      "effectiveDate": "2026-10-06",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-101"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 36000000,
+        "notionalCurrency": "GBP",
+        "buySell": "BUY",
+        "optionType": "CALL",
+        "strike": 1.07,
+        "underlier": "EUR/USD"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "DE",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "FX_OPTION_STANDARD"
+      }
+    },
+    "status": "EXCEPTION",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-04T12:00:00Z",
+    "updatedAt": "2026-10-05T14:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-044",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-044",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-044",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-044",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-044",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "EQUITY_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-044",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-044",
+      "productType": "EQUITY_OPTION",
+      "tradeDate": "2026-10-04",
+      "effectiveDate": "2026-10-06",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-102"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 5655000000,
+        "notionalCurrency": "JPY",
+        "buySell": "SELL",
+        "optionType": "PUT",
+        "strike": 1.08,
+        "underlier": "SYNTHETIC-INDEX",
+        "premiumAmount": 45240000.0,
+        "premiumCurrency": "JPY"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "JP",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "EQUITY_OPTION_STANDARD"
+      }
+    },
+    "status": "EXCEPTION",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-04T12:30:00Z",
+    "updatedAt": "2026-10-05T15:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-045",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-045",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-045",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-045",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-045",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "INTEREST_RATE_SWAP",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-045",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-045",
+      "productType": "INTEREST_RATE_SWAP",
+      "tradeDate": "2026-10-04",
+      "effectiveDate": "2026-10-06",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-103"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 42000000,
+        "notionalCurrency": "USD",
+        "buySell": "BUY",
+        "optionType": "CALL",
+        "strike": 1.09,
+        "underlier": "SYNTHETIC-INDEX",
+        "premiumAmount": 336000.0,
+        "premiumCurrency": "USD"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "UK",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "INTEREST_RATE_SWAP_STANDARD"
+      }
+    },
+    "status": "EXCEPTION",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-04T13:00:00Z",
+    "updatedAt": "2026-10-05T17:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-046",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-046",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-046",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-046",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-046",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "FX_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-046",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-046",
+      "productType": "FX_OPTION",
+      "tradeDate": "2026-10-04",
+      "effectiveDate": "2026-10-06",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-101"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 18000000,
+        "notionalCurrency": "EUR",
+        "buySell": "SELL",
+        "optionType": "PUT",
+        "strike": 1.1,
+        "underlier": "EUR/USD",
+        "premiumAmount": 144000.0,
+        "premiumCurrency": "EUR"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "US",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "FX_OPTION_STANDARD"
+      }
+    },
+    "status": "EXCEPTION",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-04T13:30:00Z",
+    "updatedAt": "2026-10-05T18:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-047",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-047",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-047",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-047",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-047",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "EQUITY_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-047",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-047",
+      "productType": "EQUITY_OPTION",
+      "tradeDate": "2026-10-04",
+      "effectiveDate": "2026-10-06",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-102"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 21000000,
+        "notionalCurrency": "GBP",
+        "buySell": "BUY",
+        "optionType": "CALL",
+        "strike": 1.11,
+        "underlier": "SYNTHETIC-INDEX",
+        "premiumAmount": 168000.0,
+        "premiumCurrency": "GBP"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "DE",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "EQUITY_OPTION_STANDARD"
+      }
+    },
+    "status": "EXCEPTION",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-04T14:00:00Z",
+    "updatedAt": "2026-10-05T20:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-048",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-048",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-048",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-048",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-048",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "INTEREST_RATE_SWAP",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-048",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-048",
+      "productType": "INTEREST_RATE_SWAP",
+      "tradeDate": "2026-10-04",
+      "effectiveDate": "2026-10-06",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-103"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 3480000000,
+        "notionalCurrency": "JPY",
+        "buySell": "SELL",
+        "optionType": "PUT",
+        "strike": 1.12,
+        "underlier": "SYNTHETIC-INDEX",
+        "premiumAmount": 27840000.0,
+        "premiumCurrency": "JPY"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "JP",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "INTEREST_RATE_SWAP_STANDARD"
+      }
+    },
+    "status": "EXCEPTION",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-04T14:30:00Z",
+    "updatedAt": "2026-10-05T21:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-049",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-049",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-049",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-049",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-049",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "FX_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-049",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-049",
+      "productType": "FX_OPTION",
+      "tradeDate": "2026-10-05",
+      "effectiveDate": "2026-10-07",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-101"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 380000,
+        "notionalCurrency": "USD",
+        "buySell": "BUY",
+        "optionType": "CALL",
+        "strike": null,
+        "underlier": "EUR/USD",
+        "premiumAmount": 3040.0,
+        "premiumCurrency": "USD"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "UK",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "FX_OPTION_STANDARD"
+      }
+    },
+    "status": "EXCEPTION",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-05T09:00:00Z",
+    "updatedAt": "2026-10-05T17:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-050",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-050",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-050",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-050",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-050",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "EQUITY_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-050",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-050",
+      "productType": "EQUITY_OPTION",
+      "tradeDate": "2026-10-05",
+      "effectiveDate": "2026-10-07",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-102"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 440000,
+        "notionalCurrency": "EUR",
+        "buySell": "SELL",
+        "optionType": "PUT",
+        "strike": 1.1400000000000001,
+        "underlier": "SYNTHETIC-INDEX"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "US",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "EQUITY_OPTION_STANDARD"
+      }
+    },
+    "status": "EXCEPTION",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-05T09:30:00Z",
+    "updatedAt": "2026-10-05T18:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-051",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-051",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-051",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-051",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-051",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "INTEREST_RATE_SWAP",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-051",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-051",
+      "productType": "INTEREST_RATE_SWAP",
+      "tradeDate": "2026-10-05",
+      "effectiveDate": "2026-10-07",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-103"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 500000,
+        "notionalCurrency": "GBP",
+        "buySell": "BUY",
+        "optionType": "CALL",
+        "strike": 1.05,
+        "underlier": "SYNTHETIC-INDEX",
+        "premiumAmount": 4000.0,
+        "premiumCurrency": "GBP"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "DE",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "INTEREST_RATE_SWAP_STANDARD"
+      }
+    },
+    "status": "EXCEPTION",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-05T10:00:00Z",
+    "updatedAt": "2026-10-05T20:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-052",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-052",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-052",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-052",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-052",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "FX_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-052",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-052",
+      "productType": "FX_OPTION",
+      "tradeDate": "2026-10-05",
+      "effectiveDate": "2026-09-30",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-101"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 81200000,
+        "notionalCurrency": "JPY",
+        "buySell": "SELL",
+        "optionType": "PUT",
+        "strike": 1.06,
+        "underlier": "EUR/USD",
+        "premiumAmount": 649600.0,
+        "premiumCurrency": "JPY"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "JP",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "FX_OPTION_STANDARD"
+      }
+    },
+    "status": "EXCEPTION",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-05T10:30:00Z",
+    "updatedAt": "2026-10-05T21:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-053",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-053",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-053",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-053",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-053",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "EQUITY_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-053",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-053",
+      "productType": "EQUITY_OPTION",
+      "tradeDate": "2026-10-05",
+      "effectiveDate": "2026-10-07",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-102"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 620000,
+        "notionalCurrency": "USD",
+        "buySell": "BUY",
+        "optionType": "CALL",
+        "strike": 1.07,
+        "underlier": "SYNTHETIC-INDEX",
+        "premiumAmount": 4960.0,
+        "premiumCurrency": "USD"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "UK",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "EQUITY_OPTION_STANDARD"
+      }
+    },
+    "status": "EXCEPTION",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-05T11:00:00Z",
+    "updatedAt": "2026-10-05T23:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-054",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-054",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-054",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-054",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-054",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "INTEREST_RATE_SWAP",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-054",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-054",
+      "productType": "INTEREST_RATE_SWAP",
+      "tradeDate": "2026-10-05",
+      "effectiveDate": "2026-10-07",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-103"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 680000,
+        "notionalCurrency": "EUR",
+        "buySell": "SELL",
+        "optionType": "PUT",
+        "strike": 1.08,
+        "underlier": "SYNTHETIC-INDEX",
+        "premiumAmount": 5440.0,
+        "premiumCurrency": "EUR"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "US",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "INTEREST_RATE_SWAP_STANDARD"
+      }
+    },
+    "status": "EXCEPTION",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-05T11:30:00Z",
+    "updatedAt": "2026-10-06T00:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-055",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-055",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-055",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-055",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-055",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "FX_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-055",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-055",
+      "productType": "FX_OPTION",
+      "tradeDate": "2026-10-05",
+      "effectiveDate": "2026-10-07",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-101"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 200000,
+        "notionalCurrency": "GBP",
+        "buySell": "BUY",
+        "optionType": "CALL",
+        "strike": 1.09,
+        "underlier": "EUR/USD",
+        "premiumAmount": 1600.0,
+        "premiumCurrency": "GBP"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "DE",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "FX_OPTION_STANDARD"
+      }
+    },
+    "status": "EXCEPTION",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-05T12:00:00Z",
+    "updatedAt": "2026-10-06T02:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-056",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-056",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-056",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-056",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-056",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "EQUITY_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-056",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-056",
+      "productType": "EQUITY_OPTION",
+      "tradeDate": "2026-10-05",
+      "effectiveDate": "2026-10-07",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-102"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 37700000,
+        "notionalCurrency": "JPY",
+        "buySell": "SELL",
+        "optionType": "PUT",
+        "strike": 1.1,
+        "underlier": "SYNTHETIC-INDEX",
+        "premiumAmount": 301600.0,
+        "premiumCurrency": "JPY"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "JP",
+        "confirmationMethod": "MANUAL",
+        "templateHint": "EQUITY_OPTION_STANDARD"
+      }
+    },
+    "status": "EXCEPTION",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-05T12:30:00Z",
+    "updatedAt": "2026-10-06T03:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-057",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-057",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-057",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-057",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-057",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "INTEREST_RATE_SWAP",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-057",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-057",
+      "productType": "INTEREST_RATE_SWAP",
+      "tradeDate": "2026-10-05",
+      "effectiveDate": "2026-10-07",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-103"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 320000,
+        "notionalCurrency": "USD",
+        "buySell": "BUY",
+        "optionType": "CALL",
+        "strike": 1.11,
+        "underlier": "SYNTHETIC-INDEX"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "UK",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "INTEREST_RATE_SWAP_STANDARD"
+      }
+    },
+    "status": "EXCEPTION",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-05T13:00:00Z",
+    "updatedAt": "2026-10-06T05:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-058",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-058",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-058",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-058",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-058",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "FX_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-058",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-058",
+      "productType": "FX_OPTION",
+      "tradeDate": "2026-10-05",
+      "effectiveDate": "2026-10-07",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-101"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 380000,
+        "notionalCurrency": "EUR",
+        "buySell": "SELL",
+        "optionType": "PUT",
+        "strike": 1.12,
+        "underlier": "EUR/USD",
+        "premiumAmount": 3040.0,
+        "premiumCurrency": "EUR"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "US",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "FX_OPTION_STANDARD"
+      }
+    },
+    "status": "EXCEPTION",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-05T13:30:00Z",
+    "updatedAt": "2026-10-06T06:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-059",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-059",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-059",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-059",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-059",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "EQUITY_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-059",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-059",
+      "productType": "EQUITY_OPTION",
+      "tradeDate": "2026-10-05",
+      "effectiveDate": "2026-10-07",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-102"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 440000,
+        "notionalCurrency": "GBP",
+        "buySell": "BUY",
+        "optionType": "CALL",
+        "strike": 1.1300000000000001,
+        "underlier": "SYNTHETIC-INDEX",
+        "premiumAmount": 3520.0,
+        "premiumCurrency": "GBP"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "DE",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "EQUITY_OPTION_STANDARD"
+      }
+    },
+    "status": "EXCEPTION",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-05T14:00:00Z",
+    "updatedAt": "2026-10-06T08:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-060",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-060",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-060",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-060",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-060",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "INTEREST_RATE_SWAP",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-060",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-060",
+      "productType": "INTEREST_RATE_SWAP",
+      "tradeDate": "2026-10-05",
+      "effectiveDate": "2026-10-07",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-103"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 72500000,
+        "notionalCurrency": "JPY",
+        "buySell": "SELL",
+        "optionType": "PUT",
+        "strike": 1.1400000000000001,
+        "underlier": "SYNTHETIC-INDEX",
+        "premiumAmount": 580000.0,
+        "premiumCurrency": "JPY"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "JP",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "INTEREST_RATE_SWAP_STANDARD"
+      }
+    },
+    "status": "EXCEPTION",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-05T14:30:00Z",
+    "updatedAt": "2026-10-06T09:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-061",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-061",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-061",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-061",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-061",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "FX_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-061",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-061",
+      "productType": "FX_OPTION",
+      "tradeDate": "2026-10-06",
+      "effectiveDate": "2026-10-08",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-101"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 560000,
+        "notionalCurrency": "USD",
+        "buySell": "BUY",
+        "optionType": "CALL",
+        "strike": null,
+        "underlier": "EUR/USD",
+        "premiumAmount": 4480.0,
+        "premiumCurrency": "USD"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "UK",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "FX_OPTION_STANDARD"
+      }
+    },
+    "status": "EXCEPTION",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-06T09:00:00Z",
+    "updatedAt": "2026-10-07T05:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-062",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-062",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-062",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-062",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-062",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "EQUITY_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-062",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-062",
+      "productType": "EQUITY_OPTION",
+      "tradeDate": "2026-10-06",
+      "effectiveDate": "2026-10-08",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-102"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 620000,
+        "notionalCurrency": "EUR",
+        "buySell": "SELL",
+        "optionType": "PUT",
+        "strike": 1.06,
+        "underlier": "SYNTHETIC-INDEX",
+        "premiumAmount": 4960.0,
+        "premiumCurrency": "EUR"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "US",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "EQUITY_OPTION_STANDARD"
+      }
+    },
+    "status": "EXCEPTION",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-06T09:30:00Z",
+    "updatedAt": "2026-10-07T06:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-063",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-063",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-063",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-063",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-063",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "INTEREST_RATE_SWAP",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-063",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-063",
+      "productType": "INTEREST_RATE_SWAP",
+      "tradeDate": "2026-10-06",
+      "effectiveDate": "2026-10-08",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-103"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 680000,
+        "notionalCurrency": "GBP",
+        "buySell": "BUY",
+        "optionType": "CALL",
+        "strike": 1.07,
+        "underlier": "SYNTHETIC-INDEX",
+        "premiumAmount": 5440.0,
+        "premiumCurrency": "GBP"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "DE",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "INTEREST_RATE_SWAP_STANDARD"
+      }
+    },
+    "status": "EXCEPTION",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-06T10:00:00Z",
+    "updatedAt": "2026-10-07T08:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-064",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-064",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-064",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-064",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-064",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "FX_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-064",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-064",
+      "productType": "FX_OPTION",
+      "tradeDate": "2026-10-06",
+      "effectiveDate": "2026-09-30",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-101"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 29000000,
+        "notionalCurrency": "JPY",
+        "buySell": "SELL",
+        "optionType": "PUT",
+        "strike": 1.08,
+        "underlier": "EUR/USD"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "JP",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "FX_OPTION_STANDARD"
+      }
+    },
+    "status": "EXCEPTION",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-06T10:30:00Z",
+    "updatedAt": "2026-10-07T09:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-065",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-065",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-065",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-065",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-065",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "EQUITY_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-065",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-065",
+      "productType": "EQUITY_OPTION",
+      "tradeDate": "2026-10-06",
+      "effectiveDate": "2026-10-08",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-102"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 260000,
+        "notionalCurrency": "USD",
+        "buySell": "BUY",
+        "optionType": "CALL",
+        "strike": 1.09,
+        "underlier": "SYNTHETIC-INDEX",
+        "premiumAmount": 2080.0,
+        "premiumCurrency": "USD"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "UK",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "EQUITY_OPTION_STANDARD"
+      }
+    },
+    "status": "EXCEPTION",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-06T11:00:00Z",
+    "updatedAt": "2026-10-07T11:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-066",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-066",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-066",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-066",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-066",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "INTEREST_RATE_SWAP",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-066",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-066",
+      "productType": "INTEREST_RATE_SWAP",
+      "tradeDate": "2026-10-06",
+      "effectiveDate": "2026-10-08",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-103"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 320000,
+        "notionalCurrency": "EUR",
+        "buySell": "SELL",
+        "optionType": "PUT",
+        "strike": 1.1,
+        "underlier": "SYNTHETIC-INDEX",
+        "premiumAmount": 2560.0,
+        "premiumCurrency": "EUR"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "US",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "INTEREST_RATE_SWAP_STANDARD"
+      }
+    },
+    "status": "EXCEPTION",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-06T11:30:00Z",
+    "updatedAt": "2026-10-07T12:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-067",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-067",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-067",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-067",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-067",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "FX_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-067",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-067",
+      "productType": "FX_OPTION",
+      "tradeDate": "2026-10-06",
+      "effectiveDate": "2026-10-08",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-101"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 380000,
+        "notionalCurrency": "GBP",
+        "buySell": "BUY",
+        "optionType": "CALL",
+        "strike": 1.11,
+        "underlier": "EUR/USD",
+        "premiumAmount": 3040.0,
+        "premiumCurrency": "GBP"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "DE",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "FX_OPTION_STANDARD"
+      }
+    },
+    "status": "EXCEPTION",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-06T12:00:00Z",
+    "updatedAt": "2026-10-07T14:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-068",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-068",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-068",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-068",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-068",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "EQUITY_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-068",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-068",
+      "productType": "EQUITY_OPTION",
+      "tradeDate": "2026-10-06",
+      "effectiveDate": "2026-10-08",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-102"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 63800000,
+        "notionalCurrency": "JPY",
+        "buySell": "SELL",
+        "optionType": "PUT",
+        "strike": 1.12,
+        "underlier": "SYNTHETIC-INDEX",
+        "premiumAmount": 510400.0,
+        "premiumCurrency": "JPY"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "JP",
+        "confirmationMethod": "MANUAL",
+        "templateHint": "EQUITY_OPTION_STANDARD"
+      }
+    },
+    "status": "EXCEPTION",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-06T12:30:00Z",
+    "updatedAt": "2026-10-07T15:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-069",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-069",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-069",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-069",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-069",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "INTEREST_RATE_SWAP",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-069",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-069",
+      "productType": "INTEREST_RATE_SWAP",
+      "tradeDate": "2026-10-06",
+      "effectiveDate": "2026-10-08",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-103"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 500000,
+        "notionalCurrency": "USD",
+        "buySell": "BUY",
+        "optionType": "CALL",
+        "strike": 1.1300000000000001,
+        "underlier": "SYNTHETIC-INDEX",
+        "premiumAmount": 4000.0,
+        "premiumCurrency": "USD"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "UK",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "INTEREST_RATE_SWAP_STANDARD"
+      }
+    },
+    "status": "EXCEPTION",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-06T13:00:00Z",
+    "updatedAt": "2026-10-07T17:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-070",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-070",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-070",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-070",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-070",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "FX_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-070",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-070",
+      "productType": "FX_OPTION",
+      "tradeDate": "2026-10-06",
+      "effectiveDate": "2026-10-08",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-101"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 560000,
+        "notionalCurrency": "EUR",
+        "buySell": "SELL",
+        "optionType": "PUT",
+        "strike": 1.1400000000000001,
+        "underlier": "EUR/USD",
+        "premiumAmount": 4480.0,
+        "premiumCurrency": "EUR"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "US",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "FX_OPTION_STANDARD"
+      }
+    },
+    "status": "EXCEPTION",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-06T13:30:00Z",
+    "updatedAt": "2026-10-07T18:30:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-071",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-071",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-071",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-071",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-071",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "EQUITY_OPTION",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-071",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-071",
+      "productType": "EQUITY_OPTION",
+      "tradeDate": "2026-10-06",
+      "effectiveDate": "2026-10-08",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-102"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 1250000000,
+        "notionalCurrency": "GBP",
+        "buySell": "BUY",
+        "optionType": "CALL",
+        "strike": 1.05,
+        "underlier": "SYNTHETIC-INDEX"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "DE",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "EQUITY_OPTION_STANDARD"
+      }
+    },
+    "status": "EXCEPTION",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-06T14:00:00Z",
+    "updatedAt": "2026-10-07T20:00:00Z"
+  },
+  {
+    "_id": "SEED-ANALYTICS-V1-TRD-072",
+    "documentType": "trades",
+    "tradeId": "SEED-ANALYTICS-V1-TRD-072",
+    "sourceSystemTradeId": "SYNTHETIC-HISTORY-072",
+    "messageId": "MSG-SEED-ANALYTICS-V1-TRD-072",
+    "correlationId": "CORR-SEED-ANALYTICS-V1-TRD-072",
+    "schemaVersion": "capstone-fpml-json-1.0",
+    "productType": "INTEREST_RATE_SWAP",
+    "tradeDetails": {
+      "tradeId": "SEED-ANALYTICS-V1-TRD-072",
+      "sourceSystemTradeId": "SYNTHETIC-HISTORY-072",
+      "productType": "INTEREST_RATE_SWAP",
+      "tradeDate": "2026-10-06",
+      "effectiveDate": "2026-10-08",
+      "maturityDate": "2027-12-15",
+      "parties": [
+        {
+          "partyRole": "BANK",
+          "partyId": "PTY-BANK-001"
+        },
+        {
+          "partyRole": "COUNTERPARTY",
+          "partyId": "PTY-CP-103"
+        }
+      ],
+      "economics": {
+        "notionalAmount": 98600000,
+        "notionalCurrency": "JPY",
+        "buySell": "SELL",
+        "optionType": "PUT",
+        "strike": 1.06,
+        "underlier": "SYNTHETIC-INDEX",
+        "premiumAmount": 788800.0,
+        "premiumCurrency": "JPY"
+      },
+      "nonEconomicTerms": {
+        "jurisdiction": "JP",
+        "confirmationMethod": "ELECTRONIC",
+        "templateHint": "INTEREST_RATE_SWAP_STANDARD"
+      }
+    },
+    "status": "EXCEPTION",
+    "enrichmentNotes": [
+      "Synthetic historical demonstration record; imported, not executed through current live STP."
+    ],
+    "receivedAt": "2026-10-06T14:30:00Z",
+    "updatedAt": "2026-10-07T21:30:00Z"
+  }
+]

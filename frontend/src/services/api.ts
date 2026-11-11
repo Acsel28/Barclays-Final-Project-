@@ -87,6 +87,7 @@ export const tradeApi = {
   ): Promise<PagedResult<Trade>> {
     if (IS_MOCK_MODE) await delay();
 
+    if (!IS_MOCK_MODE && size <= 200) return backend.tradePage(filters,page,size);
     let data = IS_MOCK_MODE ? [...mockTrades] : await backend.trades();
     if (filters.search) {
       const q = filters.search.toLowerCase();
