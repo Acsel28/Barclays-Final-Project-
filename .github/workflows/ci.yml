@@ -16,6 +16,9 @@ jobs:
           cache: maven
 
       - name: Build + test all modules
+        env:
+          DOCKER_HOST: unix:///var/run/docker.sock
+          DOCKER_API_VERSION: "1.44"
         run: mvn -B install
 
       - name: Upload test reports
