@@ -1,41 +1,193 @@
-# Convenience wrappers. Assumes infra/docker-compose.yml lives at repo root.
+# Docker Desktop on macOS does not always put its CLI on PATH; fall back to ~/.docker/bin.
+DOCKER := $(shell command -v docker 2>/dev/null || echo $(HOME)/.docker/bin/docker)
+ENV_FILE := $(wildcard infra/.env)
+ENV_ARGS := $(if $(ENV_FILE),--env-file $(ENV_FILE),)
+INFRA = $(DOCKER) compose $(ENV_ARGS) -f infra/docker-compose.yml
 
-INFRA = docker compose -f infra/docker-compose.yml
+.PHONY: help up up-infra up-obs build down clean ps logs topics kafka-shell ui \
+        producer-up producer-down harness-up harness-down harness-reset dlq-count \
+        dlq-peek dlq-tail dlq-demo replay-up dlq-index replay-demo \
+        demo demo-fast reset export-data install test \
+        obs-up obs-down obs-ui load-test load-test-all
 
-.PHONY: up down clean ps logs topics kafka-shell ui
+## Show this help
+help:
+	@awk 'BEGIN { FS=":"; desc="" } \
+	  /^## / { desc=substr($$0,4); next } \
+	  /^[a-zA-Z0-9_-]+:/ { \
+	    name=$$1; gsub(/[ \t]+$$/, "", name); \
+	    printf "  \033[36m%-15s\033[0m %s\n", name, desc; \
+	    desc="" \
+	  }' $(MAKEFILE_LIST)
 
-## Start Kafka + Kafka UI + auto-create topics
+## Full demo stack: Kafka + UI + producer + harness + replay + couchdb
 up:
-	$(INFRA) up -d
+	$(INFRA) --profile apps up -d
 	@echo ""
-	@echo "Kafka UI  ->  http://localhost:8089"
-	@echo "Broker    ->  localhost:9092 (host) / kafka:29092 (containers)"
+	@echo "  Kafka UI        → http://localhost:8089"
+	@echo "  Trade producer  → http://localhost:8090/actuator/health"
+	@echo "  DLQ harness     → http://localhost:8091/actuator/health"
+	@echo "  Replay service  → http://localhost:8085/actuator/health"
+	@echo "  CouchDB         → http://localhost:5984/_utils"
 
-## Stop containers (keep data volume)
+## Kafka + Kafka UI only (for dev loops)
+up-infra:
+	$(INFRA) up -d
+
+## Rebuild the three service images
+build:
+	$(INFRA) --profile apps build
+
+## Full stack + Prometheus + Grafana
+up-obs:
+	$(INFRA) --profile apps --profile observability up -d
+	@echo "  Prometheus → http://localhost:9090"
+	@echo "  Grafana    → http://localhost:3001  (admin/admin)"
+
+## Stop containers (volumes and data are kept)
 down:
-	$(INFRA) down
+	$(INFRA) --profile apps --profile observability down
 
-## Stop containers AND wipe the Kafka data volume (clean slate)
+## Stop containers and remove volumes (clean slate)
 clean:
-	$(INFRA) down -v
+	$(INFRA) --profile apps --profile observability down -v
 
-## Show compose status
+## Show container status
 ps:
-	$(INFRA) ps
+	$(INFRA) --profile apps --profile observability ps
 
-## Tail logs
+## Tail application logs
 logs:
-	$(INFRA) logs -f --tail=100
+	$(INFRA) --profile apps logs -f --tail=100
 
-## List topics on the broker
+## List Kafka topics
 topics:
-	docker exec capstone-kafka /opt/kafka/bin/kafka-topics.sh \
+	$(DOCKER) exec capstone-kafka /opt/kafka/bin/kafka-topics.sh \
 	  --bootstrap-server localhost:9092 --list | sort
 
-## Open a bash shell in the broker container
+## Open a shell inside the Kafka container
 kafka-shell:
-	docker exec -it capstone-kafka /bin/bash
+	$(DOCKER) exec -it capstone-kafka /bin/bash
 
-## Convenience alias
+## Print the Kafka UI URL
 ui:
-	@echo "Open http://localhost:8089"
+	@echo "Kafka UI → http://localhost:8089"
+
+## Local dev: run a single service on host (needs `make up-infra` first)
+producer-up:
+	cd services/trade-producer && mvn -q spring-boot:run
+
+## Stop a host-run producer
+producer-down:
+	@pkill -f 'trade-producer-1.0.0.jar' 2>/dev/null && echo "producer stopped" || echo "no producer process"
+
+## Run the harness on the host
+harness-up:
+	cd services/dlq-harness && mvn -q spring-boot:run
+
+## Stop a host-run harness
+harness-down:
+	@pkill -f 'dlq-harness-1.0.0.jar' 2>/dev/null && echo "harness stopped" || echo "no harness process"
+
+## Clear harness idempotency + run counters without a restart
+harness-reset:
+	@curl -s -X POST http://localhost:8091/api/harness/reset; echo
+
+## Run the replay service on the host
+replay-up:
+	cd services/replay-service && mvn -q spring-boot:run
+
+## Count records currently in the DLQ
+dlq-count:
+	@earliest=$$($(DOCKER) exec capstone-kafka /opt/kafka/bin/kafka-get-offsets.sh \
+	  --bootstrap-server localhost:9092 --topic deadletter.trade --time -2 2>/dev/null | \
+	  awk -F: '{s+=$$3} END {print s+0}'); \
+	latest=$$($(DOCKER) exec capstone-kafka /opt/kafka/bin/kafka-get-offsets.sh \
+	  --bootstrap-server localhost:9092 --topic deadletter.trade --time -1 2>/dev/null | \
+	  awk -F: '{s+=$$3} END {print s+0}'); \
+	echo $$(( latest > earliest ? latest - earliest : 0 ))
+
+## Show the last N DLQ records (default N=3)
+dlq-peek:
+	@$(DOCKER) exec capstone-kafka /opt/kafka/bin/kafka-console-consumer.sh \
+	  --bootstrap-server localhost:9092 --topic deadletter.trade \
+	  --from-beginning --max-messages $${N:-3} \
+	  --property print.headers=true --property print.key=true \
+	  --timeout-ms 10000 2>/dev/null || true
+
+## Live-tail the DLQ
+dlq-tail:
+	$(DOCKER) exec -it capstone-kafka /opt/kafka/bin/kafka-console-consumer.sh \
+	  --bootstrap-server localhost:9092 --topic deadletter.trade \
+	  --property print.headers=true --property print.key=true
+
+## Full demo: send 5 malformed + 5 simulateTimeout records (host services)
+dlq-demo:
+	cd services/trade-producer && mvn -q spring-boot:run \
+	  -Dspring-boot.run.arguments="--count=5 --scenario=MALFORMED --seed=1 --output-dir=./target/dlq-demo-data"
+	cd services/trade-producer && mvn -q spring-boot:run \
+	  -Dspring-boot.run.arguments="--count=5 --scenario=SIMULATE_TIMEOUT --seed=2 --output-dir=./target/dlq-demo-data"
+
+## Show the DLQ index as seen by the replay service
+dlq-index:
+	@curl -s 'localhost:8085/api/replay/dlq?size=20' | python3 -m json.tool || true
+
+## Print the Phase 6 replay demo steps
+replay-demo:
+	@echo "See docs/replay-demo.md. Short version:"
+	@echo "  1. Start harness with exhaust:  mvn -q spring-boot:run -Dspring-boot.run.jvmArguments='-Dharness.exhaust=true'"
+	@echo "  2. Start replay service:        make replay-up"
+	@echo "  3. Send simulateTimeout batch:  (services/trade-producer) --count=5 --scenario=SIMULATE_TIMEOUT --seed=100"
+	@echo "  4. Turn exhaust off:            curl -X POST 'localhost:8091/api/harness/exhaust?enabled=false'"
+	@echo "  5. Replay:                      curl -X POST 'localhost:8085/api/replay/{messageId}'"
+	@echo "  6. Wait 31s, replay again:      409 ALREADY_SUCCEEDED"
+
+## Demo automation
+demo:
+	bash scripts/demo.sh
+
+## Same as demo, with no pauses (CI)
+demo-fast:
+	FAST=true bash scripts/demo.sh
+
+## Reset harness flags, DLQ, replay group, and generated data
+reset:
+	bash scripts/reset.sh
+
+## Copy producer data files out of the container (tracked dataset is left untouched)
+export-data:
+	@mkdir -p services/trade-producer/data/export
+	$(DOCKER) cp capstone-trade-producer:/app/data/. services/trade-producer/data/export/
+	@echo "  exported to services/trade-producer/data/export/"
+
+## Local build / test (no Docker)
+install:
+	mvn -B -q clean install
+
+## Run tests only
+test:
+	mvn -B test
+
+## Start Prometheus + Grafana with the full stack
+obs-up: up-obs
+
+## Stop only Prometheus and Grafana
+obs-down:
+	$(INFRA) --profile observability stop prometheus grafana
+	$(INFRA) --profile observability rm -f prometheus grafana
+
+## Print the observability URLs
+obs-ui:
+	@echo "Prometheus → http://localhost:9090"
+	@echo "Grafana    → http://localhost:3001  (admin/admin)"
+
+## Phase 7 load test (see docs/phase-7-observability.md)
+load-test:
+	python3 scripts/load-test.py --scenario VALID --count 500 --rate 50 --label valid
+
+## Run all Phase 7 load-test scenarios
+load-test-all:
+	python3 scripts/load-test.py --scenario VALID --count 500 --rate 50 --label valid
+	python3 scripts/load-test.py --scenario VALID --count 500 --rate 50 --label duplicate --passes 2
+	python3 scripts/load-test.py --scenario MALFORMED --count 20 --rate 20 --label malformed
+	python3 scripts/load-test.py --scenario SIMULATE_TIMEOUT --count 60 --rate 20 --label timeout-retry --drain-timeout 90

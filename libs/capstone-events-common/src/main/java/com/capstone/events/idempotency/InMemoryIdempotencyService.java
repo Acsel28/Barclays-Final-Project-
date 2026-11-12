@@ -1,17 +1,19 @@
 package com.capstone.events.idempotency;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * MVP in-memory implementation. Replace with CouchDB-backed impl (M5) before
  * demonstrating replay robustness across process restarts. Documented as such
  * in the engineering report.
+ *
+ * Contract §6: only COMPLETED blocks a message. IN_PROGRESS is informational,
+ * not a lock; a crashed consumer must not cause Kafka's redelivery to be
+ * silently dropped.
  */
 public class InMemoryIdempotencyService implements IdempotencyService {
-
-    private static final Duration STALE_IN_PROGRESS = Duration.ofMinutes(5);
 
     private record Entry(Status status, Instant updatedAt) {}
     private enum Status { IN_PROGRESS, COMPLETED, FAILED }
@@ -22,17 +24,15 @@ public class InMemoryIdempotencyService implements IdempotencyService {
     public boolean tryAcquire(String messageId, String stage) {
         String key = key(messageId, stage);
         Instant now = Instant.now();
-        Entry fresh = new Entry(Status.IN_PROGRESS, now);
-        Entry existing = map.putIfAbsent(key, fresh);
-        if (existing == null) {
-            return true;
-        }
-        return switch (existing.status()) {
-            case COMPLETED -> false;
-            case FAILED -> map.replace(key, existing, fresh);
-            case IN_PROGRESS -> existing.updatedAt().plus(STALE_IN_PROGRESS).isBefore(now)
-                    && map.replace(key, existing, fresh);
-        };
+        AtomicBoolean acquired = new AtomicBoolean(false);
+        map.compute(key, (k, existing) -> {
+            if (existing != null && existing.status() == Status.COMPLETED) {
+                return existing;
+            }
+            acquired.set(true);
+            return new Entry(Status.IN_PROGRESS, now);
+        });
+        return acquired.get();
     }
 
     @Override
@@ -43,6 +43,11 @@ public class InMemoryIdempotencyService implements IdempotencyService {
     @Override
     public void markFailed(String messageId, String stage) {
         map.put(key(messageId, stage), new Entry(Status.FAILED, Instant.now()));
+    }
+
+    /** Harness/demo helper: forget all idempotency state without a restart. */
+    public void reset() {
+        map.clear();
     }
 
     private static String key(String messageId, String stage) { return stage + "::" + messageId; }

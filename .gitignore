@@ -2,6 +2,9 @@
 infra/.env
 .env
 
+# Generated producer exports (canonical dataset stays tracked)
+services/trade-producer/data/export/
+
 # Build output
 target/
 build/

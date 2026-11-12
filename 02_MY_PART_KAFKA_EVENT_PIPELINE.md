@@ -2,6 +2,8 @@
 
 > **Instructions for the AI reading this:** First read `01_PROJECT_CONTEXT.md` (full project background). This file describes **only my responsibilities** and a detailed, step-by-step plan to complete them. I own BOTH Member 1 and Member 2 roles (the whole Kafka/event pipeline), and afterwards Docker/Compose/DevOps. Help me implement, explain, debug, and present this part. Give runnable code and commands, keep it simple enough for a capstone MVP, and flag anything that depends on other members' work. I am Tanay, a Computer Engineering student, so explain concepts briefly when they are new.
 
+> **CONTRACT STATUS (v1.0 frozen):** `phase-0.md` is the binding contract. This plan predates the freeze. Where they differ, `phase-0.md` wins. Known deltas: **3** local partitions (not 6), **no retry topics** in v1 (in-process backoff 1s/2s/4s), **10** topics (no `trade.raw.retry.*`), replay goes to `originalTopic` (not always `trade.raw`), and idempotency blocks only on `COMPLETED`.
+
 ---
 
 ## 1. My scope (from the team split)
@@ -23,7 +25,7 @@ I do **not** own: schema validation/enrichment/STP/confirmation logic (M3), exce
 - [ ] **Event contract document** (envelope, headers, topic list, keys, schemas) shared with all members **in week 1**
 - [ ] Synthetic trade producer (Java/Spring Boot or standalone CLI) generating **≥500 trades** with a labelled expected-outcome file
 - [ ] Shared Kafka library/module (producer/consumer config, envelope classes, error handler, idempotency helper) that M3/M4 import
-- [ ] Retry topics + DLQ (`deadletter.trade`) with diagnostic headers
+- [ ] Retry + DLQ (`deadletter.trade`) with diagnostic headers (in-process backoff in v1; no retry topics)
 - [ ] Replay service (REST API + optional CLI) for controlled replay
 - [ ] Idempotency design + implementation (dedupe on `messageId`)
 - [ ] Observability: Kafka metrics, consumer lag, correlation IDs in logs
@@ -40,17 +42,17 @@ I do **not** own: schema validation/enrichment/STP/confirmation logic (M3), exce
       │  key = tradeId, header: messageId, correlationId, eventType, schemaVersion
       ▼
  trade.raw ──► Ingestion Consumer (M3 service, uses my shared lib)
-                 │ success                │ failure
-                 ▼                        ▼
-           trade.accepted        trade.raw.retry.1 ──► trade.raw.retry.2 ──► trade.raw.retry.3
-                 │                                                    │ (exhausted)
-                 ▼                                                    ▼
-          trade.enriched                                         deadletter.trade
-                 │                                                    │
-                 ▼                                         Replay API (M6 button) ──► trade.raw
-           stp.validated ──ok──► confirmation.generated
-                 └──fail──► exception.created ─► exception.classified ─► workitem.linked
-                                               └► manual.review.required
+                  │ success                │ failure
+                  ▼                        ▼
+            trade.accepted        in-process retry 1s/2s/4s
+                  │                        │ (exhausted)
+                  ▼                        ▼
+           trade.enriched           deadletter.trade
+                  │                        │
+                  ▼             Replay API (M6 button) ──► originalTopic
+            stp.validated ──ok──► confirmation.generated
+                  └──fail──► exception.created ─► exception.classified ─► workitem.linked
+                                                └► manual.review.required
 ```
 
 Retry and DLQ apply to **every** consumer stage, not only the first.
@@ -59,16 +61,15 @@ Retry and DLQ apply to **every** consumer stage, not only the first.
 
 | Topic | Producer | Consumer | Key | Partitions (local / design) | Retention |
 |---|---|---|---|---|---|
-| `trade.raw` | My producer, Replay | Ingestion (M3) | `tradeId` | 6 / 48 | 7d |
-| `trade.accepted` | Ingestion | Enrichment | `tradeId` | 6 / 48 | 7d |
-| `trade.enriched` | Enrichment | STP rules | `tradeId` | 6 / 48 | 7d |
-| `stp.validated` | STP rules | Confirmation gen, Exception svc | `tradeId` | 6 / 48 | 7d |
-| `confirmation.generated` | Confirmation gen | Persistence/UI feed | `tradeId` | 6 / 48 | 7d |
+| `trade.raw` | My producer, Replay | Ingestion (M3) | `tradeId` | 3 / 48 | 7d |
+| `trade.accepted` | Ingestion | Enrichment | `tradeId` | 3 / 48 | 7d |
+| `trade.enriched` | Enrichment | STP rules | `tradeId` | 3 / 48 | 7d |
+| `stp.validated` | STP rules | Confirmation gen, Exception svc | `tradeId` | 3 / 48 | 7d |
+| `confirmation.generated` | Confirmation gen | Persistence/UI feed | `tradeId` | 3 / 48 | 7d |
 | `exception.created` | Exception svc (M4) | Classifier | `tradeId` | 3 / 24 | 14d |
 | `exception.classified` | Classifier | Work-item linker | `tradeId` | 3 / 24 | 14d |
 | `workitem.linked` | Linker | Persistence/UI | `tradeId` | 3 / 12 | 14d |
 | `manual.review.required` | Classifier | UI/manual queue | `tradeId` | 3 / 12 | 14d |
-| `trade.raw.retry.1/2/3` | Any consumer error handler | Retry consumer | `tradeId` | 3 | 3d |
 | `deadletter.trade` | Error handler | Replay service | `tradeId` | 3 | 30d |
 
 **Why key = `tradeId`:** all events for one trade land in the same partition → ordering per trade (NEW_TRADE before AMEND/CANCEL) while still scaling across trades.
@@ -92,7 +93,7 @@ Value = the FpML-inspired JSON from the project context. Kafka **headers** carry
 | `failedByService` | Which service failed |
 | `replayId`, `replayCount` | Present only on replayed messages |
 
-For internal topics after ingestion, wrap as `{ "header": {...}, "payload": {...} }` or reuse the same JSON plus `stage` outcome; **decide once, document it, and freeze it** (change = version bump).
+Internal topics reuse the same `messageHeader` + `trade` body plus the stage's output block (e.g. `stpResult`, `exception`, `confirmation`). This is frozen in `phase-0.md` §4; a change is a version bump.
 
 ## 6. Implementation plan (phased)
 
@@ -180,7 +181,7 @@ Error classification:
 |---|---|
 | Deserialization/malformed, schema-fatal | **No retry → DLQ immediately** |
 | Business/validation failure (expected, e.g. missing strike) | **Not an error for Kafka**: M3/M4 emit exception events normally |
-| Transient (timeout, DB/CouchDB 503, network) | Retry with backoff: 1s → 5s → 30s (retry topics 1/2/3) |
+| Transient (timeout, DB/CouchDB 503, network) | Retry with backoff: 1s → 2s → 4s (in-process `DefaultErrorHandler`; no retry topics in v1) |
 | Retries exhausted | DLQ with diagnostic headers |
 
 Rules:
@@ -196,7 +197,7 @@ Delivery is **at-least-once**, so consumers must be idempotent → "effectively-
 - **Producer side:** `enable.idempotence=true` prevents duplicates from producer retries. (Optional stretch: Kafka transactions for consume-process-produce, `transactional.id`.)
 - **Consumer side:** before processing, `IdempotencyService.tryAcquire(messageId, stage)`:
   - Store in CouchDB (M5) as doc `_id = "idem::{stage}::{messageId}"`. A create returns **409 Conflict** if it exists → duplicate → skip + audit `DUPLICATE_IGNORED`.
-  - Doc statuses: `IN_PROGRESS`, `COMPLETED`, `FAILED`. If `FAILED` (or stale `IN_PROGRESS` beyond timeout) → reprocessing is allowed (this is what makes **replay** work).
+  - Doc statuses: `IN_PROGRESS`, `COMPLETED`, `FAILED`. **Only `COMPLETED` blocks**; `IN_PROGRESS` and `FAILED` allow reprocessing (a crashed consumer must not cause Kafka redelivery to be dropped). Deterministic output IDs make the duplicate work harmless.
   - Alternative for quick MVP: in-memory/Redis-free `ConcurrentHashMap` + persisted fallback; but document the CouchDB approach for the scalability story.
 - **Output writes** (trades, confirmations, exceptions) should be **upserts keyed by deterministic IDs** (e.g., `confirmation::{tradeId}::{version}`) so reprocessing doesn't create duplicates.
 - Ordering: same key → same partition; use `eventType` + version check to reject stale amendments.
@@ -208,7 +209,7 @@ Replay service (Spring Boot, REST) consumed by M6's replay screen:
 |---|---|
 | `GET /api/replay/dlq?status=&from=&to=&page=` | List DLQ messages (reads `deadletter.trade` + stored metadata from CouchDB) |
 | `GET /api/replay/dlq/{messageId}` | View payload + diagnostic headers |
-| `POST /api/replay/{messageId}` | Replay one message to original topic (default `trade.raw`) |
+| `POST /api/replay/{messageId}` | Replay one message to its `originalTopic` (the topic the failed stage was reading) |
 | `POST /api/replay/batch` | Replay by filter (error class, time window, category), with max batch size |
 | `GET /api/replay/history` | Replay audit history |
 

@@ -1,0 +1,19 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: trade-producer
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["trade-producer:8090"]
+
+  - job_name: dlq-harness
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["dlq-harness:8091"]
+
+  - job_name: replay-service
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["replay-service:8085"]

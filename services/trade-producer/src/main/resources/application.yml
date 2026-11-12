@@ -1,0 +1,44 @@
+spring:
+  application:
+    name: trade-producer
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+    deserialization:
+      fail-on-unknown-properties: false
+
+server:
+  port: 8090
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: ${spring.application.name}
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: trade-producer
+    description: Synthetic trade producer and load driver
+    version: 1.0.0
+
+logging:
+  level:
+    org.apache.kafka: WARN
+    org.springframework.kafka: WARN
+
+producer:
+  output-dir: ${PRODUCER_OUTPUT_DIR:./data}
+  default-count: 500
+  default-seed: 42
