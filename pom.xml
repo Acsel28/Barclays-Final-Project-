@@ -16,5 +16,6 @@
     <module>services/trade-producer</module>
     <module>services/dlq-harness</module>
     <module>services/replay-service</module>
+    <module>backend</module>
   </modules>
 </project>
