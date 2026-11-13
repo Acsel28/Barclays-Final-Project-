@@ -31,6 +31,7 @@ confirmations
 workitems
 reference_data
 audit
+idempotency
 "
 
 echo "Waiting for CouchDB..."

@@ -19,6 +19,8 @@ spring:
     import: "optional:file:./.env[.properties]"
 
 app:
+  idempotency:
+    lease-duration: ${IDEMPOTENCY_LEASE_DURATION:60s}
   analytics:
     cluster-count: ${ANALYTICS_CLUSTER_COUNT:3}
     cache-seconds: ${ANALYTICS_CACHE_SECONDS:600}
