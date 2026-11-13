@@ -1,11 +1,18 @@
 package com.barclays.trade.model;
 
 import com.barclays.trade.dto.request.TradeRequest;
+import com.capstone.events.model.TradeMessage;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.barclays.trade.enums.TradeStatus;
 import java.time.Instant;
 import java.util.List;
 
 public class Trade extends CouchDocument {
+    public enum TradeTermsSource { CONTRACT, LEGACY_REST }
+    public record CanonicalTradeTerms(TradeTermsSource source, TradeMessage.Trade contractTerms,
+                                      TradeRequest.TradePayload legacyTerms) {}
+
     private String documentType = "trades";
     private String messageId;
     private String correlationId;
@@ -14,6 +21,7 @@ public class Trade extends CouchDocument {
     private String sourceSystemTradeId;
     private String productType;
     private TradeRequest.TradePayload tradeDetails;
+    private TradeMessage.Trade contractTradeDetails;
     private TradeStatus status;
     private List<String> enrichmentNotes;
     private Instant receivedAt;
@@ -34,6 +42,20 @@ public class Trade extends CouchDocument {
     public void setProductType(String productType) { this.productType = productType; }
     public TradeRequest.TradePayload getTradeDetails() { return tradeDetails; }
     public void setTradeDetails(TradeRequest.TradePayload tradeDetails) { this.tradeDetails = tradeDetails; }
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public TradeMessage.Trade getContractTradeDetails() { return contractTradeDetails; }
+    public void setContractTradeDetails(TradeMessage.Trade contractTradeDetails) { this.contractTradeDetails = contractTradeDetails; }
+    /**
+     * Selects the sole canonical terms representation. Downstream Kafka stages must consume contractTerms;
+     * legacy readers continue using tradeDetails. Enrichment, validation, confirmation and PDF services
+     * still need explicit adaptation before later Kafka stages are activated.
+     */
+    @JsonIgnore
+    public CanonicalTradeTerms canonicalTerms() {
+        return contractTradeDetails != null
+                ? new CanonicalTradeTerms(TradeTermsSource.CONTRACT, contractTradeDetails, null)
+                : new CanonicalTradeTerms(TradeTermsSource.LEGACY_REST, null, tradeDetails);
+    }
     public TradeStatus getStatus() { return status; }
     public void setStatus(TradeStatus status) { this.status = status; }
     public List<String> getEnrichmentNotes() { return enrichmentNotes; }
