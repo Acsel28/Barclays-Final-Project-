@@ -28,7 +28,7 @@ class TradeMessageSerializationTest {
                 "capstone-fpml-json-1.0", Instant.parse("2026-01-15T10:30:00Z"));
 
         var trade = new Trade(
-                "TRD-10123", "SRC-77881", "FX_OPTION",
+                "TRD-10123", 1, "SRC-77881", "FX_OPTION",
                 LocalDate.parse("2026-01-15"),
                 LocalDate.parse("2026-01-17"),
                 LocalDate.parse("2026-04-17"),
@@ -42,6 +42,8 @@ class TradeMessageSerializationTest {
         String json = mapper.writeValueAsString(new TradeMessage(header, trade));
         assertThat(json).contains("\"messageId\":\"MSG-000123\"");
         assertThat(json).contains("\"productType\":\"FX_OPTION\"");
+        assertThat(json).contains("\"version\":1");
+        assertThat(json).doesNotContain("tradeVersion");
         assertThat(json).contains("\"eventType\":\"NEW_TRADE\"");
 
         var back = mapper.readValue(json, TradeMessage.class);

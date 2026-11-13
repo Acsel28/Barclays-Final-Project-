@@ -12,6 +12,7 @@ public record TradeMessage(MessageHeader messageHeader, Trade trade) {
 
     public record Trade(
             String tradeId,
+            Integer version,
             String sourceSystemTradeId,
             String productType,
             LocalDate tradeDate,
