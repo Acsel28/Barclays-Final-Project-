@@ -5,27 +5,29 @@ straight-through processing (STP) rules, generating PDF confirmations, and
 managing exceptions, work items and audit history. Java-based K-Means clustering
 and explainable recommendations support operational review.
 
-**Stack:** React + TypeScript + Vite, Spring Boot 4.1.2 / Java 21, Apache CouchDB.
-Kafka integration is planned separately and is not required to run this application.
-The current live STP workflow supports FX options; the optional seed includes
-synthetic historical examples across additional product families.
+**Stack:** React + TypeScript + Vite, Spring Boot 4.1.2 / Java 21, Apache Kafka,
+and CouchDB. Kafka is the normal intake path for new trades. The existing REST
+`POST /api/v1/trades` remains available with its prior synchronous behavior for
+compatibility. The current live STP workflow supports FX options; the optional
+seed includes synthetic historical examples across additional product families.
 
 ## Architecture
 
 ~~~mermaid
-flowchart TD
-    UI["React frontend - localhost:5173"] -->|REST API| API["Spring Boot controllers - localhost:8080"]
-    API --> Processing["Validation / Enrichment / STP"]
-    Processing --> Confirmation["Confirmation generation / PDF export"]
-    Processing --> Exceptions["Exception classification / Work items"]
-    API --> Analytics["Cached Java K-Means / Smart recommendations"]
-    API --> Audit["Audit and dashboard services"]
-    Processing --> Repositories["Existing repositories"]
-    Confirmation --> Repositories
-    Exceptions --> Repositories
-    Analytics --> Repositories
-    Audit --> Repositories
-    Repositories --> DB[("CouchDB - localhost:5984")]
+flowchart LR
+    Producer["Producer / replay"] --> Raw[("trade.raw")]
+    Raw --> Backend["Spring Boot backend :8080"]
+    Backend --> DB[("CouchDB")]
+    Backend --> Accepted[("trade.accepted")] --> Backend
+    Backend --> Enriched[("trade.enriched")] --> Backend
+    Backend --> Validated[("stp.validated")] --> Backend
+    Validated -->|PASS| Confirmed[("confirmation.generated")]
+    Validated -->|FAIL| Created[("exception.created")] --> Classified[("exception.classified")]
+    Classified --> Linked[("workitem.linked")]
+    Classified -. "COMPLIANCE_REVIEW only" .-> Review[("manual.review.required")]
+    Backend -. permanent failure .-> DLQ[("deadletter.trade")] --> Replay["Replay service"]
+    UI["React frontend :5173"] -->|REST API| Backend
+    Backend --> Analytics["Dashboard / analytics / audit APIs"]
 ~~~
 
 ## Current APIs
@@ -74,6 +76,35 @@ Pagination is zero-based, with page sizes of 1-200. Existing trade/exception lis
 calls without page/size return arrays. Status update bodies use
 **{status, notes?}**; comments use **{content, author}**.
 There are currently no backend Kafka DLQ/replay endpoints.
+
+## Integrated Kafka deployment
+
+The local Compose deployment runs Kafka, one CouchDB instance, the business
+backend, producer and replay service. The frontend remains a host-side Vite app;
+shared contract libraries and the optional DLQ harness are not required runtime
+services. The manual-review topic is an emitted side event, not a new processing
+group.
+
+```sh
+cp infra/.env.example infra/.env
+# Set a local CouchDB password in infra/.env, then:
+cd infra
+docker compose --env-file .env up --build -d
+curl -fsS http://localhost:8080/actuator/health/readiness
+cd ..
+python3 scripts/demo-pipeline.py
+```
+
+The deployment reuses CouchDB's existing named volume `barclays_couchdb_data`.
+Shutdown with `docker compose stop` or `docker compose down`; never use `down -v`.
+The full deployment, demo scenarios, topic/database inspection, testing, known
+limits and troubleshooting are in the [deployment guide](docs/deployment.md).
+
+Kafka delivery is at-least-once, not exactly-once. Deterministic IDs and
+persistent idempotency reconcile business effects; CouchDB does not provide
+cross-document transactions. The downstream exception/classification/work-item/
+manual-review event schemas remain PROPOSED and are provisional implementation
+formats, not formal approvals.
 
 ## Start locally
 
@@ -185,4 +216,5 @@ Recommendations appear on Dashboard and Trade Detail. Snapshots are cached for
 
 For further implementation and verification details, see
 [backend/IMPLEMENTATION_SUMMARY.md](backend/IMPLEMENTATION_SUMMARY.md) and
-[database/README.md](database/README.md).
+[database/README.md](database/README.md) and
+[docs/deployment.md](docs/deployment.md).

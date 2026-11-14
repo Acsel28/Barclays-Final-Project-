@@ -8,20 +8,22 @@ DB_DIR="$(dirname "$SCRIPT_DIR")"
 ENV_FILE="$DB_DIR/.env"
 
 # Load environment variables
-if [ ! -f "$ENV_FILE" ]; then
-    echo "ERROR: .env file not found at $ENV_FILE"
-    exit 1
+# Compose supplies credentials directly. For host use, retain support for database/.env.
+if [ -z "${COUCHDB_USER:-}" ] || [ -z "${COUCHDB_PASSWORD:-}" ]; then
+    if [ ! -f "$ENV_FILE" ]; then
+        echo "ERROR: Set COUCHDB_USER/COUCHDB_PASSWORD or provide $ENV_FILE"
+        exit 1
+    fi
+    set -a
+    . "$ENV_FILE"
+    set +a
 fi
-
-set -a
-. "$ENV_FILE"
-set +a
 
 # Validate required credentials
 : "${COUCHDB_USER:?COUCHDB_USER is missing from .env}"
 : "${COUCHDB_PASSWORD:?COUCHDB_PASSWORD is missing from .env}"
 
-COUCH_URL="${COUCH_URL:-http://localhost:5984}"
+COUCH_URL="${COUCHDB_URL:-${COUCH_URL:-http://localhost:5984}}"
 AUTH="${COUCHDB_USER}:${COUCHDB_PASSWORD}"
 
 DATABASES="

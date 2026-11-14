@@ -1,6 +1,7 @@
 FROM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /workspace
 COPY pom.xml ./
+COPY backend/pom.xml backend/pom.xml
 COPY libs ./libs
 COPY services ./services
 RUN mvn -B -q -pl services/dlq-harness -am -DskipTests package

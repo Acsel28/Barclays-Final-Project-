@@ -48,7 +48,22 @@ app:
     allowed-origin: ${FRONTEND_ORIGIN:http://localhost:5173}
 
 management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when_authorized
+      group:
+        readiness:
+          include: readinessState,couchDb,kafkaBroker
+        liveness:
+          include: livenessState
   endpoints:
     web:
       exposure:
         include: health,info
+  health:
+    readinessstate:
+      enabled: true
+    livenessstate:
+      enabled: true

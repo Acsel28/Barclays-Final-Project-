@@ -1,5 +1,11 @@
 # Apache CouchDB Setup Guide
 
+For the integrated Kafka deployment, follow [the deployment guide](../docs/deployment.md).
+It starts one CouchDB container and reuses this file's `barclays_couchdb_data`
+named volume. The database-only Compose file is an alternative and must be stopped
+before the integrated stack starts; do not run both CouchDB services at once.
+The application database initializer is create-if-missing and never resets data.
+
 This guide explains how to set up and run Apache CouchDB for the Barclays Trade Processing System.
 
 The database environment uses Docker Compose so that every team member can run the same CouchDB version and configuration independently on their machine.
@@ -186,7 +192,8 @@ Expected response:
 
 ## 7. Initialize Application Databases
 
-The project uses six logical CouchDB databases.
+The project uses the following logical CouchDB databases. The runtime initializer
+creates all of them idempotently, including the persistent idempotency database.
 
 | Database | Purpose |
 |---|---|
@@ -196,6 +203,7 @@ The project uses six logical CouchDB databases.
 | workitems | Stores operational tasks and assignments |
 | reference_data | Stores counterparties, currencies, products and templates |
 | audit | Stores business event history and lifecycle changes |
+| idempotency | Persistent consumer claims, leases and completion status |
 
 Run the database initialization script from the `database` directory.
 
