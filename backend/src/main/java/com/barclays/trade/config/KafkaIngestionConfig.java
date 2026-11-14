@@ -121,7 +121,9 @@ public class KafkaIngestionConfig {
     }
 
     private static String consumerGroup(String stage) {
-        return Stages.ENRICHMENT.equals(stage) ? "enrichment-group" : "ingestion-group";
+        if (Stages.ENRICHMENT.equals(stage)) return "enrichment-group";
+        if (Stages.STP_VALIDATION.equals(stage)) return "stp-group";
+        return "ingestion-group";
     }
 
     private static Throwable rootCause(Throwable failure) {

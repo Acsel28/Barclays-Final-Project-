@@ -1,12 +1,16 @@
 package com.barclays.trade.model;
 
 import com.barclays.trade.dto.request.TradeRequest;
+import com.capstone.events.EventType;
+import com.capstone.events.model.MessageHeader;
 import com.capstone.events.model.TradeMessage;
+import com.capstone.events.model.TradeStpValidatedMessage;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -77,6 +81,30 @@ class TradeContractTermsJsonTests {
         assertThat(legacy.getTradeDetails()).isNotNull();
         assertThat(legacy.canonicalTerms().source()).isEqualTo(Trade.TradeTermsSource.LEGACY_REST);
         assertThat(legacy.canonicalTerms().legacyTerms().economics().notionalAmount()).isEqualTo(10.5d);
+    }
+
+    @Test
+    void stpValidatedJsonMatchesPhase0ResultShapeAndPreservesContractDecimals() throws Exception {
+        var header = new MessageHeader("MSG-1", "CORR-1", EventType.NEW_TRADE,
+                "capstone-fpml-json-1.0", Instant.parse("2026-01-15T10:30:00Z"));
+        var message = new TradeStpValidatedMessage(header, contractTerms(),
+                new TradeStpValidatedMessage.StpResult(TradeStpValidatedMessage.Status.FAIL,
+                        List.of(new TradeStpValidatedMessage.Reason("STP_VALIDATION_FAILED", "template unavailable"))));
+
+        String serialized = objectMapper.writeValueAsString(message);
+        var json = objectMapper.readTree(serialized);
+
+        assertThat(json.has("messageHeader")).isTrue();
+        assertThat(json.has("trade")).isTrue();
+        assertThat(json.has("stpResult")).isTrue();
+        assertThat(json.has("stpValidation")).isFalse();
+        assertThat(json.has("enrichment")).isFalse();
+        assertThat(json.get("stpResult").get("status").asString()).isEqualTo("FAIL");
+        assertThat(json.get("stpResult").get("reasons").get(0).get("code").asString())
+                .isEqualTo("STP_VALIDATION_FAILED");
+        assertThat(json.get("stpResult").get("reasons").get(0).get("message").asString())
+                .isEqualTo("template unavailable");
+        assertThat(serialized).contains("\"notionalAmount\":12345678901234567890.123456789");
     }
 
     private static TradeMessage.Trade contractTerms() {

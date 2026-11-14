@@ -65,7 +65,8 @@ public class TradeAcceptedOutboxPublisher {
 
     private void publish(Trade trade, Trade.OutboxIntent intent) {
         try {
-            if (!(Topics.TRADE_ACCEPTED.equals(intent.getTopic()) || Topics.TRADE_ENRICHED.equals(intent.getTopic()))
+            if (!(Topics.TRADE_ACCEPTED.equals(intent.getTopic()) || Topics.TRADE_ENRICHED.equals(intent.getTopic())
+                    || Topics.STP_VALIDATED.equals(intent.getTopic()))
                     || intent.getKey() == null
                     || !intent.getKey().equals(trade.getTradeId())) {
                 throw new IllegalStateException("Outbox intent does not match an allowed trade topic/key.");

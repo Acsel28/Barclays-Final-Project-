@@ -28,6 +28,7 @@ app:
   kafka:
     ingestion-topic: ${KAFKA_INGESTION_TOPIC:trade.raw}
     enrichment-topic: ${KAFKA_ENRICHMENT_TOPIC:trade.accepted}
+    stp-topic: ${KAFKA_STP_TOPIC:trade.enriched}
   outbox:
     enabled: ${OUTBOX_ENABLED:true}
     poll-interval: ${OUTBOX_POLL_INTERVAL:5s}

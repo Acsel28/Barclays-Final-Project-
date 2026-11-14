@@ -29,6 +29,10 @@ public class Trade extends CouchDocument {
     private List<String> enrichmentNotes;
     private Long enrichmentFencingToken;
     private String enrichmentPayloadHash;
+    private Boolean stpValidationApproved;
+    private List<String> stpValidationReasons;
+    private Long stpValidationFencingToken;
+    private String stpValidationPayloadHash;
     private Instant receivedAt;
     private Instant updatedAt;
     private List<OutboxIntent> outbox;
@@ -113,6 +117,18 @@ public class Trade extends CouchDocument {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public String getEnrichmentPayloadHash() { return enrichmentPayloadHash; }
     public void setEnrichmentPayloadHash(String value) { enrichmentPayloadHash = value; }
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public Boolean getStpValidationApproved() { return stpValidationApproved; }
+    public void setStpValidationApproved(Boolean value) { stpValidationApproved = value; }
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public List<String> getStpValidationReasons() { return stpValidationReasons; }
+    public void setStpValidationReasons(List<String> value) { stpValidationReasons = value; }
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public Long getStpValidationFencingToken() { return stpValidationFencingToken; }
+    public void setStpValidationFencingToken(Long value) { stpValidationFencingToken = value; }
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public String getStpValidationPayloadHash() { return stpValidationPayloadHash; }
+    public void setStpValidationPayloadHash(String value) { stpValidationPayloadHash = value; }
     public Instant getReceivedAt() { return receivedAt; }
     public void setReceivedAt(Instant receivedAt) { this.receivedAt = receivedAt; }
     public Instant getUpdatedAt() { return updatedAt; }

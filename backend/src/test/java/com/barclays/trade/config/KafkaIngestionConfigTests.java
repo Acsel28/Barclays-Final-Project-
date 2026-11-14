@@ -138,6 +138,20 @@ class KafkaIngestionConfigTests {
         assertThat(text(dlq, "kafka_dlt-original-consumer-group")).isEqualTo("enrichment-group");
     }
 
+    @Test void stpFailuresCarryStpStageAndConsumerGroupIntoDlqDiagnostics() {
+        @SuppressWarnings("unchecked") KafkaTemplate<String, String> kafka = mock(KafkaTemplate.class);
+        when(kafka.send(any(ProducerRecord.class))).thenReturn(CompletableFuture.completedFuture(null));
+        ConsumerRecord<String, String> source = new ConsumerRecord<>("trade.enriched", 0, 8,
+                "trade-8", "payload");
+
+        KafkaIngestionConfig.deadLetterRecoverer(kafka).accept(source,
+                new PermanentIngestionException("bad STP event", Stages.STP_VALIDATION));
+
+        var dlq = sent(kafka);
+        assertThat(text(dlq, EventHeaders.FAILED_STAGE)).isEqualTo(Stages.STP_VALIDATION);
+        assertThat(text(dlq, "kafka_dlt-original-consumer-group")).isEqualTo("stp-group");
+    }
+
     @SuppressWarnings("unchecked")
     private static ProducerRecord<String, String> sent(KafkaTemplate<String, String> kafka) {
         var captor = org.mockito.ArgumentCaptor.forClass(ProducerRecord.class);

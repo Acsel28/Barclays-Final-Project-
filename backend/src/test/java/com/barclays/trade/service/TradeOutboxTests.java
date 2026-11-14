@@ -71,6 +71,29 @@ class TradeOutboxTests {
         verify(outbox).markPublished("trade-1", "message-1::ENRICHMENT::trade.enriched");
     }
 
+    @Test void sharedPublisherPublishesStpValidatedWithTradeKeyAndStageHeaders() {
+        Trade trade = tradeWithRevision(null);
+        Trade.OutboxIntent intent = trade.getOutbox().getFirst();
+        intent.setTopic(Topics.STP_VALIDATED);
+        intent.setEventId("message-1::STP_VALIDATION::stp.validated");
+        intent.setPayload("{\"stpResult\":{\"status\":\"PASS\",\"reasons\":[]}}");
+        intent.setHeaders(Map.of(EventHeaders.STAGE, Stages.STP_VALIDATION,
+                EventHeaders.MESSAGE_ID, "message-1"));
+        when(trades.findPage(null, 10)).thenReturn(new TradeRepository.Page(List.of(trade), "trade-1", true));
+        when(kafka.send(any(ProducerRecord.class))).thenReturn(CompletableFuture.completedFuture(null));
+
+        new TradeAcceptedOutboxPublisher(trades, outbox, kafka, 10, java.time.Duration.ofSeconds(1)).poll();
+
+        ArgumentCaptor<ProducerRecord<String, String>> sent = ArgumentCaptor.forClass(ProducerRecord.class);
+        verify(kafka).send(sent.capture());
+        assertThat(sent.getValue().topic()).isEqualTo(Topics.STP_VALIDATED);
+        assertThat(sent.getValue().key()).isEqualTo("trade-1");
+        assertThat(sent.getValue().value()).contains("\"status\":\"PASS\"");
+        assertThat(new String(sent.getValue().headers().lastHeader(EventHeaders.STAGE).value()))
+                .isEqualTo(Stages.STP_VALIDATION);
+        verify(outbox).markPublished("trade-1", "message-1::STP_VALIDATION::stp.validated");
+    }
+
     @Test void failedSendLeavesIntentPendingAndRecordsDiagnostic() {
         Trade trade = trade();
         when(trades.findPage(null, 10)).thenReturn(new TradeRepository.Page(List.of(trade), "trade-1", true));
