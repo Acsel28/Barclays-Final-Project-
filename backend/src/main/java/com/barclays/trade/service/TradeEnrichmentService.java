@@ -58,7 +58,7 @@ public class TradeEnrichmentService {
                     || !Objects.equals(existing.getCorrelationId(), header.correlationId())
                     || !Objects.equals(existing.getSchemaVersion(), header.schemaVersion())
                     || existing.canonicalTerms().source() != Trade.TradeTermsSource.CONTRACT
-                    || !Objects.equals(existing.canonicalTerms().contractTerms(), contractTrade)) {
+                    || !TradeMessageMapper.sameContractTerms(existing.canonicalTerms().contractTerms(), contractTrade)) {
                 return EnrichmentResult.conflict(result, "Stored trade does not match the accepted contract event.");
             }
             String storedHash = existing.getEnrichmentPayloadHash();

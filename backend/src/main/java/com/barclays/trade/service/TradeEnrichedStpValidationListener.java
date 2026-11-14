@@ -75,6 +75,7 @@ public class TradeEnrichedStpValidationListener {
                 case RETRYABLE_CONTENTION -> throw transientFailure("STP claim contention exceeded bounded CAS attempts.");
                 case ACQUIRED -> claim = claimResult.claim();
             }
+            Phase0RetrySimulation.failFirstAttemptIfRequested(record, claimResult, Stages.STP_VALIDATION);
 
             try (IdempotencyLeaseHeartbeat.Guard lease = heartbeat.start(claim)) {
                 lease.assertCurrent();

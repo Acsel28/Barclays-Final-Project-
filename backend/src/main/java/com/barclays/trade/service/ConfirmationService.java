@@ -3,6 +3,8 @@ package com.barclays.trade.service;
 import com.barclays.trade.model.Confirmation;
 import com.barclays.trade.model.Trade;
 import com.barclays.trade.repository.ConfirmationRepository;
+import com.barclays.trade.repository.TradeRepository;
+import com.barclays.trade.enums.TradeStatus;
 import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.util.UUID;
@@ -11,9 +13,16 @@ import org.springframework.web.client.RestClientResponseException;
 @Service
 public class ConfirmationService {
     private final ConfirmationRepository repository;
+    private final TradeRepository trades;
 
-    public ConfirmationService(ConfirmationRepository repository) {
+    public ConfirmationService(ConfirmationRepository repository, TradeRepository trades) {
         this.repository = repository;
+        this.trades = trades;
+    }
+
+    /** Idempotently invalidates generated Kafka confirmations while preserving their stored content/PDF source. */
+    public void cancelGeneratedForKafka(String tradeId, java.util.function.BooleanSupplier claimCurrent) {
+        repository.cancelGeneratedKafkaConfirmations(tradeId, claimCurrent);
     }
 
     public Confirmation generate(Trade trade, String templateId) {
@@ -42,6 +51,7 @@ public class ConfirmationService {
         }
         var terms = canonical.contractTerms();
         String id = "CNF-" + trade.getTradeId() + "-" + terms.version();
+        assertTradeStillActive(trade, claimCurrent);
         Confirmation existing = repository.findOptionalById(id);
         if (existing != null) return verifyKafkaConfirmation(existing, trade, templateId);
 
@@ -63,12 +73,40 @@ public class ConfirmationService {
                 + (economics == null || economics.notionalCurrency() == null ? "" : " " + economics.notionalCurrency()));
         if (!claimCurrent.getAsBoolean()) throw new TransientIngestionException("Confirmation lease is stale.",
                 com.capstone.events.Stages.CONFIRMATION);
-        try { return repository.save(confirmation); }
+        Confirmation saved;
+        try { saved = repository.save(confirmation); }
         catch (RestClientResponseException conflict) {
             if (conflict.getStatusCode().value() != 409) throw conflict;
             Confirmation winner = repository.findOptionalById(id);
             if (winner == null) throw conflict;
-            return verifyKafkaConfirmation(winner, trade, templateId);
+            saved = verifyKafkaConfirmation(winner, trade, templateId);
+        }
+        try { assertTradeStillActive(trade, claimCurrent); }
+        catch (TransientIngestionException cancelledDuringSave) {
+            repository.cancelKafkaConfirmation(id, claimCurrent);
+            throw cancelledDuringSave;
+        }
+        return saved;
+    }
+
+    /** Called when a delayed confirmation event is replayed after cancellation. */
+    public void reconcileCancelledKafkaConfirmation(String tradeId, int version,
+                                                    java.util.function.BooleanSupplier claimCurrent) {
+        Trade current = trades.findById(tradeId);
+        if (current != null && current.getStatus() == TradeStatus.CANCELLED) {
+            repository.cancelKafkaConfirmation("CNF-" + tradeId + "-" + version, claimCurrent);
+        }
+    }
+
+    private void assertTradeStillActive(Trade expected, java.util.function.BooleanSupplier claimCurrent) {
+        if (!claimCurrent.getAsBoolean()) throw new TransientIngestionException("Confirmation lease is stale.",
+                com.capstone.events.Stages.CONFIRMATION);
+        Trade current = trades.findById(expected.getTradeId());
+        if (current == null || current.getStatus() == TradeStatus.CANCELLED
+                || !java.util.Objects.equals(current.getMessageId(), expected.getMessageId())
+                || !TradeMessageMapper.sameContractTerms(current.canonicalTerms().contractTerms(), expected.canonicalTerms().contractTerms())) {
+            throw new TransientIngestionException("Trade was cancelled or amended while confirmation was being generated.",
+                    com.capstone.events.Stages.CONFIRMATION);
         }
     }
 
@@ -76,7 +114,7 @@ public class ConfirmationService {
         if (!"GENERATED".equals(confirmation.getStatus()) || !trade.getTradeId().equals(confirmation.getTradeId())
                 || !trade.canonicalTerms().contractTerms().version().equals(confirmation.getTradeVersion())
                 || !templateId.equals(confirmation.getTemplateId())
-                || !trade.canonicalTerms().contractTerms().equals(confirmation.getContractTermsSnapshot())) {
+                || !TradeMessageMapper.sameContractTerms(trade.canonicalTerms().contractTerms(), confirmation.getContractTermsSnapshot())) {
             throw new PermanentIngestionException("Deterministic confirmation ID already contains different trade terms.",
                     com.capstone.events.Stages.CONFIRMATION);
         }

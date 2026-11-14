@@ -3,6 +3,7 @@ package com.barclays.trade.model;
 import com.capstone.events.model.TradeMessage;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
+import java.util.Map;
 
 public class Confirmation extends CouchDocument {
     private String documentType = "confirmations";
@@ -15,6 +16,7 @@ public class Confirmation extends CouchDocument {
     private Integer tradeVersion;
     private String format;
     private TradeMessage.Trade contractTermsSnapshot;
+    private Map<String, String> contractFinancialDecimals;
 
     public String getDocumentType() { return documentType; }
     public String getConfirmationId() { return confirmationId; }
@@ -36,6 +38,14 @@ public class Confirmation extends CouchDocument {
     public String getFormat() { return format; }
     public void setFormat(String value) { format = value; }
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public TradeMessage.Trade getContractTermsSnapshot() { return contractTermsSnapshot; }
-    public void setContractTermsSnapshot(TradeMessage.Trade value) { contractTermsSnapshot = value; }
+    public TradeMessage.Trade getContractTermsSnapshot() {
+        return ExactContractDecimals.restore(contractTermsSnapshot, contractFinancialDecimals);
+    }
+    public void setContractTermsSnapshot(TradeMessage.Trade value) {
+        contractTermsSnapshot = value;
+        if (contractFinancialDecimals == null) contractFinancialDecimals = ExactContractDecimals.capture(value);
+    }
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    public Map<String, String> getContractFinancialDecimals() { return contractFinancialDecimals; }
+    public void setContractFinancialDecimals(Map<String, String> value) { contractFinancialDecimals = value; }
 }

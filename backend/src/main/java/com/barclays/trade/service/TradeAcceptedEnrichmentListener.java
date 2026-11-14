@@ -69,6 +69,7 @@ public class TradeAcceptedEnrichmentListener {
                 case RETRYABLE_CONTENTION -> throw transientFailure("Enrichment claim contention exceeded bounded CAS attempts.");
                 case ACQUIRED -> claim = result.claim();
             }
+            Phase0RetrySimulation.failFirstAttemptIfRequested(record, result, Stages.ENRICHMENT);
 
             try (IdempotencyLeaseHeartbeat.Guard lease = heartbeat.start(claim)) {
                 lease.assertCurrent();

@@ -46,6 +46,7 @@ public class TradeConfirmationListener {
                 case RETRYABLE_CONTENTION -> throw transientFailure("Confirmation claim contention exceeded bounded CAS.");
                 case ACQUIRED -> claim = claimed.claim();
             }
+            Phase0RetrySimulation.failFirstAttemptIfRequested(record, claimed, Stages.CONFIRMATION);
             try (IdempotencyLeaseHeartbeat.Guard lease = heartbeat.start(claim)) {
                 if (!lease.isCurrent()) throw transientFailure("Idempotency lease renewal failed or claim became stale.");
                 processing.confirm(event, record.value(), hash, claim.fencingToken(), lease::isCurrent);

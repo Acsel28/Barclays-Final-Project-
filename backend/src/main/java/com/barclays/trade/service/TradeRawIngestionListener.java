@@ -78,10 +78,13 @@ public class TradeRawIngestionListener {
                         "Idempotency claim contention exceeded its bounded CAS attempts.");
                 case ACQUIRED -> claim = claimResult.claim();
             }
+            Phase0RetrySimulation.failFirstAttemptIfRequested(record, claimResult, Stages.INGESTION);
 
             try (IdempotencyLeaseHeartbeat.Guard lease = heartbeat.start(claim)) {
                 lease.assertCurrent();
-                Trade.OutboxIntent intent = outboxFactory.create(message);
+                // Phase 0 defines no cancellation topic. CANCEL is a durable terminal lifecycle mutation.
+                Trade.OutboxIntent intent = message.messageHeader().eventType() == com.capstone.events.EventType.CANCEL
+                        ? null : outboxFactory.create(message);
                 var result = ingestion.ingestKafka(message, hash, claim.fencingToken(), intent, lease::isCurrent);
                 switch (result.outcome()) {
                     case ACCEPTED, RECOVERED -> { /* trade and output intent are durable */ }

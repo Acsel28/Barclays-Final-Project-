@@ -46,6 +46,7 @@ public class TradeExceptionCreationListener {
                 case RETRYABLE_CONTENTION -> throw transientFailure("Exception claim contention exceeded bounded CAS.");
                 case ACQUIRED -> claim = claimed.claim();
             }
+            Phase0RetrySimulation.failFirstAttemptIfRequested(record, claimed, Stages.EXCEPTION_CREATION);
             try (IdempotencyLeaseHeartbeat.Guard lease = heartbeat.start(claim)) {
                 if (!lease.isCurrent()) throw transientFailure("Idempotency lease renewal failed or claim became stale.");
                 processing.createException(event, record.value(), hash, claim.fencingToken(), lease::isCurrent);

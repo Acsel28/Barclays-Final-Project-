@@ -45,6 +45,8 @@ class TradeContractTermsJsonTests {
         assertThat(roundTrip.canonicalTerms().source()).isEqualTo(Trade.TradeTermsSource.CONTRACT);
         assertThat(roundTrip.canonicalTerms().contractTerms().economics().notionalAmount())
                 .isEqualByComparingTo("12345678901234567890.123456789");
+        assertThat(roundTrip.canonicalTerms().contractTerms().economics().notionalAmount().toPlainString())
+                .isEqualTo("12345678901234567890.123456789");
         assertThat(roundTrip.canonicalTerms().legacyTerms()).isNull();
     }
 
@@ -60,6 +62,7 @@ class TradeContractTermsJsonTests {
         String json = objectMapper.writeValueAsString(legacy);
 
         assertThat(objectMapper.readTree(json).has("contractTradeDetails")).isFalse();
+        assertThat(objectMapper.readTree(json).has("contractFinancialDecimals")).isFalse();
         assertThat(objectMapper.readTree(json).has("enrichmentFencingToken")).isFalse();
         assertThat(objectMapper.readTree(json).has("enrichmentPayloadHash")).isFalse();
         assertThat(legacy.canonicalTerms().source()).isEqualTo(Trade.TradeTermsSource.LEGACY_REST);
@@ -81,6 +84,20 @@ class TradeContractTermsJsonTests {
         assertThat(legacy.getTradeDetails()).isNotNull();
         assertThat(legacy.canonicalTerms().source()).isEqualTo(Trade.TradeTermsSource.LEGACY_REST);
         assertThat(legacy.canonicalTerms().legacyTerms().economics().notionalAmount()).isEqualTo(10.5d);
+    }
+
+    @Test
+    void confirmationSnapshotRoundTripRetainsExactContractDecimalShadow() throws Exception {
+        Confirmation confirmation = new Confirmation();
+        confirmation.setContractTermsSnapshot(contractTerms());
+        String json = objectMapper.writeValueAsString(confirmation);
+
+        Confirmation roundTrip = objectMapper.readValue(json, Confirmation.class);
+
+        assertThat(roundTrip.getContractTermsSnapshot().economics().notionalAmount().toPlainString())
+                .isEqualTo("12345678901234567890.123456789");
+        assertThat(roundTrip.getContractFinancialDecimals().get("economics.notionalAmount"))
+                .isEqualTo("12345678901234567890.123456789");
     }
 
     @Test

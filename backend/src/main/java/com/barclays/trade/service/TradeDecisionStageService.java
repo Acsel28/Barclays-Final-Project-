@@ -50,6 +50,12 @@ public class TradeDecisionStageService {
         if (event.stpResult().status() != TradeStpValidatedMessage.Status.PASS) {
             throw new PermanentIngestionException("Confirmation requires STP PASS.", Stages.CONFIRMATION);
         }
+        Trade current = trades.findById(event.trade().tradeId());
+        if (current != null && current.getStatus() == TradeStatus.CANCELLED) {
+            confirmationService.reconcileCancelledKafkaConfirmation(event.trade().tradeId(),
+                    event.trade().version(), claimCurrent);
+            return Result.skipped("CANCEL does not generate a confirmation; delayed decisions are retired.");
+        }
         Trade base = requireMatchingTrade(event, raw, hash, true);
         if (event.messageHeader().eventType() == com.capstone.events.EventType.CANCEL) {
             return Result.skipped("CANCEL does not generate a confirmation.");
@@ -91,7 +97,7 @@ public class TradeDecisionStageService {
                 || !Objects.equals(trade.getCorrelationId(), event.messageHeader().correlationId())
                 || !Objects.equals(trade.getSchemaVersion(), event.messageHeader().schemaVersion())
                 || trade.canonicalTerms().source() != Trade.TradeTermsSource.CONTRACT
-                || !Objects.equals(trade.canonicalTerms().contractTerms(), event.trade())) {
+                || !TradeMessageMapper.sameContractTerms(trade.canonicalTerms().contractTerms(), event.trade())) {
             throw new PermanentIngestionException("STP event does not match the stored canonical trade.", stage(pass));
         }
         if (!matchesStpIntent(trade, event, hash)
@@ -139,7 +145,7 @@ public class TradeDecisionStageService {
                     || !Objects.equals(current.getCorrelationId(), event.messageHeader().correlationId())
                     || !Objects.equals(current.getSchemaVersion(), event.messageHeader().schemaVersion())
                     || current.canonicalTerms().source() != Trade.TradeTermsSource.CONTRACT
-                    || !Objects.equals(current.canonicalTerms().contractTerms(), event.trade())
+                    || !TradeMessageMapper.sameContractTerms(current.canonicalTerms().contractTerms(), event.trade())
                     || !Objects.equals(current.getStpValidationApproved(), pass)
                     || !matchesStpIntent(current, event, hash)
                     || (pass && current.getStatus() != TradeStatus.STP_APPROVED

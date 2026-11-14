@@ -43,6 +43,7 @@ public class ExceptionClassificationListener {
                 case RETRYABLE_CONTENTION -> throw transientFailure("Classification claim contention exceeded bounded CAS.");
                 case ACQUIRED -> claim = result.claim();
             }
+            Phase0RetrySimulation.failFirstAttemptIfRequested(record, result, Stages.CLASSIFICATION);
             try (IdempotencyLeaseHeartbeat.Guard lease = heartbeat.start(claim)) {
                 if (!lease.isCurrent()) throw transientFailure("Classification lease renewal failed or claim is stale.");
                 processing.classify(event, header(record, com.capstone.events.EventHeaders.EVENT_TYPE), record.value(),

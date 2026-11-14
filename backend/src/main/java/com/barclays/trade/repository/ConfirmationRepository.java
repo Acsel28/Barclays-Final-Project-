@@ -38,6 +38,48 @@ public class ConfirmationRepository {
         return couchDb.findAll(DATABASE);
     }
 
+    /** Invalidates generated Kafka confirmations on cancellation while retaining content/PDF history. */
+    public void cancelGeneratedKafkaConfirmations(String tradeId, java.util.function.BooleanSupplier claimCurrent) {
+        for (int attempt = 0; attempt < 8; attempt++) {
+            boolean conflict = false;
+            for (Map<String, Object> row : couchDb.findAll(DATABASE)) {
+                if (!tradeId.equals(row.get("tradeId"))) continue;
+                Confirmation confirmation = objectMapper.convertValue(row, Confirmation.class);
+                if (confirmation.getTradeVersion() == null || !"GENERATED".equals(confirmation.getStatus())) continue;
+                if (!claimCurrent.getAsBoolean()) throw new com.barclays.trade.service.TransientIngestionException(
+                        "Cancellation claim is stale while invalidating confirmations.", com.capstone.events.Stages.INGESTION);
+                confirmation.setStatus("CANCELLED");
+                try { save(confirmation); }
+                catch (RestClientResponseException failure) {
+                    if (failure.getStatusCode().value() != 409) throw failure;
+                    conflict = true;
+                    break;
+                }
+            }
+            if (!conflict) return;
+        }
+        throw new com.barclays.trade.service.TransientIngestionException(
+                "Repeated CouchDB conflicts while invalidating Kafka confirmations.", com.capstone.events.Stages.INGESTION);
+    }
+
+    public void cancelKafkaConfirmation(String confirmationId, java.util.function.BooleanSupplier claimCurrent) {
+        for (int attempt = 0; attempt < 8; attempt++) {
+            Confirmation confirmation = findOptionalById(confirmationId);
+            if (confirmation == null || confirmation.getTradeVersion() == null
+                    || !"GENERATED".equals(confirmation.getStatus())) return;
+            if (!claimCurrent.getAsBoolean()) throw new com.barclays.trade.service.TransientIngestionException(
+                    "Cancellation claim is stale while reconciling a confirmation.", com.capstone.events.Stages.CONFIRMATION);
+            confirmation.setStatus("CANCELLED");
+            try { save(confirmation); return; }
+            catch (RestClientResponseException failure) {
+                if (failure.getStatusCode().value() != 409) throw failure;
+                // Re-read current revision and status before another compare-and-swap.
+            }
+        }
+        throw new com.barclays.trade.service.TransientIngestionException(
+                "Repeated CouchDB conflicts while reconciling a cancelled confirmation.", com.capstone.events.Stages.CONFIRMATION);
+    }
+
     /** Supersedes older generated Kafka confirmations only after the newer one is durable. */
     public void supersedeOlderKafkaConfirmations(String tradeId, int confirmedVersion, java.util.function.BooleanSupplier claimCurrent) {
         if (confirmedVersion <= 1) return;

@@ -59,7 +59,7 @@ public class TradeStpValidationService {
                     || !Objects.equals(existing.getCorrelationId(), header.correlationId())
                     || !Objects.equals(existing.getSchemaVersion(), header.schemaVersion())
                     || existing.canonicalTerms().source() != Trade.TradeTermsSource.CONTRACT
-                    || !Objects.equals(existing.canonicalTerms().contractTerms(), terms)) {
+                    || !TradeMessageMapper.sameContractTerms(existing.canonicalTerms().contractTerms(), terms)) {
                 return ProcessingResult.conflict(result, "Stored trade does not match the enriched contract event.");
             }
 

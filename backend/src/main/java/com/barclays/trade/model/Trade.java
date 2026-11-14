@@ -8,6 +8,7 @@ import com.barclays.trade.enums.TradeStatus;
 import java.time.Instant;
 import java.util.Map;
 import java.util.List;
+import java.util.LinkedHashMap;
 
 public class Trade extends CouchDocument {
     public enum TradeTermsSource { CONTRACT, LEGACY_REST }
@@ -25,6 +26,8 @@ public class Trade extends CouchDocument {
     private String productType;
     private TradeRequest.TradePayload tradeDetails;
     private TradeMessage.Trade contractTradeDetails;
+    /** Exact decimal text shadow because CouchDB JSON number storage rounds beyond IEEE-754 precision. */
+    private Map<String, String> contractFinancialDecimals;
     private TradeStatus status;
     private List<String> enrichmentNotes;
     private Long enrichmentFencingToken;
@@ -46,6 +49,59 @@ public class Trade extends CouchDocument {
     private Instant receivedAt;
     private Instant updatedAt;
     private List<OutboxIntent> outbox;
+    private List<TradeHistoryEntry> tradeHistory;
+    private List<LifecycleEvent> lifecycleEvents;
+
+    /** Kafka term snapshots only; legacy REST documents continue to use tradeDetails. */
+    public static class TradeHistoryEntry {
+        private TradeMessage.Trade contractTradeDetails;
+        private Map<String, String> contractFinancialDecimals;
+        private TradeStatus status;
+        private String messageId;
+        private Instant recordedAt;
+        public TradeMessage.Trade getContractTradeDetails() {
+            return ExactContractDecimals.restore(contractTradeDetails, contractFinancialDecimals);
+        }
+        public void setContractTradeDetails(TradeMessage.Trade value) {
+            contractTradeDetails = value;
+            if (contractFinancialDecimals == null) contractFinancialDecimals = ExactContractDecimals.capture(value);
+        }
+        public void setCanonicalContractTradeDetails(TradeMessage.Trade value) {
+            contractTradeDetails = value;
+            contractFinancialDecimals = ExactContractDecimals.capture(value);
+        }
+        @JsonInclude(JsonInclude.Include.NON_EMPTY)
+        public Map<String, String> getContractFinancialDecimals() { return contractFinancialDecimals; }
+        public void setContractFinancialDecimals(Map<String, String> value) { contractFinancialDecimals = value; }
+        public TradeStatus getStatus() { return status; }
+        public void setStatus(TradeStatus value) { status = value; }
+        public String getMessageId() { return messageId; }
+        public void setMessageId(String value) { messageId = value; }
+        public Instant getRecordedAt() { return recordedAt; }
+        public void setRecordedAt(Instant value) { recordedAt = value; }
+    }
+
+    /** Durable idempotent lifecycle receipt, including CANCEL at the current trade version. */
+    public static class LifecycleEvent {
+        private String messageId;
+        private String eventType;
+        private Integer tradeVersion;
+        private String payloadHash;
+        private Instant receivedAt;
+        private Boolean completed;
+        public String getMessageId() { return messageId; }
+        public void setMessageId(String value) { messageId = value; }
+        public String getEventType() { return eventType; }
+        public void setEventType(String value) { eventType = value; }
+        public Integer getTradeVersion() { return tradeVersion; }
+        public void setTradeVersion(Integer value) { tradeVersion = value; }
+        public String getPayloadHash() { return payloadHash; }
+        public void setPayloadHash(String value) { payloadHash = value; }
+        public Instant getReceivedAt() { return receivedAt; }
+        public void setReceivedAt(Instant value) { receivedAt = value; }
+        public Boolean getCompleted() { return completed; }
+        public void setCompleted(Boolean value) { completed = value; }
+    }
 
     public static class OutboxIntent {
         public enum Status { PENDING, PUBLISHED }
@@ -104,8 +160,22 @@ public class Trade extends CouchDocument {
     public TradeRequest.TradePayload getTradeDetails() { return tradeDetails; }
     public void setTradeDetails(TradeRequest.TradePayload tradeDetails) { this.tradeDetails = tradeDetails; }
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public TradeMessage.Trade getContractTradeDetails() { return contractTradeDetails; }
-    public void setContractTradeDetails(TradeMessage.Trade contractTradeDetails) { this.contractTradeDetails = contractTradeDetails; }
+    public TradeMessage.Trade getContractTradeDetails() { return withExactDecimals(contractTradeDetails); }
+    public void setContractTradeDetails(TradeMessage.Trade contractTradeDetails) {
+        this.contractTradeDetails = contractTradeDetails;
+        if (contractFinancialDecimals == null && contractTradeDetails != null) {
+            contractFinancialDecimals = ExactContractDecimals.capture(contractTradeDetails);
+        }
+    }
+    public void setCanonicalContractTradeDetails(TradeMessage.Trade value) {
+        contractTradeDetails = value;
+        contractFinancialDecimals = ExactContractDecimals.capture(value);
+    }
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    public Map<String, String> getContractFinancialDecimals() { return contractFinancialDecimals; }
+    public void setContractFinancialDecimals(Map<String, String> value) {
+        contractFinancialDecimals = value == null ? null : new LinkedHashMap<>(value);
+    }
     /**
      * Selects the sole canonical terms representation. Downstream Kafka stages must consume contractTerms;
      * legacy readers continue using tradeDetails. Enrichment, validation, confirmation and PDF services
@@ -114,8 +184,11 @@ public class Trade extends CouchDocument {
     @JsonIgnore
     public CanonicalTradeTerms canonicalTerms() {
         return contractTradeDetails != null
-                ? new CanonicalTradeTerms(TradeTermsSource.CONTRACT, contractTradeDetails, null)
+                ? new CanonicalTradeTerms(TradeTermsSource.CONTRACT, getContractTradeDetails(), null)
                 : new CanonicalTradeTerms(TradeTermsSource.LEGACY_REST, null, tradeDetails);
+    }
+    private TradeMessage.Trade withExactDecimals(TradeMessage.Trade terms) {
+        return ExactContractDecimals.restore(terms, contractFinancialDecimals);
     }
     public TradeStatus getStatus() { return status; }
     public void setStatus(TradeStatus status) { this.status = status; }
@@ -176,4 +249,10 @@ public class Trade extends CouchDocument {
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
     public List<OutboxIntent> getOutbox() { return outbox; }
     public void setOutbox(List<OutboxIntent> value) { outbox = value; }
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    public List<TradeHistoryEntry> getTradeHistory() { return tradeHistory; }
+    public void setTradeHistory(List<TradeHistoryEntry> value) { tradeHistory = value; }
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    public List<LifecycleEvent> getLifecycleEvents() { return lifecycleEvents; }
+    public void setLifecycleEvents(List<LifecycleEvent> value) { lifecycleEvents = value; }
 }

@@ -24,7 +24,8 @@ import static org.mockito.Mockito.*;
 class TradeIngestionServiceTests {
     private final TradeRepository repository = mock(TradeRepository.class);
     private final TradeMessageMapper mapper = new TradeMessageMapper();
-    private final TradeIngestionService service = new TradeIngestionService(repository, mapper);
+    private final ConfirmationService confirmations = mock(ConfirmationService.class);
+    private final TradeIngestionService service = new TradeIngestionService(repository, mapper, confirmations);
 
     @Test
     void mapperPreservesAllContractMetadataAndNullableOptionalValues() {
@@ -120,6 +121,113 @@ class TradeIngestionServiceTests {
     }
 
     @Test
+    void mapperAcceptsContractLifecycleVersionRulesWithoutChangingRestNewOnlyBoundary() {
+        var amend = lifecycleMessage(EventType.AMEND, 2, "MSG-AMEND", trade("TRD-1", 2, new BigDecimal("2.01")));
+        var cancel = lifecycleMessage(EventType.CANCEL, 1, "MSG-CANCEL", trade("TRD-1", 1));
+
+        assertThat(mapper.toIngestionCommand(amend).eventType()).isEqualTo(EventType.AMEND);
+        assertThat(mapper.toIngestionCommand(cancel).trade().version()).isEqualTo(1);
+        assertThat(service.ingest(amend).outcome()).isEqualTo(TradeIngestionService.IngestionResult.Outcome.REJECTED);
+        verifyNoInteractions(repository);
+    }
+
+    @Test
+    void contractEqualityIgnoresOnlyDecimalScaleAndKeepsAllDigitsSignificant() {
+        var precise = trade("TRD-1", 1, new BigDecimal("1000000.000000000123"));
+        var equivalent = trade("TRD-1", 1, new BigDecimal("1000000.0000000001230"));
+        var rounded = trade("TRD-1", 1, new BigDecimal("1000000.000000000124"));
+
+        assertThat(TradeMessageMapper.sameContractTerms(precise, equivalent)).isTrue();
+        assertThat(TradeMessageMapper.sameContractTerms(precise, rounded)).isFalse();
+    }
+
+    @Test
+    void amendmentAdvancesOneVersionPreservesPriorSnapshotAndExactNewTerms() {
+        Trade existing = currentKafkaTrade(1);
+        when(repository.findById("TRD-1")).thenReturn(existing);
+        when(repository.save(any(Trade.class))).thenAnswer(call -> call.getArgument(0));
+        var amend = lifecycleMessage(EventType.AMEND, 2, "MSG-AMEND", trade("TRD-1", 2,
+                new BigDecimal("987654321.123456789")));
+        var intent = outboxIntent("MSG-AMEND");
+
+        var result = service.ingestKafka(amend, "amend-hash", 1L, intent, () -> true);
+
+        assertThat(result.outcome()).isEqualTo(TradeIngestionService.IngestionResult.Outcome.ACCEPTED);
+        assertThat(existing.getContractTradeDetails().version()).isEqualTo(2);
+        assertThat(existing.canonicalTerms().contractTerms().economics().notionalAmount())
+                .isEqualByComparingTo("987654321.123456789");
+        assertThat(existing.getTradeHistory()).hasSize(1);
+        assertThat(existing.getTradeHistory().getFirst().getContractTradeDetails().version()).isEqualTo(1);
+        assertThat(existing.getLifecycleEvents()).extracting(Trade.LifecycleEvent::getMessageId)
+                .contains("MSG-AMEND");
+        assertThat(existing.getOutbox()).contains(intent);
+        assertThat(existing.getStatus()).isEqualTo(TradeStatus.RECEIVED);
+    }
+
+    @Test
+    void staleAndGapAmendmentsCannotOverwriteTheCurrentVersion() {
+        Trade existing = currentKafkaTrade(2);
+        when(repository.findById("TRD-1")).thenReturn(existing);
+        var stale = lifecycleMessage(EventType.AMEND, 2, "MSG-STALE", trade("TRD-1", 2));
+        var gap = lifecycleMessage(EventType.AMEND, 4, "MSG-GAP", trade("TRD-1", 4));
+
+        assertThat(service.ingestKafka(stale, "stale-hash", 1L, outboxIntent("MSG-STALE"), () -> true).outcome())
+                .isEqualTo(TradeIngestionService.IngestionResult.Outcome.CONFLICT);
+        assertThat(service.ingestKafka(gap, "gap-hash", 1L, outboxIntent("MSG-GAP"), () -> true).outcome())
+                .isEqualTo(TradeIngestionService.IngestionResult.Outcome.CONFLICT);
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void cancelKeepsVersionAndTermsAndRedeliveryRecoversWithoutAnotherWrite() {
+        Trade existing = currentKafkaTrade(1);
+        when(repository.findById("TRD-1")).thenReturn(existing);
+        when(repository.save(any(Trade.class))).thenAnswer(call -> call.getArgument(0));
+        var cancel = lifecycleMessage(EventType.CANCEL, 1, "MSG-CANCEL", existing.getContractTradeDetails());
+
+        var first = service.ingestKafka(cancel, "cancel-hash", 1L, null, () -> true);
+        var replay = service.ingestKafka(cancel, "cancel-hash", 2L, null, () -> true);
+
+        assertThat(first.outcome()).isEqualTo(TradeIngestionService.IngestionResult.Outcome.ACCEPTED);
+        assertThat(replay.outcome()).isEqualTo(TradeIngestionService.IngestionResult.Outcome.RECOVERED);
+        assertThat(existing.getStatus()).isEqualTo(TradeStatus.CANCELLED);
+        assertThat(existing.getContractTradeDetails().version()).isEqualTo(1);
+        assertThat(existing.getLifecycleEvents()).hasSize(1);
+        verify(repository, times(2)).save(existing); // cancellation receipt is marked complete after confirmation reconciliation
+        verify(confirmations, times(1)).cancelGeneratedForKafka(eq("TRD-1"), any());
+    }
+
+    @Test
+    void cancelUsesTheCurrentVersionAndDoesNotReplaceStoredTradeTerms() {
+        Trade existing = currentKafkaTrade(1);
+        when(repository.findById("TRD-1")).thenReturn(existing);
+        when(repository.save(any(Trade.class))).thenAnswer(call -> call.getArgument(0));
+        var cancellation = lifecycleMessage(EventType.CANCEL, 1, "MSG-CANCEL-DIFFERENT-BODY",
+                trade("TRD-1", 1, BigDecimal.TEN));
+
+        var result = service.ingestKafka(cancellation, "cancel-hash-2", 1L, null, () -> true);
+
+        assertThat(result.outcome()).isEqualTo(TradeIngestionService.IngestionResult.Outcome.ACCEPTED);
+        assertThat(existing.getStatus()).isEqualTo(TradeStatus.CANCELLED);
+        assertThat(existing.canonicalTerms().contractTerms().economics().notionalAmount())
+                .isEqualByComparingTo(BigDecimal.ONE);
+    }
+
+    @Test
+    void cancelledTradeRejectsLaterAmendmentAndDoesNotReactivate() {
+        Trade existing = currentKafkaTrade(1);
+        existing.setStatus(TradeStatus.CANCELLED);
+        var amend = lifecycleMessage(EventType.AMEND, 2, "MSG-AFTER-CANCEL", trade("TRD-1", 2));
+        when(repository.findById("TRD-1")).thenReturn(existing);
+
+        var result = service.ingestKafka(amend, "amend-hash", 1L, outboxIntent("MSG-AFTER-CANCEL"), () -> true);
+
+        assertThat(result.outcome()).isEqualTo(TradeIngestionService.IngestionResult.Outcome.CONFLICT);
+        assertThat(existing.getStatus()).isEqualTo(TradeStatus.CANCELLED);
+        verify(repository, never()).save(any());
+    }
+
+    @Test
     void returnsConflictAndNeverSavesDuplicateTradeId() {
         when(repository.findAll()).thenReturn(List.of(Map.of("tradeId", "TRD-1")));
 
@@ -181,5 +289,36 @@ class TradeIngestionServiceTests {
     private static MessageHeader validHeader() {
         return new MessageHeader("MSG-1", "CORR-1", EventType.NEW_TRADE,
                 "capstone-fpml-json-1.0", Instant.parse("2026-01-15T10:30:00Z"));
+    }
+
+    private static Trade currentKafkaTrade(int version) {
+        Trade trade = new Trade();
+        trade.setId("TRD-1");
+        trade.setTradeId("TRD-1");
+        trade.setMessageId("MSG-OLD");
+        trade.setCorrelationId("CORR-1");
+        trade.setSchemaVersion("capstone-fpml-json-1.0");
+        trade.setContractTradeDetails(trade("TRD-1", version));
+        trade.setTradeDetails(new TradeMessageMapper().toLegacyPayload(trade.getContractTradeDetails()));
+        trade.setStatus(TradeStatus.RECEIVED);
+        trade.setOutbox(new java.util.ArrayList<>());
+        return trade;
+    }
+
+    private static TradeMessage lifecycleMessage(EventType type, int version, String messageId,
+                                                 TradeMessage.Trade trade) {
+        return new TradeMessage(new MessageHeader(messageId, "CORR-1", type,
+                "capstone-fpml-json-1.0", Instant.parse("2026-01-15T10:30:00Z")), trade);
+    }
+
+    private static Trade.OutboxIntent outboxIntent(String messageId) {
+        Trade.OutboxIntent intent = new Trade.OutboxIntent();
+        intent.setEventId(messageId + "::INGESTION::trade.accepted");
+        intent.setTopic("trade.accepted");
+        intent.setKey("TRD-1");
+        intent.setPayload("payload-" + messageId);
+        intent.setHeaders(Map.of("messageId", messageId));
+        intent.setStatus(Trade.OutboxIntent.Status.PENDING);
+        return intent;
     }
 }

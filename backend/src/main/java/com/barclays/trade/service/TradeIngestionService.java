@@ -3,11 +3,15 @@ package com.barclays.trade.service;
 import com.barclays.trade.enums.TradeStatus;
 import com.barclays.trade.model.Trade;
 import com.barclays.trade.repository.TradeRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import com.capstone.events.EventType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClientResponseException;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.ArrayList;
+import java.util.Objects;
 import java.util.function.BooleanSupplier;
 
 /** Ingestion-only persistence boundary for future Kafka intake. */
@@ -15,10 +19,19 @@ import java.util.function.BooleanSupplier;
 public class TradeIngestionService {
     private final TradeRepository tradeRepository;
     private final TradeMessageMapper mapper;
+    private final ConfirmationService confirmations;
 
-    public TradeIngestionService(TradeRepository tradeRepository, TradeMessageMapper mapper) {
+    @Autowired
+    public TradeIngestionService(TradeRepository tradeRepository, TradeMessageMapper mapper,
+                                 ConfirmationService confirmations) {
         this.tradeRepository = tradeRepository;
         this.mapper = mapper;
+        this.confirmations = confirmations;
+    }
+
+    /** Test/legacy constructor for NEW-only paths that do not reconcile cancellation side effects. */
+    public TradeIngestionService(TradeRepository tradeRepository, TradeMessageMapper mapper) {
+        this(tradeRepository, mapper, null);
     }
 
     public IngestionResult ingest(com.capstone.events.model.TradeMessage message) {
@@ -27,6 +40,9 @@ public class TradeIngestionService {
             command = mapper.toIngestionCommand(message);
         } catch (IllegalArgumentException invalid) {
             return IngestionResult.rejected(invalid.getMessage());
+        }
+        if (command.eventType() != EventType.NEW_TRADE) {
+            return IngestionResult.rejected("REST ingestion accepts NEW_TRADE only.");
         }
 
         String tradeId = command.trade().tradeId();
@@ -58,13 +74,7 @@ public class TradeIngestionService {
         return IngestionResult.accepted(tradeId);
     }
 
-    /**
-     * Kafka path: persists the trade, source hash and durable output intent in one create-only write.
-     * The fencing token is recorded for later coordination; CouchDB cannot atomically fence this trade
-     * document against the separate idempotency document. A stale same-payload worker can win the first
-     * create, but create-only semantics prevent overwrites and the current claimant reconciles that exact
-     * message/hash/outbox document. This is not cross-document fencing.
-     */
+    /** Kafka lifecycle path. NEW creates, AMEND advances by one version, and CANCEL closes at the last version. */
     public IngestionResult ingestKafka(com.capstone.events.model.TradeMessage message, String payloadHash,
                                        long fencingToken, Trade.OutboxIntent outboxIntent,
                                        BooleanSupplier claimIsCurrent) {
@@ -74,29 +84,98 @@ public class TradeIngestionService {
         } catch (IllegalArgumentException invalid) {
             return IngestionResult.rejected(invalid.getMessage());
         }
-        if (payloadHash == null || payloadHash.isBlank() || outboxIntent == null || claimIsCurrent == null) {
+        EventType eventType = command.eventType();
+        if (payloadHash == null || payloadHash.isBlank() || claimIsCurrent == null
+                || (eventType != EventType.CANCEL && outboxIntent == null)
+                || (eventType == EventType.CANCEL && outboxIntent != null)) {
             return IngestionResult.rejected("Kafka ingestion metadata is required.");
         }
-        assertCurrent(claimIsCurrent);
         String tradeId = command.trade().tradeId();
-        Trade existing = tradeRepository.findById(tradeId);
-        if (existing != null) return reconcile(existing, command.messageId(), payloadHash, outboxIntent);
+        for (int attempt = 0; attempt < 8; attempt++) {
+            assertCurrent(claimIsCurrent);
+            Trade current = tradeRepository.findById(tradeId);
+            if (current != null) {
+                IngestionResult duplicate = reconcileLifecycle(current, command, payloadHash, outboxIntent, claimIsCurrent);
+                if (duplicate != null) return duplicate;
+            }
 
-        Trade document = newTrade(command);
-        document.setIngestionPayloadHash(payloadHash);
-        document.setIngestionFencingToken(fencingToken);
-        document.setOutbox(List.of(outboxIntent));
-        assertCurrent(claimIsCurrent);
-        try {
-            tradeRepository.save(document);
-            return IngestionResult.accepted(tradeId);
-        } catch (RestClientResponseException conflict) {
-            if (conflict.getStatusCode().value() != 409) throw conflict;
-            // A concurrent create won the trade ID. Re-read by id; never turn the 409 into an update.
-            Trade winner = tradeRepository.findById(tradeId);
-            return winner == null ? IngestionResult.retry("Trade create conflict could not be reconciled.")
-                    : reconcile(winner, command.messageId(), payloadHash, outboxIntent);
+            Trade updated;
+            if (eventType == EventType.NEW_TRADE) {
+                if (current != null) return IngestionResult.conflict("Trade ID already exists.");
+                updated = newTrade(command);
+                updated.setIngestionPayloadHash(payloadHash);
+                updated.setIngestionFencingToken(fencingToken);
+                updated.setOutbox(List.of(outboxIntent));
+                updated.setLifecycleEvents(List.of(lifecycleEvent(command, payloadHash)));
+            } else {
+                if (current == null) return IngestionResult.conflict(eventType + " requires an existing trade.");
+                if (current.getStatus() == TradeStatus.CANCELLED) {
+                    return IngestionResult.conflict("Cancelled trades cannot be amended or cancelled again with a new message.");
+                }
+                var canonical = current.canonicalTerms();
+                if (canonical.source() != Trade.TradeTermsSource.CONTRACT || canonical.contractTerms() == null) {
+                    return IngestionResult.conflict("Kafka lifecycle events require an existing Kafka-originated trade.");
+                }
+                int currentVersion = canonical.contractTerms().version();
+                if (eventType == EventType.AMEND && command.trade().version() != currentVersion + 1) {
+                    return IngestionResult.conflict("AMEND version must be exactly one greater than the current trade version.");
+                }
+                if (eventType == EventType.CANCEL && command.trade().version() != currentVersion) {
+                    return IngestionResult.conflict("CANCEL must carry the current trade version.");
+                }
+                updated = current;
+                List<Trade.LifecycleEvent> events = updated.getLifecycleEvents() == null
+                        ? new ArrayList<>() : new ArrayList<>(updated.getLifecycleEvents());
+                if (eventType == EventType.AMEND) {
+                    Trade.TradeHistoryEntry snapshot = new Trade.TradeHistoryEntry();
+                    snapshot.setContractTradeDetails(canonical.contractTerms());
+                    snapshot.setStatus(current.getStatus());
+                    snapshot.setMessageId(current.getMessageId());
+                    snapshot.setRecordedAt(Instant.now());
+                    List<Trade.TradeHistoryEntry> history = current.getTradeHistory() == null
+                            ? new ArrayList<>() : new ArrayList<>(current.getTradeHistory());
+                    history.add(snapshot);
+                    updated.setTradeHistory(history);
+                    updated.setCanonicalContractTradeDetails(command.trade());
+                    updated.setTradeDetails(mapper.toLegacyPayload(command.trade()));
+                    updated.setSourceSystemTradeId(command.trade().sourceSystemTradeId());
+                    updated.setProductType(command.trade().productType());
+                    updated.setStatus(TradeStatus.RECEIVED);
+                    // Clear only current-version stage markers. Historical confirmation and exception documents remain intact.
+                    updated.setEnrichmentNotes(null);
+                    updated.setEnrichmentPayloadHash(null); updated.setEnrichmentFencingToken(null);
+                    updated.setStpValidationApproved(null); updated.setStpValidationReasons(null);
+                    updated.setStpValidationPayloadHash(null); updated.setStpValidationFencingToken(null);
+                    updated.setConfirmationId(null); updated.setConfirmationPayloadHash(null); updated.setConfirmationFencingToken(null);
+                    updated.setExceptionId(null); updated.setExceptionPayloadHash(null); updated.setExceptionFencingToken(null);
+                    List<Trade.OutboxIntent> intents = updated.getOutbox() == null
+                            ? new ArrayList<>() : new ArrayList<>(updated.getOutbox());
+                    intents.add(outboxIntent);
+                    updated.setOutbox(intents);
+                } else {
+                    updated.setStatus(TradeStatus.CANCELLED);
+                }
+                events.add(lifecycleEvent(command, payloadHash));
+                updated.setLifecycleEvents(events);
+                updated.setMessageId(command.messageId());
+                updated.setCorrelationId(command.correlationId());
+                updated.setSchemaVersion(command.schemaVersion());
+                updated.setIngestionPayloadHash(payloadHash);
+                updated.setIngestionFencingToken(fencingToken);
+                updated.setUpdatedAt(Instant.now());
+            }
+
+            assertCurrent(claimIsCurrent);
+            try {
+                tradeRepository.save(updated);
+                if (eventType == EventType.CANCEL) finishCancellation(tradeId, command.messageId(), payloadHash, claimIsCurrent);
+                return IngestionResult.accepted(tradeId);
+            } catch (RestClientResponseException conflict) {
+                if (conflict.getStatusCode().value() != 409) throw conflict;
+                // Re-read current _rev and re-check duplicate identity/version before another CAS attempt.
+            }
         }
+        return IngestionResult.retry("Repeated CouchDB revision conflicts while applying trade lifecycle event.");
     }
 
     private Trade newTrade(TradeMessageMapper.TradeIngestionCommand command) {
@@ -109,7 +188,7 @@ public class TradeIngestionService {
         document.setSchemaVersion(command.schemaVersion());
         document.setSourceSystemTradeId(command.trade().sourceSystemTradeId());
         document.setProductType(command.trade().productType());
-        document.setContractTradeDetails(command.trade());
+        document.setCanonicalContractTradeDetails(command.trade());
         document.setTradeDetails(mapper.toLegacyPayload(command.trade()));
         document.setStatus(TradeStatus.RECEIVED);
         document.setReceivedAt(Instant.now());
@@ -117,14 +196,86 @@ public class TradeIngestionService {
         return document;
     }
 
-    private static IngestionResult reconcile(Trade existing, String messageId, String payloadHash,
-                                              Trade.OutboxIntent intent) {
-        boolean sameInput = messageId.equals(existing.getMessageId())
-                && payloadHash.equals(existing.getIngestionPayloadHash());
-        boolean hasIntent = existing.getOutbox() != null && existing.getOutbox().stream()
-                .anyMatch(saved -> intent.getEventId().equals(saved.getEventId()));
-        return sameInput && hasIntent ? IngestionResult.recovered(existing.getTradeId())
-                : IngestionResult.conflict("Trade ID already exists for a different ingestion.");
+    private IngestionResult reconcileLifecycle(Trade existing, TradeMessageMapper.TradeIngestionCommand command,
+                                               String payloadHash, Trade.OutboxIntent intent,
+                                               BooleanSupplier claimIsCurrent) {
+        if (existing.getLifecycleEvents() != null) {
+            Trade.LifecycleEvent received = existing.getLifecycleEvents().stream()
+                    .filter(item -> command.messageId().equals(item.getMessageId())).findFirst().orElse(null);
+            if (received != null) {
+                if (!Objects.equals(received.getPayloadHash(), payloadHash)
+                        || !Objects.equals(received.getEventType(), command.eventType().name())
+                        || !Objects.equals(received.getTradeVersion(), command.trade().version())) {
+                    return IngestionResult.conflict("Same message ID was already applied with different lifecycle content.");
+                }
+                boolean intentPresent = intent == null || (existing.getOutbox() != null && existing.getOutbox().stream()
+                        .anyMatch(saved -> intent.getEventId().equals(saved.getEventId()) && sameIntent(saved, intent)));
+                if (!intentPresent) return IngestionResult.retry("Lifecycle event exists but its deterministic output intent is missing.");
+                if (command.eventType() == EventType.CANCEL && !Boolean.TRUE.equals(received.getCompleted())) {
+                    finishCancellation(existing.getTradeId(), command.messageId(), payloadHash, claimIsCurrent);
+                }
+                return IngestionResult.recovered(existing.getTradeId());
+            }
+        }
+        // Documents written before lifecycle receipts were introduced still carry the original NEW receipt fields.
+        // Reconcile only the exact same hash and deterministic intent; never infer an AMEND/CANCEL from this fallback.
+        if (command.eventType() == EventType.NEW_TRADE
+                && Objects.equals(existing.getMessageId(), command.messageId())
+                && Objects.equals(existing.getIngestionPayloadHash(), payloadHash)) {
+            boolean sameIntent = intent != null && existing.getOutbox() != null && existing.getOutbox().stream()
+                    .anyMatch(saved -> intent.getEventId().equals(saved.getEventId()) && sameIntent(saved, intent));
+            if (sameIntent) return IngestionResult.recovered(existing.getTradeId());
+        }
+        return null;
+    }
+
+    private static Trade.LifecycleEvent lifecycleEvent(TradeMessageMapper.TradeIngestionCommand command, String hash) {
+        Trade.LifecycleEvent event = new Trade.LifecycleEvent();
+        event.setMessageId(command.messageId());
+        event.setEventType(command.eventType().name());
+        event.setTradeVersion(command.trade().version());
+        event.setPayloadHash(hash);
+        event.setReceivedAt(Instant.now());
+        event.setCompleted(command.eventType() != EventType.CANCEL);
+        return event;
+    }
+
+    private void finishCancellation(String tradeId, String messageId, String payloadHash,
+                                    BooleanSupplier claimIsCurrent) {
+        if (confirmations == null) throw new TransientIngestionException(
+                "Confirmation lifecycle service is required to complete cancellation.", com.capstone.events.Stages.INGESTION);
+        assertCurrent(claimIsCurrent);
+        confirmations.cancelGeneratedForKafka(tradeId, claimIsCurrent);
+        for (int attempt = 0; attempt < 8; attempt++) {
+            assertCurrent(claimIsCurrent);
+            Trade current = tradeRepository.findById(tradeId);
+            if (current == null || current.getStatus() != TradeStatus.CANCELLED) {
+                throw new TransientIngestionException("Cancelled trade changed before confirmation invalidation completed.",
+                        com.capstone.events.Stages.INGESTION);
+            }
+            Trade.LifecycleEvent event = current.getLifecycleEvents() == null ? null : current.getLifecycleEvents().stream()
+                    .filter(item -> messageId.equals(item.getMessageId())).findFirst().orElse(null);
+            if (event == null || !Objects.equals(event.getPayloadHash(), payloadHash)
+                    || !EventType.CANCEL.name().equals(event.getEventType())) {
+                throw new TransientIngestionException("Cancellation lifecycle receipt is unavailable for recovery.",
+                        com.capstone.events.Stages.INGESTION);
+            }
+            if (Boolean.TRUE.equals(event.getCompleted())) return;
+            event.setCompleted(true);
+            current.setUpdatedAt(Instant.now());
+            try { tradeRepository.save(current); return; }
+            catch (RestClientResponseException conflict) {
+                if (conflict.getStatusCode().value() != 409) throw conflict;
+                // Re-read the latest revision and repeat the deterministic confirmation cancellation.
+            }
+        }
+        throw new TransientIngestionException("Repeated CouchDB conflicts while finalizing cancellation.",
+                com.capstone.events.Stages.INGESTION);
+    }
+
+    private static boolean sameIntent(Trade.OutboxIntent left, Trade.OutboxIntent right) {
+        return Objects.equals(left.getTopic(), right.getTopic()) && Objects.equals(left.getKey(), right.getKey())
+                && Objects.equals(left.getPayload(), right.getPayload()) && Objects.equals(left.getHeaders(), right.getHeaders());
     }
 
     private static void assertCurrent(BooleanSupplier claimIsCurrent) {
