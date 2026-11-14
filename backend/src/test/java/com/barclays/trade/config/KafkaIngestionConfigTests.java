@@ -152,6 +152,22 @@ class KafkaIngestionConfigTests {
         assertThat(text(dlq, "kafka_dlt-original-consumer-group")).isEqualTo("stp-group");
     }
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"CLASSIFICATION,classification-group", "WORKITEM_LINKING,workitem-group"})
+    void exceptionPipelineFailuresCarryCorrectStageConsumerGroup(String stage, String group) {
+        @SuppressWarnings("unchecked") KafkaTemplate<String, String> kafka = mock(KafkaTemplate.class);
+        when(kafka.send(any(ProducerRecord.class))).thenReturn(CompletableFuture.completedFuture(null));
+        ConsumerRecord<String, String> source = new ConsumerRecord<>("exception.created", 0, 9,
+                "trade-9", "payload");
+
+        KafkaIngestionConfig.deadLetterRecoverer(kafka).accept(source,
+                new PermanentIngestionException("bad exception event", stage));
+
+        var dlq = sent(kafka);
+        assertThat(text(dlq, EventHeaders.FAILED_STAGE)).isEqualTo(stage);
+        assertThat(text(dlq, "kafka_dlt-original-consumer-group")).isEqualTo(group);
+    }
+
     @SuppressWarnings("unchecked")
     private static ProducerRecord<String, String> sent(KafkaTemplate<String, String> kafka) {
         var captor = org.mockito.ArgumentCaptor.forClass(ProducerRecord.class);

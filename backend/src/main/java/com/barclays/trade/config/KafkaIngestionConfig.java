@@ -125,6 +125,8 @@ public class KafkaIngestionConfig {
         if (Stages.STP_VALIDATION.equals(stage)) return "stp-group";
         if (Stages.CONFIRMATION.equals(stage)) return "confirmation-group";
         if (Stages.EXCEPTION_CREATION.equals(stage)) return "exception-group";
+        if (Stages.CLASSIFICATION.equals(stage)) return "classification-group";
+        if (Stages.WORKITEM_LINKING.equals(stage)) return "workitem-group";
         return "ingestion-group";
     }
 

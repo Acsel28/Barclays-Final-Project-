@@ -39,6 +39,10 @@ public class Trade extends CouchDocument {
     private String exceptionPayloadHash;
     private String exceptionId;
     private Long exceptionFencingToken;
+    private Long classificationFencingToken;
+    private String classificationPayloadHash;
+    private Long workItemFencingToken;
+    private String workItemPayloadHash;
     private Instant receivedAt;
     private Instant updatedAt;
     private List<OutboxIntent> outbox;
@@ -153,6 +157,18 @@ public class Trade extends CouchDocument {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public Long getExceptionFencingToken() { return exceptionFencingToken; }
     public void setExceptionFencingToken(Long value) { exceptionFencingToken = value; }
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public Long getClassificationFencingToken() { return classificationFencingToken; }
+    public void setClassificationFencingToken(Long value) { classificationFencingToken = value; }
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public String getClassificationPayloadHash() { return classificationPayloadHash; }
+    public void setClassificationPayloadHash(String value) { classificationPayloadHash = value; }
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public Long getWorkItemFencingToken() { return workItemFencingToken; }
+    public void setWorkItemFencingToken(Long value) { workItemFencingToken = value; }
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public String getWorkItemPayloadHash() { return workItemPayloadHash; }
+    public void setWorkItemPayloadHash(String value) { workItemPayloadHash = value; }
     public Instant getReceivedAt() { return receivedAt; }
     public void setReceivedAt(Instant receivedAt) { this.receivedAt = receivedAt; }
     public Instant getUpdatedAt() { return updatedAt; }

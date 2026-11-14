@@ -14,6 +14,13 @@ public class TradeException extends CouchDocument {
     private Integer tradeVersion;
     private Long fencingToken;
     private String payloadHash;
+    private Long classificationFencingToken;
+    private String classificationPayloadHash;
+    private String sourceReasonCode;
+    private String sourceDetails;
+    private String workItemId;
+    private Long workItemFencingToken;
+    private String workItemPayloadHash;
     private ExceptionCategory category;
     private String subCategory;
     private String description;
@@ -38,6 +45,27 @@ public class TradeException extends CouchDocument {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public String getPayloadHash() { return payloadHash; }
     public void setPayloadHash(String value) { payloadHash = value; }
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public Long getClassificationFencingToken() { return classificationFencingToken; }
+    public void setClassificationFencingToken(Long value) { classificationFencingToken = value; }
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public String getClassificationPayloadHash() { return classificationPayloadHash; }
+    public void setClassificationPayloadHash(String value) { classificationPayloadHash = value; }
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public String getSourceReasonCode() { return sourceReasonCode; }
+    public void setSourceReasonCode(String value) { sourceReasonCode = value; }
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public String getSourceDetails() { return sourceDetails; }
+    public void setSourceDetails(String value) { sourceDetails = value; }
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public String getWorkItemId() { return workItemId; }
+    public void setWorkItemId(String value) { workItemId = value; }
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public Long getWorkItemFencingToken() { return workItemFencingToken; }
+    public void setWorkItemFencingToken(Long value) { workItemFencingToken = value; }
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public String getWorkItemPayloadHash() { return workItemPayloadHash; }
+    public void setWorkItemPayloadHash(String value) { workItemPayloadHash = value; }
     public ExceptionCategory getCategory() { return category; }
     public void setCategory(ExceptionCategory category) { this.category = category; }
     public String getSubCategory() { return subCategory; }

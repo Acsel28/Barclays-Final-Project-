@@ -184,6 +184,23 @@ IDs are deterministic: `exceptionId = EXC-<tradeId>-<tradeVersion>-<category>`, 
 
 Each carries `messageHeader` plus one block (`classification`, `workItem`, `manualReview`) with at least `exceptionId` and `tradeId`. `workItemId` MUST be `WI-<exceptionId>`; any manual-review ID MUST also be deterministic from the exception (e.g. `MR-<exceptionId>`). M4: please paste your final examples here.
 
+**Implementation proposal (not approved/frozen):** current backend payloads for the proposed §4.5 topics are described below. These additive fields and enum choices require team review; this note does not approve or freeze the schemas.
+
+`exception.classified`:
+```json
+{"messageHeader":{"messageId":"MSG-000123","correlationId":"CORR-10123","schemaVersion":"capstone-fpml-json-1.0","createdTimestamp":"2026-01-15T10:30:00Z"},"classification":{"exceptionId":"EXC-TRD-10123-1-MISSING_ECONOMIC_DATA","tradeId":"TRD-10123","tradeVersion":1,"category":"MISSING_ECONOMIC_DATA","reasonCode":"STRIKE_MISSING","reason":"economics.strike is required","details":"STRIKE_MISSING: economics.strike is required","ownerQueue":"DATA_REMEDIATION","action":"Obtain missing trade information and verify it against the source record.","priority":"MEDIUM"}}
+```
+
+`workitem.linked`:
+```json
+{"messageHeader":{"messageId":"MSG-000123","correlationId":"CORR-10123","schemaVersion":"capstone-fpml-json-1.0","createdTimestamp":"2026-01-15T10:30:00Z"},"workItem":{"workItemId":"WI-EXC-TRD-10123-1-MISSING_ECONOMIC_DATA","exceptionId":"EXC-TRD-10123-1-MISSING_ECONOMIC_DATA","tradeId":"TRD-10123","tradeVersion":1,"ownerQueue":"DATA_REMEDIATION","priority":"MEDIUM","status":"OPEN"}}
+```
+
+`manual.review.required` (emitted only for the existing `COMPLIANCE_REVIEW` rule):
+```json
+{"messageHeader":{"messageId":"MSG-000123","correlationId":"CORR-10123","schemaVersion":"capstone-fpml-json-1.0","createdTimestamp":"2026-01-15T10:30:00Z"},"manualReview":{"manualReviewId":"MR-EXC-TRD-10123-1-BUSINESS_RULE_FAILURE","exceptionId":"EXC-TRD-10123-1-BUSINESS_RULE_FAILURE","tradeId":"TRD-10123","tradeVersion":1,"category":"COMPLIANCE_REVIEW","reason":"Compliance review flag requires assessment","workItemId":"WI-EXC-TRD-10123-1-BUSINESS_RULE_FAILURE"}}
+```
+
 ### 4.6 `deadletter.trade`
 
 - **Value:** the original record bytes, unchanged (even if malformed).

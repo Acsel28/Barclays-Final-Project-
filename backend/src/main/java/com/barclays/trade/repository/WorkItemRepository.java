@@ -4,6 +4,7 @@ import com.barclays.trade.model.WorkItem;
 import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Map;
+import org.springframework.web.client.RestClientResponseException;
 
 @Repository
 public class WorkItemRepository {
@@ -20,6 +21,14 @@ public class WorkItemRepository {
 
     public WorkItem findById(String id) {
         return couchDb.findById(DATABASE, id, WorkItem.class);
+    }
+
+    public WorkItem findOptionalById(String id) {
+        try { return findById(id); }
+        catch (RestClientResponseException exception) {
+            if (exception.getStatusCode().value() == 404) return null;
+            throw exception;
+        }
     }
 
     public List<Map<String, Object>> findAll() {

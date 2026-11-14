@@ -142,8 +142,9 @@ class TradeOutboxTests {
     }
 
     @org.junit.jupiter.params.ParameterizedTest
-    @org.junit.jupiter.params.provider.ValueSource(strings = {Topics.CONFIRMATION_GENERATED, Topics.EXCEPTION_CREATED})
-    void publishesDecisionIntentsThroughExistingAcknowledgedPublisher(String topic) {
+    @org.junit.jupiter.params.provider.ValueSource(strings = {Topics.CONFIRMATION_GENERATED, Topics.EXCEPTION_CREATED,
+            Topics.EXCEPTION_CLASSIFIED, Topics.WORKITEM_LINKED, Topics.MANUAL_REVIEW_REQUIRED})
+    void publishesExceptionPipelineIntentsThroughExistingAcknowledgedPublisher(String topic) {
         Trade trade = trade();
         trade.getOutbox().getFirst().setTopic(topic);
         when(trades.findPage(null, 10)).thenReturn(new TradeRepository.Page(List.of(trade), "trade-1", true));

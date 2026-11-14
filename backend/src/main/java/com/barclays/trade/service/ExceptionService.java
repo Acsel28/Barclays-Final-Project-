@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.*;
+import java.util.function.BooleanSupplier;
 import org.springframework.web.client.RestClientResponseException;
 import static com.barclays.trade.service.AnalyticsData.*;
 
@@ -90,6 +91,72 @@ public class ExceptionService {
             TradeException existing=repository.findById(id);
             if (existing.getStatus()==ExceptionStatus.OPEN || existing.getStatus()==ExceptionStatus.IN_PROGRESS) return existing;
             throw conflict;
+        }
+    }
+
+    /** Classification-only Kafka operation. It reuses the REST classifier without invoking work-item creation. */
+    public TradeException classifyForKafka(String exceptionId, String tradeId, Integer tradeVersion,
+                                           String sourceReasonCode, String sourceDetails,
+                                           String payloadHash, long fencingToken,
+                                           BooleanSupplier claimCurrent) {
+        final int maxAttempts = 8;
+        for (int attempt = 0; attempt < maxAttempts; attempt++) {
+            assertClassificationClaim(claimCurrent);
+            TradeException exception = repository.findOptionalById(exceptionId);
+            if (exception == null) {
+                throw new TransientIngestionException("Exception document is not yet available for classification.",
+                        com.capstone.events.Stages.CLASSIFICATION);
+            }
+            if (!Objects.equals(exception.getTradeId(), tradeId)
+                    || !Objects.equals(exception.getTradeVersion(), tradeVersion)
+                    || sourceReasonCode == null || sourceReasonCode.isBlank()
+                    || sourceDetails == null || sourceDetails.isBlank()) {
+                throw new PermanentIngestionException("exception.created does not match its persisted exception.",
+                        com.capstone.events.Stages.CLASSIFICATION);
+            }
+            Classification result = classify(exception.getEvidence() == null
+                    ? List.of(exception.getDescription() == null ? "" : exception.getDescription())
+                    : exception.getEvidence());
+            if (exception.getClassificationPayloadHash() != null) {
+                if (!Objects.equals(exception.getClassificationPayloadHash(), payloadHash)
+                        || !Objects.equals(exception.getSourceReasonCode(), sourceReasonCode)
+                        || !Objects.equals(exception.getSourceDetails(), sourceDetails)
+                        || !Objects.equals(exception.getOwnerQueue(), result.ownerQueue())
+                        || !Objects.equals(exception.getRecommendedAction(), result.action())
+                        || exception.getPriority() != result.priority()) {
+                    throw new PermanentIngestionException("Persisted exception classification conflicts with this event.",
+                            com.capstone.events.Stages.CLASSIFICATION);
+                }
+                return exception;
+            }
+            Long previousFence = exception.getClassificationFencingToken();
+            if (previousFence != null && previousFence > fencingToken) {
+                throw new TransientIngestionException("A newer classification fencing token is persisted.",
+                        com.capstone.events.Stages.CLASSIFICATION);
+            }
+            exception.setOwnerQueue(result.ownerQueue());
+            exception.setRecommendedAction(result.action());
+            exception.setPriority(result.priority());
+            exception.setClassificationPayloadHash(payloadHash);
+            exception.setClassificationFencingToken(fencingToken);
+            exception.setSourceReasonCode(sourceReasonCode);
+            exception.setSourceDetails(sourceDetails);
+            exception.setUpdatedAt(Instant.now());
+            assertClassificationClaim(claimCurrent);
+            try { return repository.save(exception); }
+            catch (RestClientResponseException conflict) {
+                if (conflict.getStatusCode().value() != 409) throw conflict;
+                // Re-read and revalidate the deterministic result and fencing token on the next attempt.
+            }
+        }
+        throw new TransientIngestionException("Repeated CouchDB conflicts while classifying exception.",
+                com.capstone.events.Stages.CLASSIFICATION);
+    }
+
+    private static void assertClassificationClaim(BooleanSupplier claimCurrent) {
+        if (claimCurrent == null || !claimCurrent.getAsBoolean()) {
+            throw new TransientIngestionException("Classification claim is stale or its lease renewal failed.",
+                    com.capstone.events.Stages.CLASSIFICATION);
         }
     }
 
