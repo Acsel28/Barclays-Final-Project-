@@ -56,6 +56,8 @@ class TradeContractTermsJsonTests {
         String json = objectMapper.writeValueAsString(legacy);
 
         assertThat(objectMapper.readTree(json).has("contractTradeDetails")).isFalse();
+        assertThat(objectMapper.readTree(json).has("enrichmentFencingToken")).isFalse();
+        assertThat(objectMapper.readTree(json).has("enrichmentPayloadHash")).isFalse();
         assertThat(legacy.canonicalTerms().source()).isEqualTo(Trade.TradeTermsSource.LEGACY_REST);
         assertThat(legacy.canonicalTerms().legacyTerms()).isSameAs(details);
         assertThat(legacy.canonicalTerms().contractTerms()).isNull();

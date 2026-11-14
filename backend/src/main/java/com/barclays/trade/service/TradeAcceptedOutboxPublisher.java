@@ -19,7 +19,7 @@ import java.time.Duration;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/** Bounded CouchDB scan and at-least-once publisher for the embedded trade.accepted intents. */
+/** Bounded CouchDB scan and at-least-once publisher for embedded trade pipeline outbox intents. */
 @Component
 @ConditionalOnProperty(prefix = "app.outbox", name = "enabled", havingValue = "true", matchIfMissing = true)
 public class TradeAcceptedOutboxPublisher {
@@ -65,14 +65,15 @@ public class TradeAcceptedOutboxPublisher {
 
     private void publish(Trade trade, Trade.OutboxIntent intent) {
         try {
-            if (!Topics.TRADE_ACCEPTED.equals(intent.getTopic()) || intent.getKey() == null
+            if (!(Topics.TRADE_ACCEPTED.equals(intent.getTopic()) || Topics.TRADE_ENRICHED.equals(intent.getTopic()))
+                    || intent.getKey() == null
                     || !intent.getKey().equals(trade.getTradeId())) {
-                throw new IllegalStateException("Outbox intent does not match the frozen trade.accepted destination/key.");
+                throw new IllegalStateException("Outbox intent does not match an allowed trade topic/key.");
             }
             RecordHeaders headers = new RecordHeaders();
             intent.getHeaders().forEach((name, value) -> headers.add(new RecordHeader(name,
                     value.getBytes(StandardCharsets.UTF_8))));
-            ProducerRecord<String, String> record = new ProducerRecord<>(Topics.TRADE_ACCEPTED,
+            ProducerRecord<String, String> record = new ProducerRecord<>(intent.getTopic(),
                     null, intent.getKey(), intent.getPayload(), headers);
             kafka.send(record).get(sendTimeout.toMillis(), TimeUnit.MILLISECONDS);
             outbox.markPublished(trade.getTradeId(), intent.getEventId());

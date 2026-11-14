@@ -79,13 +79,13 @@ public class KafkaIngestionConfig {
         add(headers, EventHeaders.ORIGINAL_PARTITION, Integer.toString(record.partition()));
         add(headers, EventHeaders.ORIGINAL_OFFSET, Long.toString(record.offset()));
         add(headers, EventHeaders.FAILED_BY_SERVICE, "trade-backend");
-        add(headers, EventHeaders.FAILED_STAGE, Stages.INGESTION);
+        add(headers, EventHeaders.FAILED_STAGE, failedStage(failure));
         add(headers, "kafka_dlt-original-topic", record.topic());
         add(headers, "kafka_dlt-original-partition", Integer.toString(record.partition()));
         add(headers, "kafka_dlt-original-offset", Long.toString(record.offset()));
         add(headers, "kafka_dlt-original-timestamp", Long.toString(record.timestamp()));
         add(headers, "kafka_dlt-original-timestamp-type", record.timestampType().name());
-        add(headers, "kafka_dlt-original-consumer-group", "ingestion-group");
+        add(headers, "kafka_dlt-original-consumer-group", consumerGroup(failedStage(failure)));
         add(headers, "kafka_dlt-exception-fqcn", diagnostic.getClass().getName());
         add(headers, "kafka_dlt-exception-cause-fqcn", rootCause(failure).getClass().getName());
         add(headers, "kafka_dlt-exception-message", truncate(diagnostic.getMessage()));
@@ -108,6 +108,20 @@ public class KafkaIngestionConfig {
             if (current instanceof PermanentIngestionException) return true;
         }
         return false;
+    }
+
+    private static String failedStage(Throwable failure) {
+        for (Throwable current = failure; current != null; current = current.getCause()) {
+            if (current instanceof PermanentIngestionException permanent) return permanent.failedStage();
+            if (current instanceof com.barclays.trade.service.TransientIngestionException transientFailure) {
+                return transientFailure.failedStage();
+            }
+        }
+        return Stages.INGESTION;
+    }
+
+    private static String consumerGroup(String stage) {
+        return Stages.ENRICHMENT.equals(stage) ? "enrichment-group" : "ingestion-group";
     }
 
     private static Throwable rootCause(Throwable failure) {

@@ -49,6 +49,28 @@ class TradeOutboxTests {
         verify(outbox, never()).recordFailure(anyString(), anyString(), anyString());
     }
 
+    @Test void sharedPublisherAlsoPublishesEnrichmentIntentToTradeEnriched() {
+        Trade trade = tradeWithRevision(null);
+        Trade.OutboxIntent intent = trade.getOutbox().getFirst();
+        intent.setTopic(Topics.TRADE_ENRICHED);
+        intent.setEventId("message-1::ENRICHMENT::trade.enriched");
+        intent.setPayload("{\"messageHeader\":{},\"trade\":{},\"enrichment\":{}}");
+        intent.setHeaders(Map.of(EventHeaders.STAGE, Stages.ENRICHMENT,
+                EventHeaders.MESSAGE_ID, "message-1"));
+        when(trades.findPage(null, 10)).thenReturn(new TradeRepository.Page(List.of(trade), "trade-1", true));
+        when(kafka.send(any(ProducerRecord.class))).thenReturn(CompletableFuture.completedFuture(null));
+
+        new TradeAcceptedOutboxPublisher(trades, outbox, kafka, 10, java.time.Duration.ofSeconds(1)).poll();
+
+        ArgumentCaptor<ProducerRecord<String, String>> sent = ArgumentCaptor.forClass(ProducerRecord.class);
+        verify(kafka).send(sent.capture());
+        assertThat(sent.getValue().topic()).isEqualTo(Topics.TRADE_ENRICHED);
+        assertThat(sent.getValue().key()).isEqualTo("trade-1");
+        assertThat(new String(sent.getValue().headers().lastHeader(EventHeaders.STAGE).value()))
+                .isEqualTo(Stages.ENRICHMENT);
+        verify(outbox).markPublished("trade-1", "message-1::ENRICHMENT::trade.enriched");
+    }
+
     @Test void failedSendLeavesIntentPendingAndRecordsDiagnostic() {
         Trade trade = trade();
         when(trades.findPage(null, 10)).thenReturn(new TradeRepository.Page(List.of(trade), "trade-1", true));

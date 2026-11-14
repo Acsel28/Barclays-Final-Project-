@@ -27,6 +27,8 @@ public class Trade extends CouchDocument {
     private TradeMessage.Trade contractTradeDetails;
     private TradeStatus status;
     private List<String> enrichmentNotes;
+    private Long enrichmentFencingToken;
+    private String enrichmentPayloadHash;
     private Instant receivedAt;
     private Instant updatedAt;
     private List<OutboxIntent> outbox;
@@ -105,6 +107,12 @@ public class Trade extends CouchDocument {
     public void setStatus(TradeStatus status) { this.status = status; }
     public List<String> getEnrichmentNotes() { return enrichmentNotes; }
     public void setEnrichmentNotes(List<String> enrichmentNotes) { this.enrichmentNotes = enrichmentNotes; }
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public Long getEnrichmentFencingToken() { return enrichmentFencingToken; }
+    public void setEnrichmentFencingToken(Long value) { enrichmentFencingToken = value; }
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public String getEnrichmentPayloadHash() { return enrichmentPayloadHash; }
+    public void setEnrichmentPayloadHash(String value) { enrichmentPayloadHash = value; }
     public Instant getReceivedAt() { return receivedAt; }
     public void setReceivedAt(Instant receivedAt) { this.receivedAt = receivedAt; }
     public Instant getUpdatedAt() { return updatedAt; }

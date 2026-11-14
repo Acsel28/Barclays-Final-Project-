@@ -2,6 +2,7 @@ package com.barclays.trade.config;
 
 import com.barclays.trade.service.PermanentIngestionException;
 import com.capstone.events.EventHeaders;
+import com.capstone.events.Stages;
 import com.capstone.events.Topics;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.producer.ProducerRecord;
@@ -121,6 +122,20 @@ class KafkaIngestionConfigTests {
                         new IllegalStateException("processing failed")))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Could not durably publish");
+    }
+
+    @Test void enrichmentFailuresCarryEnrichmentStageIntoDlqDiagnostics() {
+        @SuppressWarnings("unchecked") KafkaTemplate<String, String> kafka = mock(KafkaTemplate.class);
+        when(kafka.send(any(ProducerRecord.class))).thenReturn(CompletableFuture.completedFuture(null));
+        ConsumerRecord<String, String> source = new ConsumerRecord<>("trade.accepted", 0, 7,
+                "trade-7", "payload");
+
+        KafkaIngestionConfig.deadLetterRecoverer(kafka).accept(source,
+                new PermanentIngestionException("bad enrichment event", Stages.ENRICHMENT));
+
+        var dlq = sent(kafka);
+        assertThat(text(dlq, EventHeaders.FAILED_STAGE)).isEqualTo(Stages.ENRICHMENT);
+        assertThat(text(dlq, "kafka_dlt-original-consumer-group")).isEqualTo("enrichment-group");
     }
 
     @SuppressWarnings("unchecked")
