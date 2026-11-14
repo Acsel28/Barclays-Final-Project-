@@ -33,6 +33,12 @@ public class Trade extends CouchDocument {
     private List<String> stpValidationReasons;
     private Long stpValidationFencingToken;
     private String stpValidationPayloadHash;
+    private String confirmationId;
+    private String confirmationPayloadHash;
+    private Long confirmationFencingToken;
+    private String exceptionPayloadHash;
+    private String exceptionId;
+    private Long exceptionFencingToken;
     private Instant receivedAt;
     private Instant updatedAt;
     private List<OutboxIntent> outbox;
@@ -129,6 +135,24 @@ public class Trade extends CouchDocument {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public String getStpValidationPayloadHash() { return stpValidationPayloadHash; }
     public void setStpValidationPayloadHash(String value) { stpValidationPayloadHash = value; }
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public String getConfirmationId() { return confirmationId; }
+    public void setConfirmationId(String value) { confirmationId = value; }
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public String getConfirmationPayloadHash() { return confirmationPayloadHash; }
+    public void setConfirmationPayloadHash(String value) { confirmationPayloadHash = value; }
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public Long getConfirmationFencingToken() { return confirmationFencingToken; }
+    public void setConfirmationFencingToken(Long value) { confirmationFencingToken = value; }
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public String getExceptionPayloadHash() { return exceptionPayloadHash; }
+    public void setExceptionPayloadHash(String value) { exceptionPayloadHash = value; }
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public String getExceptionId() { return exceptionId; }
+    public void setExceptionId(String value) { exceptionId = value; }
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public Long getExceptionFencingToken() { return exceptionFencingToken; }
+    public void setExceptionFencingToken(Long value) { exceptionFencingToken = value; }
     public Instant getReceivedAt() { return receivedAt; }
     public void setReceivedAt(Instant receivedAt) { this.receivedAt = receivedAt; }
     public Instant getUpdatedAt() { return updatedAt; }

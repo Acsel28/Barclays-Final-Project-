@@ -176,6 +176,8 @@ Confirmation service reads only `PASS`. Exception service reads only `FAIL`. Eac
 
 Allowed `category` values (MVP, 6 minimum): `MISSING_ECONOMIC_DATA`, `MISSING_REFERENCE_DATA`, `TEMPLATE_ISSUE`, `BUSINESS_RULE_FAILURE`, `TECHNICAL_PROCESSING_FAILURE`, `COUNTERPARTY_MATCHING_DISPUTE`.
 
+**PROPOSED backend mapping note (does not approve or freeze this schema):** `MISSING_STATIC_REFERENCE_DATA` maps to `MISSING_REFERENCE_DATA`. The existing backend categories `INVALID_TRADE_DATA`, `PROCESSING_DELAY`, `CURRENCY_AMOUNT_DISCREPANCY`, `DOCUMENTATION_ISSUE`, `COMPLIANCE_REVIEW`, and `WORKFLOW_INCONSISTENCY` map to the defined generic `BUSINESS_RULE_FAILURE` wire category; their exact internal category is retained as an `Internal category=<name>;` prefix in the existing `details` field. The team must confirm or edit this mapping before treating §4.4 as approved.
+
 IDs are deterministic: `exceptionId = EXC-<tradeId>-<tradeVersion>-<category>`, `workItemId = WI-<exceptionId>`. Reprocessing the same input MUST produce the same IDs so M5 upserts instead of duplicating.
 
 ### 4.5 `exception.classified`, `workitem.linked`, `manual.review.required` (PROPOSED, M4 to define)

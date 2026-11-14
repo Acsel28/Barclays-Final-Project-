@@ -123,6 +123,8 @@ public class KafkaIngestionConfig {
     private static String consumerGroup(String stage) {
         if (Stages.ENRICHMENT.equals(stage)) return "enrichment-group";
         if (Stages.STP_VALIDATION.equals(stage)) return "stp-group";
+        if (Stages.CONFIRMATION.equals(stage)) return "confirmation-group";
+        if (Stages.EXCEPTION_CREATION.equals(stage)) return "exception-group";
         return "ingestion-group";
     }
 

@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.*;
+import org.springframework.web.client.RestClientResponseException;
 import static com.barclays.trade.service.AnalyticsData.*;
 
 @Service
@@ -90,5 +91,57 @@ public class ExceptionService {
             if (existing.getStatus()==ExceptionStatus.OPEN || existing.getStatus()==ExceptionStatus.IN_PROGRESS) return existing;
             throw conflict;
         }
+    }
+
+    /** Deterministic Kafka STP path; the REST create method above retains its existing semantics. */
+    public TradeException createForKafka(String tradeId, int tradeVersion, List<String> reasons, long fencingToken,
+                                         String payloadHash, java.util.function.BooleanSupplier claimCurrent) {
+        String issue = canonical(reasons);
+        if (tradeId == null || tradeId.isBlank() || tradeVersion < 1 || issue.isBlank()
+                || payloadHash == null || payloadHash.isBlank()) {
+            throw new IllegalArgumentException("Trade version, exception evidence and payload hash are required.");
+        }
+        // Reuse existing category selection; queue, priority and remediation belong to the later classifier.
+        Classification classification = classify(reasons);
+        String wireCategory = ExceptionCategoryWireMapper.map(classification.category()).wireCategory();
+        String id = "EXC-" + tradeId + "-" + tradeVersion + "-" + wireCategory;
+        TradeException existing = repository.findOptionalById(id);
+        if (existing != null) return verifyKafkaException(existing, payloadHash, issue, fencingToken);
+
+        TradeException exception = new TradeException();
+        exception.setId(id);
+        exception.setExceptionId(id);
+        exception.setTradeId(tradeId);
+        exception.setTradeVersion(tradeVersion);
+        exception.setPayloadHash(payloadHash);
+        exception.setFencingToken(fencingToken);
+        exception.setEvidence(List.copyOf(reasons));
+        exception.setDescription(String.join("; ", reasons));
+        exception.setCategory(classification.category());
+        exception.setCreatedAt(Instant.now());
+        exception.setUpdatedAt(exception.getCreatedAt());
+        if (!claimCurrent.getAsBoolean()) throw new TransientIngestionException("Exception lease is stale.",
+                com.capstone.events.Stages.EXCEPTION_CREATION);
+        try { return repository.save(exception); }
+        catch (RestClientResponseException conflict) {
+            if (conflict.getStatusCode().value() != 409) throw conflict;
+            TradeException winner = repository.findOptionalById(id);
+            if (winner == null) throw conflict;
+            return verifyKafkaException(winner, payloadHash, issue, fencingToken);
+        }
+    }
+
+    private static TradeException verifyKafkaException(TradeException existing, String hash, String issue,
+                                                        long fencingToken) {
+        String stored = existing.getEvidence() == null ? "" : canonical(existing.getEvidence());
+        if (!Objects.equals(existing.getPayloadHash(), hash) || !stored.equals(issue)) {
+            throw new PermanentIngestionException("Deterministic exception ID already contains different STP evidence.",
+                    com.capstone.events.Stages.EXCEPTION_CREATION);
+        }
+        if (existing.getFencingToken() != null && existing.getFencingToken() > fencingToken) {
+            throw new TransientIngestionException("A newer exception fencing token is already persisted.",
+                    com.capstone.events.Stages.EXCEPTION_CREATION);
+        }
+        return existing;
     }
 }

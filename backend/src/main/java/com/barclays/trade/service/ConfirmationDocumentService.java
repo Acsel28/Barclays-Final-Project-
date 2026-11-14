@@ -32,10 +32,10 @@ public class ConfirmationDocumentService {
         Confirmation confirmation = confirmations.findById(confirmationId);
         if (confirmation == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Confirmation not found.");
         var trade = trades.findById(confirmation.getTradeId());
-        if (trade == null || trade.getTradeDetails() == null) {
+        var contractTerms = confirmation.getContractTermsSnapshot();
+        if (trade == null || (contractTerms == null && trade.getTradeDetails() == null)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Related trade details are unavailable.");
         }
-        var details = trade.getTradeDetails();
         try (var pdf = new PDDocument(); var output = new ByteArrayOutputStream()) {
             pdf.getDocumentInformation().setTitle("Trade Confirmation - " + confirmationId);
             pdf.getDocumentInformation().setAuthor("Barclays Trade Operations");
@@ -43,42 +43,13 @@ public class ConfirmationDocumentService {
                 layout.section("Confirmation Reference");
                 layout.row("Confirmation ID", confirmation.getConfirmationId());
                 layout.row("Trade ID", confirmation.getTradeId());
-                layout.row("Source trade ID", trade.getSourceSystemTradeId());
+                layout.row("Source trade ID", contractTerms == null ? trade.getSourceSystemTradeId() : contractTerms.sourceSystemTradeId());
                 layout.row("Template", confirmation.getTemplateId());
                 layout.row("Confirmation status", confirmation.getStatus());
                 layout.row("Generated at (UTC)", confirmation.getGeneratedAt());
 
-                layout.section("Parties");
-                if (details.parties() == null || details.parties().isEmpty()) layout.row("Parties", null);
-                else for (var party : details.parties()) layout.row(party.partyRole(), party.partyId());
-
-                layout.section("Transaction Details");
-                layout.row("Product type", trade.getProductType());
-                layout.row("Trade date", details.tradeDate());
-                layout.row("Effective date", details.effectiveDate());
-                layout.row("Maturity date", details.maturityDate());
-                layout.row("Correlation ID", trade.getCorrelationId());
-
-                layout.section("Economic Terms");
-                var economics = details.economics();
-                if (economics == null) layout.row("Economic terms", null);
-                else {
-                    layout.row("Notional amount", amount(economics.notionalAmount(), economics.notionalCurrency()));
-                    layout.row("Direction", economics.buySell());
-                    layout.row("Option type", economics.optionType());
-                    layout.row("Strike", economics.strike() == null ? null : BigDecimal.valueOf(economics.strike()).toPlainString());
-                    layout.row("Underlier", economics.underlier());
-                    layout.row("Premium", amount(economics.premiumAmount(), economics.premiumCurrency()));
-                }
-
-                layout.section("Non-Economic Terms");
-                var terms = details.nonEconomicTerms();
-                if (terms == null) layout.row("Non-economic terms", null);
-                else {
-                    layout.row("Jurisdiction", terms.jurisdiction());
-                    layout.row("Confirmation method", terms.confirmationMethod());
-                    layout.row("Template hint", terms.templateHint());
-                }
+                if (contractTerms != null) renderContractTerms(layout, trade, confirmation, contractTerms);
+                else renderLegacyTerms(layout, trade);
                 if (confirmation.getContent() != null && !confirmation.getContent().isBlank()) {
                     layout.section("Stored Confirmation Text");
                     layout.paragraph(confirmation.getContent());
@@ -95,6 +66,77 @@ public class ConfirmationDocumentService {
         format.setMinimumFractionDigits(2);
         format.setMaximumFractionDigits(8);
         return format.format(amount) + (currency == null ? "" : " " + currency);
+    }
+
+    private static void renderContractTerms(Layout layout, com.barclays.trade.model.Trade trade,
+                                            Confirmation confirmation,
+                                            com.capstone.events.model.TradeMessage.Trade terms) throws IOException {
+        layout.section("Parties");
+        if (terms.parties() == null || terms.parties().isEmpty()) layout.row("Parties", null);
+        else for (var party : terms.parties()) layout.row(party.partyRole(), party.partyId());
+        layout.section("Transaction Details");
+        layout.row("Product type", terms.productType());
+        layout.row("Trade date", terms.tradeDate());
+        layout.row("Effective date", terms.effectiveDate());
+        layout.row("Maturity date", terms.maturityDate());
+        layout.row("Trade version", confirmation.getTradeVersion());
+        layout.row("Correlation ID", trade.getCorrelationId());
+        layout.section("Economic Terms");
+        var economics = terms.economics();
+        if (economics == null) layout.row("Economic terms", null);
+        else {
+            layout.row("Notional amount", amount(economics.notionalAmount(), economics.notionalCurrency()));
+            layout.row("Direction", economics.buySell());
+            layout.row("Option type", economics.optionType());
+            layout.row("Strike", economics.strike() == null ? null : economics.strike().toPlainString());
+            layout.row("Underlier", economics.underlier());
+            layout.row("Premium", amount(economics.premiumAmount(), economics.premiumCurrency()));
+        }
+        layout.section("Non-Economic Terms");
+        var nonEconomic = terms.nonEconomicTerms();
+        if (nonEconomic == null) layout.row("Non-economic terms", null);
+        else {
+            layout.row("Jurisdiction", nonEconomic.jurisdiction());
+            layout.row("Confirmation method", nonEconomic.confirmationMethod());
+            layout.row("Template hint", nonEconomic.templateHint());
+        }
+    }
+
+    private static void renderLegacyTerms(Layout layout, com.barclays.trade.model.Trade trade) throws IOException {
+        var details = trade.getTradeDetails();
+        layout.section("Parties");
+        if (details.parties() == null || details.parties().isEmpty()) layout.row("Parties", null);
+        else for (var party : details.parties()) layout.row(party.partyRole(), party.partyId());
+        layout.section("Transaction Details");
+        layout.row("Product type", trade.getProductType());
+        layout.row("Trade date", details.tradeDate());
+        layout.row("Effective date", details.effectiveDate());
+        layout.row("Maturity date", details.maturityDate());
+        layout.row("Correlation ID", trade.getCorrelationId());
+        layout.section("Economic Terms");
+        var economics = details.economics();
+        if (economics == null) layout.row("Economic terms", null);
+        else {
+            layout.row("Notional amount", amount(economics.notionalAmount(), economics.notionalCurrency()));
+            layout.row("Direction", economics.buySell());
+            layout.row("Option type", economics.optionType());
+            layout.row("Strike", economics.strike() == null ? null : BigDecimal.valueOf(economics.strike()).toPlainString());
+            layout.row("Underlier", economics.underlier());
+            layout.row("Premium", amount(economics.premiumAmount(), economics.premiumCurrency()));
+        }
+        layout.section("Non-Economic Terms");
+        var terms = details.nonEconomicTerms();
+        if (terms == null) layout.row("Non-economic terms", null);
+        else {
+            layout.row("Jurisdiction", terms.jurisdiction());
+            layout.row("Confirmation method", terms.confirmationMethod());
+            layout.row("Template hint", terms.templateHint());
+        }
+    }
+
+    private static String amount(BigDecimal amount, String currency) {
+        if (amount == null) return null;
+        return amount.toPlainString() + (currency == null ? "" : " " + currency);
     }
 
     /** A4 layout with wrapped rows, section bands, continuation pages and page numbers. */

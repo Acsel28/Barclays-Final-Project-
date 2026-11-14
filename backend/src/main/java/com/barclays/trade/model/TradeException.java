@@ -5,11 +5,15 @@ import com.barclays.trade.enums.ExceptionStatus;
 import com.barclays.trade.enums.Priority;
 import java.time.Instant;
 import java.util.List;
+import com.fasterxml.jackson.annotation.JsonInclude;
 
 public class TradeException extends CouchDocument {
     private String documentType = "exceptions";
     private String exceptionId;
     private String tradeId;
+    private Integer tradeVersion;
+    private Long fencingToken;
+    private String payloadHash;
     private ExceptionCategory category;
     private String subCategory;
     private String description;
@@ -25,6 +29,15 @@ public class TradeException extends CouchDocument {
     public void setExceptionId(String exceptionId) { this.exceptionId = exceptionId; }
     public String getTradeId() { return tradeId; }
     public void setTradeId(String tradeId) { this.tradeId = tradeId; }
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public Integer getTradeVersion() { return tradeVersion; }
+    public void setTradeVersion(Integer value) { tradeVersion = value; }
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public Long getFencingToken() { return fencingToken; }
+    public void setFencingToken(Long value) { fencingToken = value; }
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public String getPayloadHash() { return payloadHash; }
+    public void setPayloadHash(String value) { payloadHash = value; }
     public ExceptionCategory getCategory() { return category; }
     public void setCategory(ExceptionCategory category) { this.category = category; }
     public String getSubCategory() { return subCategory; }

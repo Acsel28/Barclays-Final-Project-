@@ -8,6 +8,7 @@ import org.springframework.core.env.Environment;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(properties = {
+        "spring.kafka.listener.auto-startup=false",
         "app.couchdb.username=test-user",
         "app.couchdb.password=test-password",
         "KAFKA_BOOTSTRAP_SERVERS=broker-one:9092,broker-two:9092",

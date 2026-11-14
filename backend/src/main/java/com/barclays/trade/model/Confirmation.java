@@ -1,5 +1,7 @@
 package com.barclays.trade.model;
 
+import com.capstone.events.model.TradeMessage;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
 
 public class Confirmation extends CouchDocument {
@@ -10,6 +12,9 @@ public class Confirmation extends CouchDocument {
     private String status;
     private String content;
     private Instant generatedAt;
+    private Integer tradeVersion;
+    private String format;
+    private TradeMessage.Trade contractTermsSnapshot;
 
     public String getDocumentType() { return documentType; }
     public String getConfirmationId() { return confirmationId; }
@@ -24,4 +29,13 @@ public class Confirmation extends CouchDocument {
     public void setContent(String content) { this.content = content; }
     public Instant getGeneratedAt() { return generatedAt; }
     public void setGeneratedAt(Instant generatedAt) { this.generatedAt = generatedAt; }
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public Integer getTradeVersion() { return tradeVersion; }
+    public void setTradeVersion(Integer value) { tradeVersion = value; }
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public String getFormat() { return format; }
+    public void setFormat(String value) { format = value; }
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public TradeMessage.Trade getContractTermsSnapshot() { return contractTermsSnapshot; }
+    public void setContractTermsSnapshot(TradeMessage.Trade value) { contractTermsSnapshot = value; }
 }

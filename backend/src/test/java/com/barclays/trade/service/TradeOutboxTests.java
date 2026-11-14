@@ -141,6 +141,21 @@ class TradeOutboxTests {
                 .isEqualTo(Trade.OutboxIntent.Status.PUBLISHED);
     }
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {Topics.CONFIRMATION_GENERATED, Topics.EXCEPTION_CREATED})
+    void publishesDecisionIntentsThroughExistingAcknowledgedPublisher(String topic) {
+        Trade trade = trade();
+        trade.getOutbox().getFirst().setTopic(topic);
+        when(trades.findPage(null, 10)).thenReturn(new TradeRepository.Page(List.of(trade), "trade-1", true));
+        when(kafka.send(any(ProducerRecord.class))).thenReturn(CompletableFuture.completedFuture(null));
+        new TradeAcceptedOutboxPublisher(trades, outbox, kafka, 10, java.time.Duration.ofSeconds(1)).poll();
+        ArgumentCaptor<ProducerRecord<String, String>> sent = ArgumentCaptor.forClass(ProducerRecord.class);
+        verify(kafka).send(sent.capture());
+        assertThat(sent.getValue().topic()).isEqualTo(topic);
+        assertThat(sent.getValue().key()).isEqualTo("trade-1");
+        verify(outbox).markPublished("trade-1", "event-1");
+    }
+
     private static Trade trade() {
         Trade trade = tradeWithRevision(null);
         Trade.OutboxIntent intent = trade.getOutbox().getFirst();

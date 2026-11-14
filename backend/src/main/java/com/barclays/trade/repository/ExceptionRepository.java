@@ -4,6 +4,7 @@ import com.barclays.trade.model.TradeException;
 import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Map;
+import org.springframework.web.client.RestClientResponseException;
 
 @Repository
 public class ExceptionRepository {
@@ -20,6 +21,14 @@ public class ExceptionRepository {
 
     public TradeException findById(String id) {
         return couchDb.findById(DATABASE, id, TradeException.class);
+    }
+
+    public TradeException findOptionalById(String id) {
+        try { return couchDb.findById(DATABASE, id, TradeException.class); }
+        catch (RestClientResponseException exception) {
+            if (exception.getStatusCode().value() == 404) return null;
+            throw exception;
+        }
     }
 
     public List<Map<String, Object>> findAll() {
