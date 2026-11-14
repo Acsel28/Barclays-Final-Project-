@@ -1,0 +1,88 @@
+package com.barclays.trade.service;
+
+import com.barclays.trade.model.Trade;
+import com.barclays.trade.repository.TradeRepository;
+import com.capstone.events.Topics;
+import org.apache.kafka.clients.producer.ProducerRecord;
+import org.apache.kafka.common.header.internals.RecordHeader;
+import org.apache.kafka.common.header.internals.RecordHeaders;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+/** Bounded CouchDB scan and at-least-once publisher for the embedded trade.accepted intents. */
+@Component
+@ConditionalOnProperty(prefix = "app.outbox", name = "enabled", havingValue = "true", matchIfMissing = true)
+public class TradeAcceptedOutboxPublisher {
+    private static final Logger log = LoggerFactory.getLogger(TradeAcceptedOutboxPublisher.class);
+    private final TradeRepository trades;
+    private final TradeOutboxService outbox;
+    private final KafkaTemplate<String, String> kafka;
+    private final int batchSize;
+    private final Duration sendTimeout;
+    private final AtomicBoolean polling = new AtomicBoolean();
+    private String cursor;
+
+    public TradeAcceptedOutboxPublisher(TradeRepository trades, TradeOutboxService outbox,
+                                        KafkaTemplate<String, String> kafka,
+                                        @Value("${app.outbox.batch-size:100}") int batchSize,
+                                        @Value("${app.outbox.send-timeout:10s}") Duration sendTimeout) {
+        if (batchSize < 1) throw new IllegalArgumentException("Outbox batch size must be positive.");
+        this.trades = trades;
+        this.outbox = outbox;
+        this.kafka = kafka;
+        this.batchSize = batchSize;
+        this.sendTimeout = sendTimeout;
+    }
+
+    @Scheduled(fixedDelayString = "${app.outbox.poll-interval:5s}")
+    public void poll() {
+        if (!polling.compareAndSet(false, true)) return;
+        try {
+            TradeRepository.Page page = trades.findPage(cursor, batchSize);
+            for (Trade trade : page.trades()) {
+                if (trade.getOutbox() == null) continue;
+                for (Trade.OutboxIntent intent : trade.getOutbox()) {
+                    if (intent.getStatus() == Trade.OutboxIntent.Status.PENDING) publish(trade, intent);
+                }
+            }
+            cursor = page.exhausted() ? null : page.lastId();
+        } catch (RuntimeException failure) {
+            log.warn("Outbox scan failed; pending intents will be retried: {}", failure.toString());
+        } finally {
+            polling.set(false);
+        }
+    }
+
+    private void publish(Trade trade, Trade.OutboxIntent intent) {
+        try {
+            if (!Topics.TRADE_ACCEPTED.equals(intent.getTopic()) || intent.getKey() == null
+                    || !intent.getKey().equals(trade.getTradeId())) {
+                throw new IllegalStateException("Outbox intent does not match the frozen trade.accepted destination/key.");
+            }
+            RecordHeaders headers = new RecordHeaders();
+            intent.getHeaders().forEach((name, value) -> headers.add(new RecordHeader(name,
+                    value.getBytes(StandardCharsets.UTF_8))));
+            ProducerRecord<String, String> record = new ProducerRecord<>(Topics.TRADE_ACCEPTED,
+                    null, intent.getKey(), intent.getPayload(), headers);
+            kafka.send(record).get(sendTimeout.toMillis(), TimeUnit.MILLISECONDS);
+            outbox.markPublished(trade.getTradeId(), intent.getEventId());
+        } catch (Exception failure) {
+            try { outbox.recordFailure(trade.getTradeId(), intent.getEventId(), failure.toString()); }
+            catch (RuntimeException persistenceFailure) {
+                log.warn("Could not record outbox publication failure eventId={}: {}",
+                        intent.getEventId(), persistenceFailure.toString());
+            }
+            log.warn("Outbox event remains pending eventId={}: {}", intent.getEventId(), failure.toString());
+        }
+    }
+}

@@ -7,6 +7,7 @@ import org.springframework.web.client.RestClient;
 
 import java.util.List;
 import java.util.Map;
+import java.util.ArrayList;
 
 @Repository
 public class CouchDbRepository {
@@ -80,5 +81,34 @@ public class CouchDbRepository {
                 .filter(java.util.Objects::nonNull)
                 .filter(doc -> !String.valueOf(doc.get("_id")).startsWith("_design/"))
                 .toList();
+    }
+
+    /** Bounded _all_docs page; the caller keeps the last id as a restart-safe scan cursor. */
+    public List<Map<String, Object>> findPage(String database, String startKey, int limit) {
+        if (limit < 1) throw new IllegalArgumentException("Page limit must be positive.");
+        Map<String, Object> response = client.get()
+                .uri(uriBuilder -> {
+                    var builder = uriBuilder.path("/{database}/_all_docs")
+                            .queryParam("include_docs", "true")
+                            .queryParam("limit", limit);
+                    if (startKey != null) builder.queryParam("startkey", jsonString(startKey)).queryParam("skip", 1);
+                    return builder.build(database);
+                })
+                .retrieve()
+                .body(Map.class);
+        if (response == null || !(response.get("rows") instanceof List<?> rows)) return List.of();
+        List<Map<String, Object>> documents = new ArrayList<>();
+        for (Object entry : rows) {
+            if (!(entry instanceof Map<?, ?> row) || !(row.get("doc") instanceof Map<?, ?> doc)) continue;
+            Object id = doc.get("_id");
+            if (id != null && !String.valueOf(id).startsWith("_design/")) {
+                documents.add((Map<String, Object>) doc);
+            }
+        }
+        return List.copyOf(documents);
+    }
+
+    private static String jsonString(String value) {
+        return "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
     }
 }

@@ -6,6 +6,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.barclays.trade.enums.TradeStatus;
 import java.time.Instant;
+import java.util.Map;
 import java.util.List;
 
 public class Trade extends CouchDocument {
@@ -15,6 +16,8 @@ public class Trade extends CouchDocument {
 
     private String documentType = "trades";
     private String messageId;
+    private String ingestionPayloadHash;
+    private Long ingestionFencingToken;
     private String correlationId;
     private String schemaVersion;
     private String tradeId;
@@ -26,10 +29,52 @@ public class Trade extends CouchDocument {
     private List<String> enrichmentNotes;
     private Instant receivedAt;
     private Instant updatedAt;
+    private List<OutboxIntent> outbox;
+
+    public static class OutboxIntent {
+        public enum Status { PENDING, PUBLISHED }
+        private String eventId;
+        private String topic;
+        private String key;
+        private String payload;
+        private Map<String, String> headers;
+        private Instant createdAt;
+        private Status status;
+        private int attemptCount;
+        private String lastDiagnostic;
+        private Instant publishedAt;
+
+        public String getEventId() { return eventId; }
+        public void setEventId(String value) { eventId = value; }
+        public String getTopic() { return topic; }
+        public void setTopic(String value) { topic = value; }
+        public String getKey() { return key; }
+        public void setKey(String value) { key = value; }
+        public String getPayload() { return payload; }
+        public void setPayload(String value) { payload = value; }
+        public Map<String, String> getHeaders() { return headers; }
+        public void setHeaders(Map<String, String> value) { headers = value; }
+        public Instant getCreatedAt() { return createdAt; }
+        public void setCreatedAt(Instant value) { createdAt = value; }
+        public Status getStatus() { return status; }
+        public void setStatus(Status value) { status = value; }
+        public int getAttemptCount() { return attemptCount; }
+        public void setAttemptCount(int value) { attemptCount = value; }
+        public String getLastDiagnostic() { return lastDiagnostic; }
+        public void setLastDiagnostic(String value) { lastDiagnostic = value; }
+        public Instant getPublishedAt() { return publishedAt; }
+        public void setPublishedAt(Instant value) { publishedAt = value; }
+    }
 
     public String getDocumentType() { return documentType; }
     public String getMessageId() { return messageId; }
     public void setMessageId(String messageId) { this.messageId = messageId; }
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public String getIngestionPayloadHash() { return ingestionPayloadHash; }
+    public void setIngestionPayloadHash(String value) { ingestionPayloadHash = value; }
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public Long getIngestionFencingToken() { return ingestionFencingToken; }
+    public void setIngestionFencingToken(Long value) { ingestionFencingToken = value; }
     public String getCorrelationId() { return correlationId; }
     public void setCorrelationId(String correlationId) { this.correlationId = correlationId; }
     public String getSchemaVersion() { return schemaVersion; }
@@ -64,4 +109,7 @@ public class Trade extends CouchDocument {
     public void setReceivedAt(Instant receivedAt) { this.receivedAt = receivedAt; }
     public Instant getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    public List<OutboxIntent> getOutbox() { return outbox; }
+    public void setOutbox(List<OutboxIntent> value) { outbox = value; }
 }

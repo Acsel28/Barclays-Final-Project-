@@ -1,0 +1,121 @@
+package com.barclays.trade.service;
+
+import com.barclays.trade.model.Trade;
+import com.barclays.trade.repository.TradeRepository;
+import com.capstone.events.EventHeaders;
+import com.capstone.events.Stages;
+import com.capstone.events.Topics;
+import org.apache.kafka.clients.producer.ProducerRecord;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.support.SendResult;
+import org.springframework.web.client.HttpClientErrorException;
+
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class TradeOutboxTests {
+    @Mock private TradeRepository trades;
+    @Mock private KafkaTemplate<String, String> kafka;
+    @Mock private TradeOutboxService outbox;
+
+    @Test void publisherSendsFrozenTopicKeyPayloadAndHeadersThenMarksPublished() {
+        Trade trade = trade();
+        when(trades.findPage(null, 10)).thenReturn(new TradeRepository.Page(List.of(trade), "trade-1", true));
+        when(kafka.send(any(ProducerRecord.class))).thenReturn(CompletableFuture.completedFuture(null));
+        TradeAcceptedOutboxPublisher publisher = new TradeAcceptedOutboxPublisher(trades, outbox, kafka, 10,
+                java.time.Duration.ofSeconds(1));
+
+        publisher.poll();
+
+        ArgumentCaptor<ProducerRecord<String, String>> sent = ArgumentCaptor.forClass(ProducerRecord.class);
+        verify(kafka).send(sent.capture());
+        assertThat(sent.getValue().topic()).isEqualTo(Topics.TRADE_ACCEPTED);
+        assertThat(sent.getValue().key()).isEqualTo("trade-1");
+        assertThat(sent.getValue().value()).isEqualTo("{\"messageHeader\":{},\"trade\":{}}");
+        assertThat(new String(sent.getValue().headers().lastHeader(EventHeaders.STAGE).value()))
+                .isEqualTo(Stages.INGESTION);
+        verify(outbox).markPublished("trade-1", "event-1");
+        verify(outbox, never()).recordFailure(anyString(), anyString(), anyString());
+    }
+
+    @Test void failedSendLeavesIntentPendingAndRecordsDiagnostic() {
+        Trade trade = trade();
+        when(trades.findPage(null, 10)).thenReturn(new TradeRepository.Page(List.of(trade), "trade-1", true));
+        CompletableFuture<SendResult<String, String>> failed = new CompletableFuture<>();
+        failed.completeExceptionally(new IllegalStateException("broker unavailable"));
+        when(kafka.send(any(ProducerRecord.class))).thenReturn(failed);
+        TradeAcceptedOutboxPublisher publisher = new TradeAcceptedOutboxPublisher(trades, outbox, kafka, 10,
+                java.time.Duration.ofMillis(10));
+
+        publisher.poll();
+
+        verify(outbox, never()).markPublished(anyString(), anyString());
+        verify(outbox).recordFailure(eq("trade-1"), eq("event-1"), contains("broker unavailable"));
+    }
+
+    @Test void restartRescansPendingIntentAndRetryUsesSameDeterministicIdentity() {
+        Trade trade = trade();
+        when(trades.findPage(null, 10)).thenReturn(new TradeRepository.Page(List.of(trade), "trade-1", true));
+        when(kafka.send(any(ProducerRecord.class))).thenReturn(CompletableFuture.completedFuture(null));
+        new TradeAcceptedOutboxPublisher(trades, outbox, kafka, 10, java.time.Duration.ofSeconds(1)).poll();
+        new TradeAcceptedOutboxPublisher(trades, outbox, kafka, 10, java.time.Duration.ofSeconds(1)).poll();
+
+        ArgumentCaptor<ProducerRecord<String, String>> records = ArgumentCaptor.forClass(ProducerRecord.class);
+        verify(kafka, times(2)).send(records.capture());
+        assertThat(records.getAllValues()).allSatisfy(record -> assertThat(record.key()).isEqualTo("trade-1"));
+        assertThat(records.getAllValues().get(0).headers().lastHeader(EventHeaders.MESSAGE_ID).value())
+                .isEqualTo(records.getAllValues().get(1).headers().lastHeader(EventHeaders.MESSAGE_ID).value());
+        verify(outbox, times(2)).markPublished("trade-1", "event-1");
+    }
+
+    @Test void outboxStatusUpdateReReadsLatestRevisionAfter409() {
+        Trade first = tradeWithRevision("1-first");
+        Trade latest = tradeWithRevision("2-latest");
+        when(trades.findById("trade-1")).thenReturn(first, latest);
+        when(trades.save(any(Trade.class))).thenThrow(new HttpClientErrorException(org.springframework.http.HttpStatus.CONFLICT))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        new TradeOutboxService(trades).markPublished("trade-1", "event-1");
+
+        ArgumentCaptor<Trade> saves = ArgumentCaptor.forClass(Trade.class);
+        verify(trades, times(2)).save(saves.capture());
+        assertThat(saves.getAllValues().get(0).getRev()).isEqualTo("1-first");
+        assertThat(saves.getAllValues().get(1).getRev()).isEqualTo("2-latest");
+        assertThat(saves.getAllValues().get(1).getOutbox().getFirst().getStatus())
+                .isEqualTo(Trade.OutboxIntent.Status.PUBLISHED);
+    }
+
+    private static Trade trade() {
+        Trade trade = tradeWithRevision(null);
+        Trade.OutboxIntent intent = trade.getOutbox().getFirst();
+        intent.setPayload("{\"messageHeader\":{},\"trade\":{}}");
+        intent.setHeaders(Map.of(EventHeaders.STAGE, Stages.INGESTION,
+                EventHeaders.MESSAGE_ID, "message-1"));
+        return trade;
+    }
+
+    private static Trade tradeWithRevision(String revision) {
+        Trade trade = new Trade();
+        trade.setId("trade-1");
+        trade.setRev(revision);
+        trade.setTradeId("trade-1");
+        Trade.OutboxIntent intent = new Trade.OutboxIntent();
+        intent.setEventId("event-1");
+        intent.setTopic(Topics.TRADE_ACCEPTED);
+        intent.setKey("trade-1");
+        intent.setStatus(Trade.OutboxIntent.Status.PENDING);
+        trade.setOutbox(List.of(intent));
+        return trade;
+    }
+}

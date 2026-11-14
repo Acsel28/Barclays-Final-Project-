@@ -2,16 +2,20 @@ package com.barclays.trade.repository;
 
 import com.barclays.trade.model.Trade;
 import org.springframework.stereotype.Repository;
+import tools.jackson.databind.ObjectMapper;
 import java.util.List;
 import java.util.Map;
+import org.springframework.web.client.RestClientResponseException;
 
 @Repository
 public class TradeRepository {
     private static final String DATABASE = "trades";
     private final CouchDbRepository couchDb;
+    private final ObjectMapper objectMapper;
 
-    public TradeRepository(CouchDbRepository couchDb) {
+    public TradeRepository(CouchDbRepository couchDb, ObjectMapper objectMapper) {
         this.couchDb = couchDb;
+        this.objectMapper = objectMapper;
     }
 
     public Trade save(Trade document) {
@@ -19,10 +23,24 @@ public class TradeRepository {
     }
 
     public Trade findById(String id) {
-        return couchDb.findById(DATABASE, id, Trade.class);
+        try {
+            return couchDb.findById(DATABASE, id, Trade.class);
+        } catch (RestClientResponseException exception) {
+            if (exception.getStatusCode().value() == 404) return null;
+            throw exception;
+        }
     }
 
     public List<Map<String, Object>> findAll() {
         return couchDb.findAll(DATABASE);
     }
+
+    public Page findPage(String startKey, int limit) {
+        List<Map<String, Object>> documents = couchDb.findPage(DATABASE, startKey, limit);
+        List<Trade> trades = documents.stream().map(document -> objectMapper.convertValue(document, Trade.class)).toList();
+        String lastId = documents.isEmpty() ? null : String.valueOf(documents.getLast().get("_id"));
+        return new Page(trades, lastId, documents.size() < limit);
+    }
+
+    public record Page(List<Trade> trades, String lastId, boolean exhausted) {}
 }
