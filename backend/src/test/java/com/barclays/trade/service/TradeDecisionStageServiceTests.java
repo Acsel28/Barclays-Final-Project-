@@ -54,6 +54,12 @@ class TradeDecisionStageServiceTests {
         Trade.OutboxIntent intent = output(Topics.CONFIRMATION_GENERATED);
         when(confirmationEvents.create(event, confirmation)).thenReturn(intent);
 
+        doAnswer(call -> {
+            assertThat(trade.getStatus()).isEqualTo(TradeStatus.STP_APPROVED);
+            assertThat(trade.getOutbox()).doesNotContain(intent);
+            return null;
+        }).doNothing().when(confirmations).supersedeOlderKafkaConfirmations(eq("TRD-1"), eq(1), any());
+
         var result = service().confirm(event, raw, hash, 7L, () -> true);
 
         assertThat(result.outcome()).isEqualTo(TradeDecisionStageService.Result.Outcome.COMPLETED);

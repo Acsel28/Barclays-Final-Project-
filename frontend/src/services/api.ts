@@ -19,6 +19,7 @@ import {
 // ── Config ──────────────────────────────────────────────────
 import { IS_MOCK_MODE, mutate, client, apiError } from './apiClient';
 import { backend } from './backendApi';
+import {replayApi,tradeId} from './replayApi';
 export { IS_MOCK_MODE } from './apiClient';
 
 
@@ -300,7 +301,22 @@ export const dlqApi = {
     size = 20
   ): Promise<PagedResult<DLQMessage>> {
     if (IS_MOCK_MODE) await delay();
-    if (!IS_MOCK_MODE) throw new Error('DLQ/replay is unsupported by this backend. Enable explicit mock mode for the demo.');
+    if (!IS_MOCK_MODE) {
+      const statuses:Record<string,string> = {PENDING:'REPLAYABLE',IN_PROGRESS:'IN_FLIGHT',
+        SUCCESS:'ALREADY_SUCCEEDED',FAILED:'MAX_REPLAYS',DEAD_LETTER:'NOT_REPLAYABLE'};
+      const result=await replayApi.overview({page,size,search:filters.search,topic:filters.topic,
+        status:filters.status?statuses[filters.status]:undefined});
+      const content:DLQMessage[]=result.content.map(row=>({
+        messageId:row.entry.messageId,originalTradeId:tradeId(row.entry),topic:row.entry.originalTopic,
+        partition:row.entry.originalPartition,offset:row.entry.originalOffset,
+        failureReason:row.entry.errorMessage,failedAt:row.entry.firstFailureTs||row.entry.observedAt,
+        retryCount:row.entry.retryCount,status:({REPLAYABLE:'PENDING',IN_FLIGHT:'IN_PROGRESS',
+          ALREADY_SUCCEEDED:'SUCCESS',MAX_REPLAYS:'FAILED',NOT_REPLAYABLE:'DEAD_LETTER',
+          NOT_FOUND:'FAILED'} as const)[row.decision],lastReplayAttempt:row.last?.replayedAt,
+      }));
+      return {content,totalElements:result.totalElements,totalPages:Math.ceil(result.totalElements/size),
+        currentPage:page,pageSize:size};
+    }
     let data = [...mockDLQMessages];
     if (filters.search) {
       const q = filters.search.toLowerCase();
@@ -316,8 +332,11 @@ export const dlqApi = {
   },
 
   async replayMessage(messageId: string): Promise<{ success: boolean; message: string }> {
+    if (!IS_MOCK_MODE) {
+      await replayApi.replay(messageId);
+      return {success:true,message:'Replay published to Kafka for processing.'};
+    }
     await delay(800);
-    if (!IS_MOCK_MODE) throw new Error('DLQ/replay is unsupported by this backend. Enable explicit mock mode for the demo.');
     const msg = mockDLQMessages.find(m => m.messageId === messageId);
     if (msg) {
       msg.status = 'IN_PROGRESS';
@@ -329,8 +348,8 @@ export const dlqApi = {
   },
 
   async replayAll(): Promise<{ success: boolean; count: number }> {
+    if (!IS_MOCK_MODE) throw new Error('Select specific messages and use batch replay.');
     await delay(1000);
-    if (!IS_MOCK_MODE) throw new Error('DLQ/replay is unsupported by this backend. Enable explicit mock mode for the demo.');
     let count = 0;
     mockDLQMessages.forEach(m => {
       if (m.status === 'PENDING' || m.status === 'DEAD_LETTER') {

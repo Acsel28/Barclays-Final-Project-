@@ -109,6 +109,9 @@ public class TradeIngestionService {
                 updated.setLifecycleEvents(List.of(lifecycleEvent(command, payloadHash)));
             } else {
                 if (current == null) return IngestionResult.conflict(eventType + " requires an existing trade.");
+                if (cancellationPending(current)) {
+                    return IngestionResult.retry("An earlier cancellation must finish before another lifecycle event.");
+                }
                 if (current.getStatus() == TradeStatus.CANCELLED) {
                     return IngestionResult.conflict("Cancelled trades cannot be amended or cancelled again with a new message.");
                 }
@@ -152,9 +155,8 @@ public class TradeIngestionService {
                             ? new ArrayList<>() : new ArrayList<>(updated.getOutbox());
                     intents.add(outboxIntent);
                     updated.setOutbox(intents);
-                } else {
-                    updated.setStatus(TradeStatus.CANCELLED);
                 }
+                // CANCEL retains its previous status until finishCancellation completes its durable receipt.
                 events.add(lifecycleEvent(command, payloadHash));
                 updated.setLifecycleEvents(events);
                 updated.setMessageId(command.messageId());
@@ -240,6 +242,12 @@ public class TradeIngestionService {
         return event;
     }
 
+    static boolean cancellationPending(Trade trade) {
+        return trade.getLifecycleEvents() != null && trade.getLifecycleEvents().stream()
+                .anyMatch(event -> EventType.CANCEL.name().equals(event.getEventType())
+                        && !Boolean.TRUE.equals(event.getCompleted()));
+    }
+
     private void finishCancellation(String tradeId, String messageId, String payloadHash,
                                     BooleanSupplier claimIsCurrent) {
         if (confirmations == null) throw new TransientIngestionException(
@@ -249,7 +257,7 @@ public class TradeIngestionService {
         for (int attempt = 0; attempt < 8; attempt++) {
             assertCurrent(claimIsCurrent);
             Trade current = tradeRepository.findById(tradeId);
-            if (current == null || current.getStatus() != TradeStatus.CANCELLED) {
+            if (current == null || !Objects.equals(current.getMessageId(), messageId)) {
                 throw new TransientIngestionException("Cancelled trade changed before confirmation invalidation completed.",
                         com.capstone.events.Stages.INGESTION);
             }
@@ -262,6 +270,7 @@ public class TradeIngestionService {
             }
             if (Boolean.TRUE.equals(event.getCompleted())) return;
             event.setCompleted(true);
+            current.setStatus(TradeStatus.CANCELLED);
             current.setUpdatedAt(Instant.now());
             try { tradeRepository.save(current); return; }
             catch (RestClientResponseException conflict) {

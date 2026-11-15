@@ -93,7 +93,7 @@ public class ConfirmationService {
     public void reconcileCancelledKafkaConfirmation(String tradeId, int version,
                                                     java.util.function.BooleanSupplier claimCurrent) {
         Trade current = trades.findById(tradeId);
-        if (current != null && current.getStatus() == TradeStatus.CANCELLED) {
+        if (current != null && (current.getStatus() == TradeStatus.CANCELLED || TradeIngestionService.cancellationPending(current))) {
             repository.cancelKafkaConfirmation("CNF-" + tradeId + "-" + version, claimCurrent);
         }
     }

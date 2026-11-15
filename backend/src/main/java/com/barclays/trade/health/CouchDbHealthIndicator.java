@@ -8,6 +8,8 @@ import org.springframework.web.client.RestClient;
 /** Readiness probe for the existing CouchDB connection; reports no credentials or response body. */
 @Component("couchDb")
 public class CouchDbHealthIndicator implements HealthIndicator {
+    private static final java.util.List<String> REQUIRED_DATABASES = java.util.List.of(
+            "trades", "exceptions", "confirmations", "workitems", "reference_data", "audit", "idempotency");
     private final RestClient couchDb;
 
     public CouchDbHealthIndicator(RestClient couchDbRestClient) {
@@ -18,6 +20,9 @@ public class CouchDbHealthIndicator implements HealthIndicator {
     public Health health() {
         try {
             couchDb.get().uri("/_up").retrieve().toBodilessEntity();
+            for (String database : REQUIRED_DATABASES) {
+                couchDb.get().uri("/{database}", database).retrieve().toBodilessEntity();
+            }
             return Health.up().withDetail("service", "CouchDB").build();
         } catch (Exception failure) {
             return Health.down().withDetail("service", "CouchDB")

@@ -73,6 +73,12 @@ public class DlqIndex {
                 .toList();
     }
 
+    public List<DlqEntry> latestEntries() {
+        return byMessageId.keySet().stream().map(this::latest)
+                .flatMap(Optional::stream)
+                .sorted(Comparator.comparing(DlqEntry::observedAt).reversed()).toList();
+    }
+
     public int size() {
         return byMessageId.values().stream().mapToInt(Deque::size).sum();
     }

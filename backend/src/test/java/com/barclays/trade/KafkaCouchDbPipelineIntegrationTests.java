@@ -104,6 +104,7 @@ class KafkaCouchDbPipelineIntegrationTests {
     @Autowired IdempotencyRepository idempotencyRepository;
     @Autowired TradeIngestionService ingestion;
     @Autowired TradeAcceptedOutboxFactory acceptedOutbox;
+    @Autowired org.springframework.web.context.WebApplicationContext webContext;
 
     @BeforeAll
     static void createDisposableDatabases() throws Exception {
@@ -111,7 +112,7 @@ class KafkaCouchDbPipelineIntegrationTests {
         String auth = java.util.Base64.getEncoder().encodeToString((COUCH_USER + ":" + COUCH_PASSWORD)
                 .getBytes(StandardCharsets.UTF_8));
         try (HttpClient client = HttpClient.newHttpClient()) {
-            for (String database : List.of("trades", "idempotency", "exceptions", "confirmations", "workitems", "audit")) {
+            for (String database : List.of("trades", "idempotency", "exceptions", "confirmations", "workitems", "audit", "reference_data")) {
                 HttpRequest request = HttpRequest.newBuilder(URI.create(root + database))
                         .header("Authorization", "Basic " + auth).PUT(HttpRequest.BodyPublishers.noBody()).build();
                 HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
@@ -156,6 +157,13 @@ class KafkaCouchDbPipelineIntegrationTests {
                 .isEqualByComparingTo("1000000.000000000123");
         assertThat(exceptions.findAll()).noneMatch(row -> "TRD-PASS".equals(row.get("tradeId")));
         assertThat(workItems.findAll()).noneMatch(row -> "TRD-PASS".equals(row.get("tradeId")));
+        var api = org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppContextSetup(webContext).build();
+        api.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/actuator/health/readiness"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk());
+        api.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/trades/TRD-PASS"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.status").value("CONFIRMED"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.contractFinancialDecimals['economics.notionalAmount']").value("1000000.000000000123"));
 
         TradeMessage amendV2 = message("MSG-PASS-2", "TRD-PASS", EventType.AMEND, 2,
                 "PTY-CP-101", "FX_OPTION_STANDARD", new BigDecimal("2000000.000000000456"));
@@ -222,6 +230,16 @@ class KafkaCouchDbPipelineIntegrationTests {
         assertThat(confirmationV1.getContent()).contains("TRD-PASS"); // historical confirmation/PDF source remains stored
         assertThat(confirmations.findOptionalById("CNF-TRD-PASS-1").getStatus()).isEqualTo("SUPERSEDED");
         assertThat(confirmations.findOptionalById("CNF-TRD-PASS-2").getStatus()).isEqualTo("CANCELLED");
+        api.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/trades/TRD-PASS"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.status").value("CANCELLED"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.contractTradeDetails.version").value(2))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.contractFinancialDecimals['economics.notionalAmount']").value("2000000.000000000456"));
+        api.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/confirmations/CNF-TRD-PASS-1"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.status").value("SUPERSEDED"));
+        api.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/confirmations/CNF-TRD-PASS-2"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.status").value("CANCELLED"));
+        api.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/confirmations/CNF-TRD-PASS-3"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isNotFound());
     }
 
     private void awaitExceptionPipeline(TradeMessage message, boolean reviewExpected) {
@@ -274,10 +292,17 @@ class KafkaCouchDbPipelineIntegrationTests {
         });
     }
 
+    private String rawPayload(TradeMessage message) {
+        var body = (tools.jackson.databind.node.ObjectNode) mapper.valueToTree(message);
+        ((tools.jackson.databind.node.ObjectNode) body.path("trade").path("economics"))
+                .put("notionalAmount", message.trade().economics().notionalAmount().toPlainString());
+        return mapper.writeValueAsString(body);
+    }
+
     private void publishRaw(TradeMessage message) throws Exception { publishRaw(message, false); }
 
     private void publishRaw(TradeMessage message, boolean simulateTimeout) throws Exception {
-        String payload = mapper.writeValueAsString(message);
+        String payload = rawPayload(message);
         var header = message.messageHeader();
         ProducerRecord<String, String> record = new ProducerRecord<>(Topics.TRADE_RAW, message.trade().tradeId(), payload);
         add(record, EventHeaders.MESSAGE_ID, header.messageId());
@@ -321,7 +346,7 @@ class KafkaCouchDbPipelineIntegrationTests {
     void redeliveryRecoversTradeAndOutboxSavedBeforeIdempotencyCompletion() throws Exception {
         TradeMessage message = message("MSG-CRASH-RECOVERY", "TRD-CRASH-RECOVERY", EventType.NEW_TRADE, 1,
                 "PTY-CP-101", "FX_OPTION_STANDARD", new BigDecimal("345678901234567890.123456789"));
-        String raw = mapper.writeValueAsString(message);
+        String raw = rawPayload(message);
         String hash = TradeRawIngestionListener.sha256(raw);
         var claim = idempotency.claim(message.messageHeader().messageId(), Stages.INGESTION, hash, "simulated-worker");
         assertThat(claim.outcome()).isEqualTo(IdempotencyService.Outcome.ACQUIRED);

@@ -87,7 +87,7 @@ export const AppLayout: React.FC<Props> = ({ children }) => {
       <div className="main-content">
         <TopBar breadcrumb={breadcrumb} />
         <main className="page-content" id="main-content">
-          {!IS_MOCK_MODE && <div className="alert alert-info mb-4">Backend mode. System metrics labelled demo are illustrative. DLQ/replay and review approval/rejection are unavailable. Manual review lists open/in-progress exceptions.</div>}
+          {!IS_MOCK_MODE && <div className="alert alert-info mb-4">Backend mode. System metrics labelled demo are illustrative. Review approval/rejection is unavailable. Kafka DLQ and monitoring use the replay service on port 8085. Manual review lists open/in-progress exceptions.</div>}
           {children}
         </main>
       </div>

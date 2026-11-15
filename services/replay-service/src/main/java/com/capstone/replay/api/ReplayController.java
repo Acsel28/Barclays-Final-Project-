@@ -35,6 +35,29 @@ public class ReplayController {
         this.audit = audit;
     }
 
+
+    /** Latest message state; existing raw DLQ and replay contracts remain unchanged. */
+    @GetMapping("/overview")
+    public Map<String, Object> overview(@RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(defaultValue = "") String search,
+            @RequestParam(defaultValue = "") String status,
+            @RequestParam(defaultValue = "") String topic) {
+        var latest = index.latestEntries();
+        String query = search.toLowerCase(java.util.Locale.ROOT);
+        var rows = latest.stream().map(e -> service.decide(e.messageId()))
+                .filter(d -> status.isBlank() || d.decision().name().equals(status))
+                .filter(d -> topic.isBlank() || d.entry().originalTopic().equals(topic))
+                .filter(d -> (d.entry().messageId() + " " + d.entry().key() + " "
+                        + d.entry().payload() + " " + d.entry().errorMessage())
+                        .toLowerCase(java.util.Locale.ROOT).contains(query)).toList();
+        int safeSize = Math.min(Math.max(size, 1), 200);
+        return Map.of("content", rows.stream().skip((long) Math.max(page, 0) * safeSize)
+                        .limit(safeSize).toList(),
+                "totalElements", rows.size(), "batchMax", batchMax,
+                "topics", latest.stream().map(DlqEntry::originalTopic).distinct().sorted().toList());
+    }
+
     @GetMapping("/dlq")
     public List<DlqEntry> list(@RequestParam(defaultValue = "0") int page,
                                @RequestParam(defaultValue = "50") int size,
@@ -65,19 +88,30 @@ public class ReplayController {
     public ResponseEntity<?> replayBatch(@RequestBody(required = false) Map<String, List<String>> body,
                                          @RequestParam(defaultValue = "system") String replayedBy) {
         List<String> ids = body == null ? List.of() : body.getOrDefault("messageIds", List.of());
+        if (ids == null || ids.stream().anyMatch(id -> id == null || id.isBlank())) {
+            return ResponseEntity.badRequest().body(Map.of("error", "messageIds must contain non-blank IDs"));
+        }
         if (ids.size() > batchMax) {
             return ResponseEntity.badRequest()
                     .body(Map.of("error", "Max " + batchMax + " per batch"));
         }
 
+        ids = ids.stream().distinct().toList();
         int published = 0;
+        int failed = 0;
+        var results = new java.util.ArrayList<Map<String, String>>();
         int rejected = 0;
         for (String id : ids) {
             try {
                 service.replay(id, replayedBy);
                 published++;
+                results.add(Map.of("messageId", id, "status", "PUBLISHED"));
             } catch (ReplayException e) {
                 rejected++;
+                results.add(Map.of("messageId", id, "status", e.decision().name()));
+            } catch (RuntimeException e) {
+                failed++;
+                results.add(Map.of("messageId", id, "status", "FAILED"));
             }
             if (batchRatePerSecond > 0) {
                 try {
@@ -91,7 +125,7 @@ public class ReplayController {
         return ResponseEntity.ok(Map.of(
                 "requested", ids.size(),
                 "published", published,
-                "rejected", rejected));
+                "rejected", rejected, "failed", failed, "results", results));
     }
 
     @GetMapping("/history")

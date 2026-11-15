@@ -51,7 +51,7 @@ public class TradeDecisionStageService {
             throw new PermanentIngestionException("Confirmation requires STP PASS.", Stages.CONFIRMATION);
         }
         Trade current = trades.findById(event.trade().tradeId());
-        if (current != null && current.getStatus() == TradeStatus.CANCELLED) {
+        if (current != null && (current.getStatus() == TradeStatus.CANCELLED || TradeIngestionService.cancellationPending(current))) {
             confirmationService.reconcileCancelledKafkaConfirmation(event.trade().tradeId(),
                     event.trade().version(), claimCurrent);
             return Result.skipped("CANCEL does not generate a confirmation; delayed decisions are retired.");
@@ -64,10 +64,10 @@ public class TradeDecisionStageService {
         assertCurrent(claimCurrent, Stages.CONFIRMATION);
         Confirmation confirmation = confirmationService.generateForKafka(base, template, claimCurrent);
         Trade.OutboxIntent intent = confirmationEvents.create(event, confirmation);
-        persistTradeOutcome(event, hash, fence, claimCurrent, true, confirmation.getConfirmationId(), null, intent);
         int version = event.trade().version();
         assertCurrent(claimCurrent, Stages.CONFIRMATION);
         confirmations.supersedeOlderKafkaConfirmations(event.trade().tradeId(), version, claimCurrent);
+        persistTradeOutcome(event, hash, fence, claimCurrent, true, confirmation.getConfirmationId(), null, intent);
         return Result.completed("Confirmation and output intent persisted.");
     }
 

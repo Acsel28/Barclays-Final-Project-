@@ -1,3 +1,4 @@
+import {replayApi} from '../services/replayApi';
 import {SmartRecommendations} from '../components/analytics/TradeIntelligence';
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -176,6 +177,16 @@ export const DashboardPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [lastRefresh, setLastRefresh] = useState(() => new Date().toISOString());
 
+  const [dlqCount,setDlqCount] = useState<number|null>(null);
+  useEffect(()=>{
+    if(IS_MOCK_MODE)return;
+    let active=true;
+    void replayApi.overview({page:0,size:1,status:'REPLAYABLE'})
+      .then(result=>{if(active)setDlqCount(result.totalElements);})
+      .catch(()=>{if(active)setDlqCount(null);});
+    return()=>{active=false;};
+  },[lastRefresh]);
+
   const [kpis, setKpis] = useState<DashboardKPIs | null>(null);
   const [stages, setStages] = useState<ProcessingStageCount[]>([]);
   const [categories, setCategories] = useState<ExceptionCategoryCount[]>([]);
@@ -298,8 +309,8 @@ export const DashboardPage: React.FC = () => {
         />
         <KPICard
           label="Dead Letter Queue"
-          value={IS_MOCK_MODE ? kpis.dlqMessageCount : 'Unavailable'}
-          description="Messages requiring replay action"
+          value={IS_MOCK_MODE ? kpis.dlqMessageCount : dlqCount??'Unavailable'}
+          description="Messages eligible for replay"
           variant="warning"
           icon={<svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" strokeLinecap="round" strokeLinejoin="round"/></svg>}
           onClick={() => navigate('/dlq')}

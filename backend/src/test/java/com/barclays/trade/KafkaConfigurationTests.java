@@ -28,6 +28,7 @@ class KafkaConfigurationTests {
                 .isEqualTo("backend-test-group");
         assertThat(environment.getProperty("spring.kafka.consumer.enable-auto-commit", Boolean.class))
                 .isFalse();
+        assertThat(environment.getProperty("spring.kafka.consumer.auto-offset-reset")).isEqualTo("earliest");
         assertThat(environment.getProperty("spring.kafka.consumer.key-deserializer"))
                 .isEqualTo("org.apache.kafka.common.serialization.StringDeserializer");
         assertThat(environment.getProperty("spring.kafka.consumer.value-deserializer"))

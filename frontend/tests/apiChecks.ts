@@ -2,6 +2,7 @@ import {analyticsApi} from '../src/services/analyticsApi';
 import assert from 'node:assert/strict';
 import {AxiosError} from 'axios';
 import {client} from '../src/services/apiClient';
+import {replayClient,replayApi,tradeId} from '../src/services/replayApi';
 import {tradeApi,exceptionApi,workItemApi,dashboardApi,confirmationApi,auditApi,dlqApi,IS_MOCK_MODE} from '../src/services/api';
 import {mockExceptions,mockWorkItems} from '../src/mock/mockData';
 
@@ -61,7 +62,8 @@ if(IS_MOCK_MODE) {
   await assert.rejects(exceptionApi.updateExceptionStatus('E2','IN_PROGRESS'),/Backend unavailable/);
   await assert.rejects(workItemApi.addComment('W2','Comment','Analyst'),/Backend unavailable/);
   assert.equal(JSON.stringify([mockExceptions,mockWorkItems]),mockBefore);
-  await assert.rejects(dlqApi.replayMessage('D1'),/unsupported/);
+  replayClient.defaults.adapter=async config=>{throw new AxiosError('offline','ERR_NETWORK',config);};
+  await assert.rejects(dlqApi.replayMessage('D1'),/Replay service unavailable/);
   await assert.rejects(tradeApi.getTradeById('absent'),/Record not found/);
   console.log('PASS: DTO mappings, search, filters, pagination, relationships, KPI/audit data, errors, and failed-mutation isolation.');
 }
@@ -112,3 +114,25 @@ if(IS_MOCK_MODE) {
   assert.ok(paths.some(p=>p.includes('priority=HIGH')&&p.includes('tradeId=T1')&&p.includes('page=2')));
 }
 console.log('PASS: analytics API routing and explicit backend-only behavior.');
+
+// Replay service returns raw bodies, independently of the backend API envelope.
+replayClient.defaults.adapter=async config=>{
+  if(config.url==='/batch') {
+    assert.deepEqual(JSON.parse(config.data),{messageIds:['M1','M2']});
+    return {data:{requested:2,published:1,rejected:1,failed:0,results:[
+      {messageId:'M1',status:'PUBLISHED'},{messageId:'M2',status:'MAX_REPLAYS'}]},
+      status:200,statusText:'OK',headers:{},config};
+  }
+  assert.equal(config.url,'/overview');
+  assert.equal(config.params.status,'REPLAYABLE');
+  return {data:{content:[],totalElements:0,batchMax:50,topics:[]},status:200,statusText:'OK',headers:{},config};
+};
+assert.equal((await replayApi.overview({page:0,size:10,status:'REPLAYABLE'})).batchMax,50);
+assert.equal((await replayApi.batch(['M1','M2'])).rejected,1);
+replayClient.defaults.adapter=async config=>{
+  throw new AxiosError('rejected','ERR_BAD_REQUEST',config,undefined,{
+    data:{error:'MAX_REPLAYS'},status:429,statusText:'Too Many Requests',headers:{},config});
+};
+await assert.rejects(replayApi.replay('M1'),/MAX_REPLAYS/);
+assert.equal(tradeId({payload:'{"trade":{"tradeId":"T123"}}',key:'fallback'} as Parameters<typeof tradeId>[0]),'T123');
+console.log('PASS: replay raw API responses, batch partial outcomes, validation errors and trade identity.');

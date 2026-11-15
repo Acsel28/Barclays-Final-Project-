@@ -185,6 +185,12 @@ class TradeIngestionServiceTests {
         when(repository.save(any(Trade.class))).thenAnswer(call -> call.getArgument(0));
         var cancel = lifecycleMessage(EventType.CANCEL, 1, "MSG-CANCEL", existing.getContractTradeDetails());
 
+        doAnswer(call -> {
+            assertThat(existing.getStatus()).isNotEqualTo(TradeStatus.CANCELLED);
+            assertThat(existing.getLifecycleEvents().getLast().getCompleted()).isFalse();
+            return null;
+        }).when(confirmations).cancelGeneratedForKafka(eq("TRD-1"), any());
+
         var first = service.ingestKafka(cancel, "cancel-hash", 1L, null, () -> true);
         var replay = service.ingestKafka(cancel, "cancel-hash", 2L, null, () -> true);
 
@@ -195,6 +201,28 @@ class TradeIngestionServiceTests {
         assertThat(existing.getLifecycleEvents()).hasSize(1);
         verify(repository, times(2)).save(existing); // cancellation receipt is marked complete after confirmation reconciliation
         verify(confirmations, times(1)).cancelGeneratedForKafka(eq("TRD-1"), any());
+    }
+
+    @Test
+    void failedConfirmationCancellationDoesNotExposeCancelledAndRedeliveryFinishesTheReceipt() {
+        Trade existing = currentKafkaTrade(1);
+        when(repository.findById("TRD-1")).thenReturn(existing);
+        when(repository.save(any(Trade.class))).thenAnswer(call -> call.getArgument(0));
+        var cancel = lifecycleMessage(EventType.CANCEL, 1, "MSG-CANCEL", existing.getContractTradeDetails());
+        doThrow(new TransientIngestionException("database temporarily unavailable")).doNothing()
+                .when(confirmations).cancelGeneratedForKafka(eq("TRD-1"), any());
+        org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+                service.ingestKafka(cancel, "cancel-hash", 1L, null, () -> true))
+                .isInstanceOf(TransientIngestionException.class);
+        assertThat(existing.getStatus()).isNotEqualTo(TradeStatus.CANCELLED);
+        assertThat(existing.getLifecycleEvents().getLast().getCompleted()).isFalse();
+        var amend = lifecycleMessage(EventType.AMEND, 2, "MSG-AFTER-PENDING-CANCEL", trade("TRD-1", 2));
+        assertThat(service.ingestKafka(amend, "amend-hash", 2L, outboxIntent("MSG-AFTER-PENDING-CANCEL"), () -> true).outcome())
+                .isEqualTo(TradeIngestionService.IngestionResult.Outcome.RETRY);
+        assertThat(service.ingestKafka(cancel, "cancel-hash", 2L, null, () -> true).outcome())
+                .isEqualTo(TradeIngestionService.IngestionResult.Outcome.RECOVERED);
+        assertThat(existing.getStatus()).isEqualTo(TradeStatus.CANCELLED);
+        assertThat(existing.getLifecycleEvents().getLast().getCompleted()).isTrue();
     }
 
     @Test

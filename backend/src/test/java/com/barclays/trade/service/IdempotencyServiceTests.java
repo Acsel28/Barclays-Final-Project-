@@ -75,6 +75,9 @@ class IdempotencyServiceTests {
     void currentOwnerCanRenewLeaseWithoutChangingFenceOrAttempt() {
         var acquired = service.claim("MSG-1", "INGESTION", "hash-a", "worker-a");
         Instant originalExpiry = acquired.leaseExpiresAt();
+        // Windows may return the same Instant for adjacent calls; renewal must occur on a later clock tick.
+        org.awaitility.Awaitility.await().atMost(Duration.ofSeconds(1))
+                .until(() -> Instant.now().isAfter(originalExpiry.minusSeconds(60)));
 
         var renewed = service.renew(acquired.claim());
 
