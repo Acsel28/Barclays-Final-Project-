@@ -8,7 +8,8 @@
   "panels": [
     {
       "id": 1,
-      "title": "Produced trades /s (by scenario)",
+      "title": "HTTP requests and produced trades /s",
+      "description": "HTTP request rates across the three applications. Producer scenario counters appear only after a producer run.",
       "type": "timeseries",
       "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
       "datasource": {"type": "prometheus", "uid": "prometheus"},
@@ -24,15 +25,23 @@
         {
           "refId": "A",
           "editorMode": "code",
-          "expr": "sum by (scenario) (rate(trades_produced_total[1m]))",
+          "expr": "sum by (scenario) (rate(trades_produced_total[$__rate_interval]))",
           "legendFormat": "{{scenario}}",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "editorMode": "code",
+          "expr": "sum by (job) (rate(http_server_requests_seconds_count{job=~\"backend|trade-producer|replay-service\"}[$__rate_interval]))",
+          "legendFormat": "HTTP {{job}}",
           "range": true
         }
       ]
     },
     {
       "id": 2,
-      "title": "Consumed /s (by stage)",
+      "title": "Kafka listener processing /s",
+      "description": "Existing Spring Kafka listener timers; includes successful and failed listener invocations, not unique trade counts.",
       "type": "timeseries",
       "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
       "datasource": {"type": "prometheus", "uid": "prometheus"},
@@ -48,21 +57,22 @@
         {
           "refId": "A",
           "editorMode": "code",
-          "expr": "sum by (stage) (rate(trades_consumed_total[1m]))",
-          "legendFormat": "{{stage}}",
+          "expr": "sum by (job, name) (rate(spring_kafka_listener_seconds_count{job=~\"backend|replay-service\"}[$__rate_interval]))",
+          "legendFormat": "{{job}} / {{name}}",
           "range": true
         }
       ]
     },
     {
       "id": 3,
-      "title": "Dead-lettered /s (by reason)",
+      "title": "Indexed dead-letter messages",
+      "description": "Replay-service index of retained DLQ records. Includes replayed messages; not the count of unresolved trades.",
       "type": "timeseries",
       "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
       "datasource": {"type": "prometheus", "uid": "prometheus"},
       "fieldConfig": {
         "defaults": {
-          "unit": "reqps",
+          "unit": "short",
           "custom": {"drawStyle": "line", "lineInterpolation": "linear", "fillOpacity": 10, "showPoints": "never"}
         },
         "overrides": []
@@ -72,15 +82,23 @@
         {
           "refId": "A",
           "editorMode": "code",
-          "expr": "sum by (reason) (rate(trades_deadletter_total[1m]))",
-          "legendFormat": "{{reason}}",
+          "expr": "replay_dlq_messages{job=\"replay-service\"}",
+          "legendFormat": "Unique messages",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "editorMode": "code",
+          "expr": "replay_dlq_records{job=\"replay-service\"}",
+          "legendFormat": "DLQ records",
           "range": true
         }
       ]
     },
     {
       "id": 4,
-      "title": "Retries /s and duplicates ignored /s",
+      "title": "HTTP and Kafka listener errors /s",
+      "description": "Actual HTTP 5xx responses and failed Kafka listener invocations. Series appear after the corresponding traffic.",
       "type": "timeseries",
       "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
       "datasource": {"type": "prometheus", "uid": "prometheus"},
@@ -96,22 +114,23 @@
         {
           "refId": "A",
           "editorMode": "code",
-          "expr": "sum by (stage) (rate(trades_retried_total[1m]))",
-          "legendFormat": "retried {{stage}}",
+          "expr": "sum by (job) (rate(http_server_requests_seconds_count{status=~\"5..\"}[$__rate_interval]))",
+          "legendFormat": "HTTP 5xx {{job}}",
           "range": true
         },
         {
           "refId": "B",
           "editorMode": "code",
-          "expr": "sum by (stage) (rate(trades_duplicates_ignored_total[1m]))",
-          "legendFormat": "duplicates {{stage}}",
+          "expr": "sum by (job) (rate(spring_kafka_listener_seconds_count{result=\"failure\"}[$__rate_interval]))",
+          "legendFormat": "Kafka failures {{job}}",
           "range": true
         }
       ]
     },
     {
       "id": 5,
-      "title": "End-to-end latency p50 / p95",
+      "title": "Backend Kafka listener latency p50 / p95",
+      "description": "Listener invocation duration, not end-to-end trade latency. Histograms populate when backend listeners process records.",
       "type": "timeseries",
       "gridPos": {"h": 8, "w": 12, "x": 0, "y": 16},
       "datasource": {"type": "prometheus", "uid": "prometheus"},
@@ -127,14 +146,14 @@
         {
           "refId": "A",
           "editorMode": "code",
-          "expr": "histogram_quantile(0.50, sum by (le) (rate(trade_e2e_latency_seconds_bucket{stage=\"INGESTION\"}[5m])))",
+          "expr": "histogram_quantile(0.50, sum by (le) (rate(spring_kafka_listener_seconds_bucket{job=\"backend\"}[$__rate_interval])))",
           "legendFormat": "p50",
           "range": true
         },
         {
           "refId": "B",
           "editorMode": "code",
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(trade_e2e_latency_seconds_bucket{stage=\"INGESTION\"}[5m])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(spring_kafka_listener_seconds_bucket{job=\"backend\"}[$__rate_interval])))",
           "legendFormat": "p95",
           "range": true
         }
@@ -142,7 +161,8 @@
     },
     {
       "id": 6,
-      "title": "Replay requests /s (by outcome)",
+      "title": "Replay publish / rejection outcomes /s",
+      "description": "PUBLISHED means Kafka acknowledged publication, not confirmed business completion. Rejection series appear when requests are rejected.",
       "type": "timeseries",
       "gridPos": {"h": 8, "w": 12, "x": 12, "y": 16},
       "datasource": {"type": "prometheus", "uid": "prometheus"},
@@ -158,11 +178,59 @@
         {
           "refId": "A",
           "editorMode": "code",
-          "expr": "sum by (outcome) (rate(replay_requests_total[1m]))",
+          "expr": "sum by (outcome) (rate(replay_requests_total[$__rate_interval]))",
           "legendFormat": "{{outcome}}",
           "range": true
         }
       ]
+    },
+    {
+      "id": 7,
+      "title": "Application scrape health",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 6,
+        "w": 24,
+        "x": 0,
+        "y": 24
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "fillOpacity": 10,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "editorMode": "code",
+          "expr": "up{job=~\"backend|trade-producer|replay-service\"}",
+          "legendFormat": "{{job}}",
+          "range": true
+        }
+      ],
+      "description": "1 = Prometheus can scrape the application; 0 = scrape failed. This is not trade or dependency health."
     }
   ],
   "refresh": "5s",
@@ -174,6 +242,6 @@
   "timezone": "browser",
   "title": "Trade Pipeline (Phase 7)",
   "uid": "trade-pipeline",
-  "version": 1,
+  "version": 2,
   "weekStart": ""
 }

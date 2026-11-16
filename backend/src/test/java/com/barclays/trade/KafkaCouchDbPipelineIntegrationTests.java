@@ -158,6 +158,10 @@ class KafkaCouchDbPipelineIntegrationTests {
         assertThat(exceptions.findAll()).noneMatch(row -> "TRD-PASS".equals(row.get("tradeId")));
         assertThat(workItems.findAll()).noneMatch(row -> "TRD-PASS".equals(row.get("tradeId")));
         var api = org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppContextSetup(webContext).build();
+        api.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/actuator/prometheus"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+                        .string(org.hamcrest.Matchers.containsString("spring_kafka_listener_seconds_bucket")));
         api.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/actuator/health/readiness"))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk());
         api.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/trades/TRD-PASS"))

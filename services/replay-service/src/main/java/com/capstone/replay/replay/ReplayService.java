@@ -47,6 +47,8 @@ public class ReplayService {
         this.audit = audit;
         this.kafka = kafka;
         this.registry = registry;
+        registry.counter("replay.requests", "outcome", "PUBLISHED");
+        registry.counter("replay.requests", "outcome", "FAILED");
     }
 
     public Decision decide(String messageId) {
@@ -131,6 +133,8 @@ public class ReplayService {
         } catch (InterruptedException e) {
             registry.counter("replay.requests", "outcome", "FAILED").increment();
             Thread.currentThread().interrupt();
+            audit.save(new ReplayAuditEvent(replayId, messageId, "REPLAY_FAILED",
+                    entry.originalTopic(), replayedBy, Instant.now(), "Republish interrupted", replayCount));
             throw new RuntimeException("Republish interrupted for " + messageId, e);
         } catch (Exception e) {
             registry.counter("replay.requests", "outcome", "FAILED").increment();

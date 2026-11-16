@@ -27,6 +27,8 @@ public class KafkaMonitoringController {
         this.index = index;
         this.registry = registry;
         this.bootstrap = bootstrap;
+        registry.gauge("replay.dlq.messages", index, value -> value.latestEntries().size());
+        registry.gauge("replay.dlq.records", index, DlqIndex::size);
     }
 
     @GetMapping("/monitoring")

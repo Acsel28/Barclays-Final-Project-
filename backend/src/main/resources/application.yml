@@ -49,6 +49,10 @@ app:
     allowed-origin: ${FRONTEND_ORIGIN:http://localhost:5173}
 
 management:
+  metrics:
+    distribution:
+      percentiles-histogram:
+        spring.kafka.listener: true
   endpoint:
     health:
       probes:
@@ -62,7 +66,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,metrics,prometheus
   health:
     readinessstate:
       enabled: true

@@ -80,6 +80,20 @@ class ReplayControllerTest {
                 .andExpect(jsonPath("$.failed").value(1));
     }
 
+
+    @Test
+    void monitoringGaugesReadActualIndexRatherThanInventingKafkaCounts() {
+        var registry = new io.micrometer.core.instrument.simple.SimpleMeterRegistry();
+        new KafkaMonitoringController(index, registry, "localhost:9092");
+        org.junit.jupiter.api.Assertions.assertEquals(0,
+                registry.get("replay.dlq.messages").gauge().value());
+        index.add(entry("M1", 1)); index.add(entry("M1", 2));
+        org.junit.jupiter.api.Assertions.assertEquals(1,
+                registry.get("replay.dlq.messages").gauge().value());
+        org.junit.jupiter.api.Assertions.assertEquals(2,
+                registry.get("replay.dlq.records").gauge().value());
+    }
+
     private DlqEntry entry(String id, long offset) {
         return new DlqEntry(id, "TRD-1", "{}", "trade.raw", 0, 0, "INGESTION",
                 "backend", "TRANSIENT", "TimeoutException", "timeout", 3,

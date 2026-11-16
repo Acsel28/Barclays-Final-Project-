@@ -174,6 +174,27 @@ class ReplayServiceTest {
         assertEquals(true, history.last("MSG-FAIL").isEmpty());
     }
 
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void interruptedPublishHasFailureAuditAndPreservesInterrupt() {
+        var kafka = org.mockito.Mockito.mock(org.springframework.kafka.core.KafkaTemplate.class);
+        org.mockito.Mockito.when(kafka.send(org.mockito.ArgumentMatchers.any(
+                org.apache.kafka.clients.producer.ProducerRecord.class)))
+                .thenReturn(new java.util.concurrent.CompletableFuture<>());
+        var audit = new com.capstone.replay.audit.InMemoryReplayAuditRepository();
+        var subject = new ReplayService(index, history, audit, kafka, registry);
+        ReflectionTestUtils.setField(subject, "maxReplays", 3);
+        index.add(entry("MSG-INTERRUPTED", 0, 1, "TRANSIENT"));
+        Thread.currentThread().interrupt();
+        try {
+            assertThrows(RuntimeException.class, () -> subject.replay("MSG-INTERRUPTED", "operator"));
+            assertEquals(true, Thread.currentThread().isInterrupted());
+            assertEquals("REPLAY_FAILED", audit.findRecent(1).get(0).eventType());
+            assertEquals("operator", audit.findRecent(1).get(0).replayedBy());
+        } finally { Thread.interrupted(); }
+    }
+
     private static DlqEntry entry(String messageId, int dlqPartition, long dlqOffset, String errorType) {
         return entry(messageId, dlqPartition, dlqOffset, errorType, Instant.now());
     }
