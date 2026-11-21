@@ -120,6 +120,14 @@ class KafkaCouchDbPipelineIntegrationTests {
                         .isIn(201, 202, 412);
             }
         }
+        java.nio.file.Path seed = java.nio.file.Path.of("../database/seed/enrichment-reference-data.json");
+        if (!java.nio.file.Files.exists(seed)) seed = java.nio.file.Path.of("database/seed/enrichment-reference-data.json");
+        try (HttpClient client = HttpClient.newHttpClient()) {
+            HttpRequest request = HttpRequest.newBuilder(URI.create(root + "reference_data/_bulk_docs"))
+                    .header("Authorization", "Basic " + auth).header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString("{\"docs\":" + java.nio.file.Files.readString(seed) + "}")).build();
+            assertThat(client.send(request, HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(201);
+        }
         try (AdminClient admin = AdminClient.create(Map.of("bootstrap.servers", KAFKA.getBootstrapServers()))) {
             List<NewTopic> topics = List.of(Topics.TRADE_RAW, Topics.TRADE_ACCEPTED, Topics.TRADE_ENRICHED,
                             Topics.STP_VALIDATED, Topics.CONFIRMATION_GENERATED, Topics.EXCEPTION_CREATED,
@@ -161,7 +169,8 @@ class KafkaCouchDbPipelineIntegrationTests {
         api.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/actuator/prometheus"))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
-                        .string(org.hamcrest.Matchers.containsString("spring_kafka_listener_seconds_bucket")));
+                        .string(org.hamcrest.Matchers.allOf(org.hamcrest.Matchers.containsString("spring_kafka_listener_seconds_bucket"),
+                                org.hamcrest.Matchers.containsString("trade_processing_e2e_seconds_bucket"))));
         api.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/actuator/health/readiness"))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk());
         api.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/trades/TRD-PASS"))

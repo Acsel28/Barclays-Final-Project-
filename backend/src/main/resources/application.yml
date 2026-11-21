@@ -33,7 +33,7 @@ app:
     stp-validated-topic: ${KAFKA_STP_VALIDATED_TOPIC:stp.validated}
   outbox:
     enabled: ${OUTBOX_ENABLED:true}
-    poll-interval: ${OUTBOX_POLL_INTERVAL:5s}
+    poll-interval: ${OUTBOX_POLL_INTERVAL:1s}
     batch-size: ${OUTBOX_BATCH_SIZE:100}
     send-timeout: ${OUTBOX_SEND_TIMEOUT:10s}
   idempotency:

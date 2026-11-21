@@ -250,6 +250,8 @@ export const DashboardPage: React.FC = () => {
   }));
 
   const ageingChartData = ageing.map(a => ({ name: a.label, count: a.count }));
+  const agedExceptions = ageing.filter(a=>a.maxHours>24).reduce((sum,a)=>sum+a.count,0);
+  const unresolvedInAgeing = ageing.reduce((sum,a)=>sum+a.count,0);
 
   return (
     <div>
@@ -372,16 +374,16 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         {/* Exception by Category */}
-        <div className="card" style={{ gridColumn: 'span 2' }}>
+        <div className="card dashboard-category-card">
           <div className="card-header">
             <div className="card-title">Exceptions by Category</div>
             <button className="btn btn-ghost btn-sm" onClick={() => navigate('/exceptions/analytics')}>View Analytics</button>
           </div>
           <div className="card-body">
             <ResponsiveContainer width="100%" height={180}>
-              <BarChart data={categoryChartData} layout="vertical" margin={{ left: 10, right: 10 }}>
+              <BarChart data={categoryChartData} layout="vertical" margin={{top:8,bottom:8,left:0,right:20}}>
                 <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--color-border)" />
-                <XAxis type="number" tick={{ fontSize: 11, fill: 'var(--color-text-secondary)' }} />
+                <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11, fill: 'var(--color-text-secondary)' }} />
                 <YAxis type="category" dataKey="name" tick={{ fontSize: 10, fill: 'var(--color-text-secondary)' }} width={160} />
                 <Tooltip content={<ChartTooltip />} />
                 <Bar dataKey="count" name="Exceptions" fill="var(--color-primary)" radius={[0, 2, 2, 0]}>
@@ -405,10 +407,10 @@ export const DashboardPage: React.FC = () => {
           </div>
           <div className="card-body">
             <ResponsiveContainer width="100%" height={160}>
-              <BarChart data={ageingChartData}>
+              <BarChart data={ageingChartData} margin={{top:12,right:12,left:0,bottom:8}}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-border)" />
                 <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'var(--color-text-secondary)' }} />
-                <YAxis tick={{ fontSize: 11, fill: 'var(--color-text-secondary)' }} />
+                <YAxis allowDecimals={false} width={36} tick={{ fontSize: 11, fill: 'var(--color-text-secondary)' }} />
                 <Tooltip content={<ChartTooltip />} />
                 <Bar dataKey="count" name="Exceptions" radius={[2, 2, 0, 0]}>
                   {ageingChartData.map((_, i) => (
@@ -447,6 +449,14 @@ export const DashboardPage: React.FC = () => {
         </div>
       </div>
 
+      <section className="card mb-5" aria-label="Aged exception indicator">
+        <div className="card-body flex items-center justify-between gap-4 wrap">
+          <div><h2 className="card-title">Aged Unresolved Exceptions</h2><p className="card-subtitle">Open for at least 24 hours; prioritise analyst review</p></div>
+          <div><strong className="kpi-value">{formatNumber(agedExceptions)}</strong>
+            <p className="text-xs text-secondary">{unresolvedInAgeing>0?formatPercent(100*agedExceptions/unresolvedInAgeing)+' of unresolved exceptions':'No unresolved exceptions'}</p></div>
+          <button className="btn btn-secondary btn-sm" onClick={()=>navigate('/exceptions')}>Review Exceptions</button>
+        </div>
+      </section>
       <SmartRecommendations />
       {/* Recent Exceptions */}
       <div className="card mb-5">

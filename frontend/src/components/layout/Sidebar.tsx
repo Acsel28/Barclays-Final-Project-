@@ -1,4 +1,3 @@
-import { IS_MOCK_MODE } from '../../services/api';
 import React, { useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 
@@ -119,7 +118,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle }) => {
     <aside className={`sidebar${collapsed ? ' collapsed' : ''}`}>
       {/* Header */}
       <div className="sidebar-header">
-        <div className="sidebar-logo">
+        <div className="sidebar-logo" role={collapsed ? 'button' : undefined} tabIndex={collapsed ? 0 : undefined}
+          aria-label={collapsed ? 'Expand sidebar' : undefined}
+          title={collapsed ? 'Expand sidebar' : undefined}
+          onClick={() => { if (collapsed) onToggle(); }}
+          onKeyDown={e => { if (collapsed && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onToggle(); } }}>
           <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
             <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
@@ -155,6 +158,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle }) => {
               <NavLink
                 key={entry.path}
                 to={entry.path}
+                aria-label={collapsed && entry.path === '/dashboard' ? 'Expand sidebar' : entry.label}
+                onClick={event => { if (collapsed && entry.path === '/dashboard') { event.preventDefault(); onToggle(); } }}
                 className={`nav-item${isActive ? ' active' : ''}`}
                 title={collapsed ? entry.label : undefined}
               >
@@ -213,7 +218,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle }) => {
         {!collapsed && (
           <div className="sidebar-env-badge">
             <div className="env-dot" />
-            <span>{IS_MOCK_MODE ? 'Mode - DEV' : 'Mode - DEV'}</span>
+            <span>Trade Operations</span>
           </div>
         )}
         {collapsed && <div className="env-dot" style={{ margin: '0 auto' }} />}

@@ -65,9 +65,11 @@ export function ReplayPage() {
     <div className="alert alert-info">Live Kafka data. Replay republishes through existing trade validation.
       No new DLQ observed is an inference, not a confirmation of trade completion.
       Replay history and counters are held in memory by the existing service.</div>
-    <button className="btn btn-secondary mb-4" disabled={loading||busy} onClick={()=>void load()}>Refresh</button>{' '}
-    <button className="btn btn-primary mb-4" disabled={busy||loading||!!error||!selected.length}
-      onClick={()=>setConfirm(selected)}>Replay selected ({selected.length})</button>
+    <div className="flex items-center gap-3 wrap mt-4 mb-4">
+      <button className="btn btn-secondary" disabled={loading||busy} onClick={()=>void load()}>Refresh</button>
+      <button className="btn btn-primary" disabled={busy||loading||!!error||!selected.length}
+        onClick={()=>setConfirm(selected)}>Replay selected ({selected.length})</button>
+    </div>
     {busy&&<div role="status" className="alert alert-info">Publishing replay requests...</div>}
     {notice&&<div role={noticeError?'alert':'status'} className={noticeError?'alert alert-error':'alert alert-success'}>{notice}</div>}
     <div className="filter-bar">
@@ -119,24 +121,26 @@ export function KafkaMonitor() {
   const load=useCallback(async()=>{
     setLoading(true);
     try {setData(await replayApi.monitoring());setError('');}
-    catch(e){setError(errorText(e));}finally{setLoading(false);}
+    catch{setError('Kafka monitoring is currently unavailable. Refresh to try again.');}finally{setLoading(false);}
   },[]);
   useEffect(()=>{void Promise.resolve().then(load);},[load]);
   return <section className="card mb-4"><div className="card-body">
-    <h2>Kafka Monitoring</h2>
-    <button className="btn btn-secondary mb-4" disabled={loading} onClick={()=>void load()}>Refresh Kafka</button>
+    <div className="flex items-center justify-between gap-3 wrap mb-4">
+      <div><h2 className="card-title">Kafka Pipeline</h2><p className="card-subtitle">Live broker, topic and replay summary</p></div>
+      <button className="btn btn-secondary" disabled={loading} onClick={()=>void load()}>Refresh Kafka</button>
+    </div>
     {loading?<LoadingState/>:error?<ErrorState message={error} onRetry={load}/>:data&&<>
-      {data.error&&<div role="alert" className="alert alert-error">{data.error}</div>}
+      {data.error&&<div role="alert" className="alert alert-error">Some Kafka data is unavailable. Refresh to try again.</div>}
       <div className="section-grid section-grid-3">
-        {[['Broker health',data.health+(data.brokers===undefined?'':' ('+data.brokers+' broker(s))')],
+        {[['Broker health',(data.health==='UP'?'Healthy':data.health==='DOWN'?'Unavailable':'Degraded')+(data.brokers===undefined?'':' ('+data.brokers+' broker'+(data.brokers===1?'':'s')+')')],
           ['DLQ messages',data.dlqMessages],['Replay publishes',data.replayPublished],
           ['Replay publish failures',data.replayFailed],['Replay rejections',data.replayRejected],
-          ['Consumer lag',data.consumerLag]].map(([label,value])=><div key={label}><strong>{label}</strong><p>{value}</p></div>)}
+          ['Consumer lag',data.consumerLag]].map(([label,value])=><div key={label}><span className="text-sm text-secondary">{label}</span><p className="font-semibold">{value}</p></div>)}
       </div>
       {data.topics.length>0&&<div className="table-container"><table><thead><tr><th>Key topic</th><th>Log end offset (sum of partitions)</th></tr></thead>
         <tbody>{data.topics.map(t=><tr key={t.name}><td>{t.name}</td><td>{t.logEndOffset}</td></tr>)}</tbody></table></div>}
-      <p>Offsets indicate cumulative topic activity, not throughput. Replay counts are since service start;
-        publishes acknowledge Kafka delivery, not trade completion. DLQ count is indexed unique messages, including replayed records.</p>
+      <p className="text-xs text-secondary mt-4">Topic offsets show cumulative activity, not throughput. Replay totals reset when the service restarts;
+        publication confirms Kafka delivery, not trade completion. The DLQ count includes replayed records.</p>
     </>}
   </div></section>;
 }

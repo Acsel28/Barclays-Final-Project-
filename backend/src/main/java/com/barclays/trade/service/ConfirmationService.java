@@ -12,6 +12,8 @@ import org.springframework.web.client.RestClientResponseException;
 
 @Service
 public class ConfirmationService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private TradeProcessingMetrics processingMetrics;
     private final ConfirmationRepository repository;
     private final TradeRepository trades;
 
@@ -74,18 +76,26 @@ public class ConfirmationService {
         if (!claimCurrent.getAsBoolean()) throw new TransientIngestionException("Confirmation lease is stale.",
                 com.capstone.events.Stages.CONFIRMATION);
         Confirmation saved;
-        try { saved = repository.save(confirmation); }
+        boolean created = false;
+        Instant persistedAt;
+        try {
+            saved = repository.save(confirmation);
+            persistedAt = Instant.now();
+            created = true;
+        }
         catch (RestClientResponseException conflict) {
             if (conflict.getStatusCode().value() != 409) throw conflict;
             Confirmation winner = repository.findOptionalById(id);
             if (winner == null) throw conflict;
             saved = verifyKafkaConfirmation(winner, trade, templateId);
+            persistedAt = Instant.now();
         }
         try { assertTradeStillActive(trade, claimCurrent); }
         catch (TransientIngestionException cancelledDuringSave) {
             repository.cancelKafkaConfirmation(id, claimCurrent);
             throw cancelledDuringSave;
         }
+        if (created && processingMetrics != null) processingMetrics.confirmationSaved(trade, persistedAt);
         return saved;
     }
 

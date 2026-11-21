@@ -9,10 +9,11 @@ import java.util.List;
 @Service
 public class EnrichmentService {
 
-    // MVP mock reference data. Replace with CouchDB reference-data lookups in the next iteration.
-    private static final List<String> VALID_COUNTERPARTIES = List.of("PTY-CP-101", "PTY-CP-102", "PTY-CP-103");
-    private static final List<String> VALID_PRODUCTS = List.of("FX_OPTION");
-    private static final List<String> VALID_TEMPLATES = List.of("FX_OPTION_STANDARD");
+    private final com.barclays.trade.repository.ReferenceDataRepository references;
+
+    public EnrichmentService(com.barclays.trade.repository.ReferenceDataRepository references) {
+        this.references = references;
+    }
 
     public EnrichmentResult enrich(TradeRequest request) {
         String counterpartyId = request.trade().parties() == null ? null :
@@ -38,17 +39,31 @@ public class EnrichmentService {
     private EnrichmentResult enrich(String productType, String counterpartyId, String templateHint) {
         List<String> issues = new ArrayList<>();
 
-        if (counterpartyId == null || !VALID_COUNTERPARTIES.contains(counterpartyId)) {
-            issues.add("Counterparty reference not found: " + counterpartyId);
-        }
-        if (!VALID_PRODUCTS.contains(productType.toUpperCase())) {
-            issues.add("Product type is not enabled for MVP: " + productType);
-        }
-        if (templateHint == null || !VALID_TEMPLATES.contains(templateHint)) {
-            issues.add("No eligible confirmation template found: " + templateHint);
+        try {
+            var counterparty = references.findById(counterpartyId);
+            if (!enabled(counterparty, "counterparty")) {
+                issues.add("Counterparty reference not found or disabled: " + counterpartyId);
+            }
+            String product = productType == null ? null : productType.toUpperCase(java.util.Locale.ROOT);
+            var supportedProduct = references.findById(product);
+            if (!enabled(supportedProduct, "product") || !"FX_OPTION".equals(supportedProduct.getProductType())) {
+                issues.add("Product type is not enabled for MVP: " + productType);
+            }
+            var template = references.findById(templateHint);
+            if (!enabled(template, "confirmation_template") || !java.util.Objects.equals(product, template.getProductType())) {
+                issues.add("No eligible confirmation template found: " + templateHint);
+            }
+        } catch (org.springframework.web.client.RestClientException unavailable) {
+            throw new TransientIngestionException("CouchDB reference-data lookup failed.", unavailable,
+                    com.capstone.events.Stages.ENRICHMENT);
         }
 
         return new EnrichmentResult(issues.isEmpty(), counterpartyId, templateHint, issues);
+    }
+
+    private static boolean enabled(com.barclays.trade.repository.ReferenceDataRepository.Reference reference,
+                                   String type) {
+        return reference != null && reference.isActive() && type.equals(reference.getDocumentType());
     }
 
     public record EnrichmentResult(boolean successful, String counterpartyId,

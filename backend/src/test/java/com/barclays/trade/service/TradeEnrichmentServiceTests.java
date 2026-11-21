@@ -178,7 +178,15 @@ class TradeEnrichmentServiceTests {
     }
 
     private TradeEnrichmentService service() {
-        return new TradeEnrichmentService(new EnrichmentService(), outboxFactory, repository);
+        var references = mock(com.barclays.trade.repository.ReferenceDataRepository.class);
+        for (String id : List.of("PTY-CP-101", "PTY-CP-102", "PTY-CP-103", "FX_OPTION", "FX_OPTION_STANDARD")) {
+            var ref = new com.barclays.trade.repository.ReferenceDataRepository.Reference();
+            ref.setId(id); ref.setActive(true); ref.setProductType("FX_OPTION");
+            ref.setDocumentType(id.startsWith("PTY-") ? "counterparty" :
+                    id.equals("FX_OPTION") ? "product" : "confirmation_template");
+            lenient().when(references.findById(id)).thenReturn(ref);
+        }
+        return new TradeEnrichmentService(new EnrichmentService(references), outboxFactory, repository);
     }
 
     private static Trade storedTrade(TradeMessage message) {

@@ -75,6 +75,7 @@ services:
       COUCHDB_PASSWORD: ${COUCHDB_PASSWORD:?Set COUCHDB_PASSWORD in infra/.env}
     volumes:
       - ../database/init/init-databases.sh:/scripts/init-databases.sh:ro
+      - ../database/seed/enrichment-reference-data.json:/scripts/enrichment-reference-data.json:ro
     restart: "no"
     networks: [capstone-net]
 

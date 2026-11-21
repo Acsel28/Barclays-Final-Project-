@@ -1,8 +1,7 @@
 import type { Trade, Exception, Confirmation, WorkItem, AuditEntry, TimelineEvent, Party,
   EconomicTerms, NonEconomicTerms, DashboardKPIs, ProcessingStageCount, TradeFilters, PagedResult,
   ExceptionCategoryCount, ExceptionAgeingBucket, SystemMetric } from '../types';
-import { get } from './apiClient';
-import { mockSystemMetrics } from '../mock/mockData';
+import { get,client } from './apiClient';
 interface TradeDocument {
   tradeId: string; sourceSystemTradeId?: string; messageId?: string; correlationId?: string;
   schemaVersion?: string; productType: Trade['productType'];
@@ -135,5 +134,16 @@ export const backend = {
       count: es.filter(e => {const h = Math.max(0,(Date.now()-Date.parse(e.createdAt))/3600000); return h >= (limits[i-1] || 0) && h < maxHours;}).length,
     }));
   },
-  async metrics(): Promise<SystemMetric[]> { return mockSystemMetrics.map(m => ({...m, name: m.name+''})); },
+  async metrics(): Promise<SystemMetric[]> {
+    try {
+      // This existing application endpoint returns only flags used here; never render its raw response.
+      const {data} = await client.get<{application?:string;database?:string}>('/health/couchdb',{timeout:5000});
+      return [
+        {name:'Backend API',value:data.application==='UP'?'Reachable':'Unavailable',status:data.application==='UP'?'healthy':'degraded'},
+        {name:'CouchDB',value:data.database==='UP'?'UP':'Unavailable',status:data.database==='UP'?'healthy':'degraded'},
+      ];
+    } catch {
+      return ['Backend API','CouchDB'].map(name=>({name,value:'Unavailable',status:'degraded' as const}));
+    }
+  },
 };

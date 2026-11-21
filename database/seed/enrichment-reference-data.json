@@ -1,0 +1,39 @@
+[
+  {
+    "_id": "PTY-CP-101",
+    "document_type": "counterparty",
+    "active": true
+  },
+  {
+    "_id": "PTY-CP-102",
+    "document_type": "counterparty",
+    "active": true
+  },
+  {
+    "_id": "PTY-CP-103",
+    "document_type": "counterparty",
+    "active": true
+  },
+  {
+    "_id": "PTY-CP-104",
+    "document_type": "counterparty",
+    "active": true
+  },
+  {
+    "_id": "PTY-CP-105",
+    "document_type": "counterparty",
+    "active": true
+  },
+  {
+    "_id": "FX_OPTION",
+    "document_type": "product",
+    "product_type": "FX_OPTION",
+    "active": true
+  },
+  {
+    "_id": "FX_OPTION_STANDARD",
+    "document_type": "confirmation_template",
+    "product_type": "FX_OPTION",
+    "active": true
+  }
+]

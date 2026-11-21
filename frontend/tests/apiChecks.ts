@@ -1,3 +1,4 @@
+import {backend} from '../src/services/backendApi';
 import {analyticsApi} from '../src/services/analyticsApi';
 import assert from 'node:assert/strict';
 import {AxiosError} from 'axios';
@@ -136,3 +137,22 @@ replayClient.defaults.adapter=async config=>{
 await assert.rejects(replayApi.replay('M1'),/MAX_REPLAYS/);
 assert.equal(tradeId({payload:'{"trade":{"tradeId":"T123"}}',key:'fallback'} as Parameters<typeof tradeId>[0]),'T123');
 console.log('PASS: replay raw API responses, batch partial outcomes, validation errors and trade identity.');
+
+// Monitoring uses only whitelisted availability flags; raw payloads and server errors stay private.
+client.defaults.adapter=async config=>{
+  assert.equal(config.method,'get');
+  assert.equal(config.url,'/health/couchdb');
+  return {data:{application:'UP',database:'UP',internalConfiguration:'must-not-render'},
+    status:200,statusText:'OK',headers:{},config};
+};
+const liveHealth=await backend.metrics();
+assert.deepEqual(liveHealth.map(m=>m.value),['Reachable','UP']);
+assert.ok(liveHealth.every(m=>m.status==='healthy'));
+assert.equal(JSON.stringify(liveHealth).includes('must-not-render'),false);
+client.defaults.adapter=async config=>{
+  throw new AxiosError('private infrastructure diagnostic','ERR_NETWORK',config);
+};
+const unavailableHealth=await backend.metrics();
+assert.ok(unavailableHealth.every(m=>m.value==='Unavailable'&&m.status==='degraded'));
+assert.equal(JSON.stringify(unavailableHealth).includes('private infrastructure'),false);
+console.log('PASS: live monitoring flags, unavailable states and private diagnostic isolation.');

@@ -1,236 +1,210 @@
 #!/usr/bin/env python3
-"""Send documented phase-0 JSON events through the running Compose producer and verify APIs."""
+"""500-record Barclays Kafka demo/load harness. Python stdlib only.
+
+Run from project root: python scripts/seed-loader.py --smoke
+Full dataset:          python scripts/seed-loader.py --all
+Optional API checks:   python scripts/seed-loader.py --all --verify
+No database deletion, topic resets, or automatic DLQ replay.
+"""
+import argparse
+import collections
+import datetime as dt
 import json
 import os
 import pathlib
 import subprocess
+import sys
 import tempfile
 import time
 import urllib.error
 import urllib.request
 import uuid
-from datetime import date, timedelta
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-INFRA = ROOT / "infra"
-API = os.environ.get("BACKEND_API", "http://localhost:8080/api/v1")
-ENV_FILE = pathlib.Path(os.environ.get("INFRA_ENV_FILE", str(INFRA / ".env"))).resolve()
-SCHEMA = "capstone-fpml-json-1.0"
-TRADE_DATE = date.today()
+INFRA = ROOT / 'infra'
+DATASET = ROOT / 'dataset' / 'trades-500.jsonl'
+ENV = pathlib.Path(os.environ.get('INFRA_ENV_FILE', str(INFRA / '.env'))).resolve()
+API = os.environ.get('BACKEND_API', 'http://localhost:8080/api/v1').rstrip('/')
 
 
 def api(path):
     try:
-        with urllib.request.urlopen(API + path, timeout=5) as response:
+        with urllib.request.urlopen(API + path, timeout=6) as response:
             body = json.load(response)
-    except urllib.error.HTTPError as error:
-        if error.code == 404:
+        return body.get('data', body) if isinstance(body, dict) else body
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404:
             return None
         raise
-    return body.get("data", body)
 
 
-def wait_for(label, predicate, timeout=60):
-    deadline = time.monotonic() + timeout
-    last = None
-    while time.monotonic() < deadline:
+def check_ready():
+    if not ENV.is_file():
+        raise SystemExit(f'Missing Compose environment file: {ENV}')
+    with urllib.request.urlopen('http://localhost:8080/actuator/health/readiness', timeout=8) as response:
+        if response.status != 200:
+            raise RuntimeError('Backend readiness endpoint did not return HTTP 200')
+
+
+def load_dataset():
+    if not DATASET.is_file():
+        raise SystemExit(f'Dataset missing: {DATASET}. Place trades-500.jsonl in project dataset/ directory.')
+    with DATASET.open(encoding='utf-8') as f:
+        rows = [json.loads(line) for line in f if line.strip()]
+    if len(rows) != 500 or len({r['record_no'] for r in rows}) != 500:
+        raise SystemExit('Expected exactly 500 uniquely numbered dataset records.')
+    return rows
+
+
+def remap(rows):
+    """Fresh IDs each run; duplicate records reuse the EXACT first message bytes."""
+    run = uuid.uuid4().hex[:10].upper()
+    now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat().replace('+00:00', 'Z')
+    today = dt.date.today()
+    seen = {}
+    prepared = []
+    for r in rows:
+        item = dict(r)
+        if r['scenario'] == 'malformed':
+            item['kafka_key'] = f'LOAD-BAD-{run}-{r["record_no"]:04d}'
+            # Intentionally syntactically invalid JSON; producer CLI may reject it,
+            # so this is sent via the Kafka console producer to exercise the raw DLQ path.
+            item['payload'] = '{"messageHeader":{"messageId":"BAD-' + run + '-' + str(r['record_no']) + '"},"trade":'
+            item['trade_id'] = item['kafka_key']
+        else:
+            p = json.loads(r['payload'])
+            original_mid = p['messageHeader']['messageId']
+            if r['scenario'] == 'duplicate':
+                if original_mid not in seen:
+                    raise RuntimeError(f'Duplicate record {r["record_no"]} has no earlier source')
+                p = seen[original_mid]
+            else:
+                t = p['trade']
+                t['tradeId'] = f'LOAD-{run}-{r["record_no"]:04d}'
+                t['sourceSystemTradeId'] = f'SRC-{t["tradeId"]}'
+                p['messageHeader']['messageId'] = f'LOAD-MSG-{run}-{r["record_no"]:04d}'
+                p['messageHeader']['correlationId'] = f'CORR-{t["tradeId"]}'
+                p['messageHeader']['createdTimestamp'] = now
+                t['tradeDate'] = today.isoformat()
+                t['effectiveDate'] = (today + dt.timedelta(days=2)).isoformat()
+                t['maturityDate'] = (today + dt.timedelta(days=90)).isoformat()
+                seen[original_mid] = p
+            item['payload'] = json.dumps(p, separators=(',', ':'))
+            item['kafka_key'] = p['trade']['tradeId']
+            item['trade_id'] = item['kafka_key']
+            item['message_id'] = p['messageHeader']['messageId']
+        prepared.append(item)
+    return run, prepared
+
+
+def envelope(item):
+    p = json.loads(item['payload'])
+    h = p['messageHeader']
+    return {'key': item['kafka_key'], 'headers': {k: h[k] for k in
+            ('messageId', 'correlationId', 'eventType', 'schemaVersion', 'createdTimestamp')},
+            'payload': item['payload'], 'scenario': 'VALID'}
+
+
+def publish_batch(batch, folder):
+    path = folder / 'batch.jsonl'
+    path.write_text(''.join(json.dumps(envelope(r), separators=(',', ':')) + '\n' for r in batch), encoding='utf-8')
+    cmd = ['docker', 'compose', '--env-file', str(ENV), '-f', str(INFRA / 'docker-compose.yml'),
+           'run', '--rm', '--no-deps', '-v', f'{folder.resolve().as_posix()}:/demo:ro',
+           'trade-producer', '--spring.main.web-application-type=none',
+           '--file=/demo/batch.jsonl', '--output-dir=/tmp/demo-output']
+    # Same Compose trade-producer entry point as the existing project demo.
+    subprocess.run(cmd, cwd=ROOT, check=True)
+
+
+def publish_malformed(item):
+    # Direct Kafka injection is deliberate: the producer CLI might reject malformed
+    # input before publishing, which would not exercise the ingestion/DLQ flow.
+    cmd = ['docker', 'exec', '-i', 'capstone-kafka', '/opt/kafka/bin/kafka-console-producer.sh',
+           '--bootstrap-server', 'localhost:9092', '--topic', 'trade.raw',
+           '--property', 'parse.key=true', '--property', 'key.separator=|']
+    subprocess.run(cmd, input=item['kafka_key'] + '|' + item['payload'] + '\n',
+                   text=True, check=True)
+
+
+def verify_sample(rows, full=False):
+    candidates = [r for r in rows if r['scenario'] in ('valid', 'delayed', 'missing_template')]
+    if not full:
+        candidates = candidates[:12]
+    checked = collections.Counter()
+    for r in candidates:
         try:
-            last = predicate()
-            if last:
-                print(f"PASS {label}")
-                return last
-        except (urllib.error.URLError, TimeoutError, AttributeError, KeyError, TypeError, ValueError):
-            pass
-        time.sleep(1)
-    raise RuntimeError(f"Timed out waiting for {label}; last observation: {last!r}")
-
-
-def event(trade_id, message_id, event_type, version, party_id, template, notional):
-    payload = {
-        "messageHeader": {
-            "messageId": message_id,
-            "correlationId": f"CORR-{trade_id}",
-            "eventType": event_type,
-            "schemaVersion": SCHEMA,
-            "createdTimestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-        },
-        "trade": {
-            "tradeId": trade_id,
-            "version": version,
-            "sourceSystemTradeId": f"DEMO-{trade_id}",
-            "productType": "FX_OPTION",
-            "tradeDate": TRADE_DATE.isoformat(),
-            "effectiveDate": (TRADE_DATE + timedelta(days=2)).isoformat(),
-            "maturityDate": (TRADE_DATE + timedelta(days=90)).isoformat(),
-            "parties": [
-                {"partyRole": "BANK", "partyId": "PTY-BANK-001"},
-                {"partyRole": "COUNTERPARTY", "partyId": party_id},
-            ],
-            "economics": {
-                "notionalAmount": notional,
-                "notionalCurrency": "USD",
-                "buySell": "BUY",
-                "optionType": "CALL",
-                "strike": 1.085,
-                "underlier": "EUR/USD",
-                "premiumAmount": 12000,
-                "premiumCurrency": "USD",
-            },
-            "nonEconomicTerms": {
-                "jurisdiction": "GENERIC",
-                "confirmationMethod": "ELECTRONIC",
-                "templateHint": template,
-            },
-        },
-    }
-    return payload
-
-
-def send(payload, directory):
-    header = payload["messageHeader"]
-    envelope = {
-        "key": payload["trade"]["tradeId"],
-        "headers": {
-            "messageId": header["messageId"],
-            "correlationId": header["correlationId"],
-            "eventType": header["eventType"],
-            "schemaVersion": header["schemaVersion"],
-            "createdTimestamp": header["createdTimestamp"],
-        },
-        "payload": json.dumps(payload, separators=(",", ":")),
-        "scenario": "VALID",
-    }
-    path = directory / "event.jsonl"
-    path.write_text(json.dumps(envelope) + "\n", encoding="utf-8")
-    subprocess.run([
-        "docker", "compose", "--env-file", str(ENV_FILE), "-f", str(INFRA / "docker-compose.yml"),
-        "run", "--rm", "--no-deps", "-v", f"{directory}:/demo:ro", "trade-producer",
-        "--spring.main.web-application-type=none", "--file=/demo/event.jsonl", "--output-dir=/tmp/demo-output",
-    ], check=True, cwd=ROOT)
-
-
-def trade(trade_id):
-    return api(f"/trades/{trade_id}")
-
-
-def published(trade_id, topics):
-    value = trade(trade_id)
-    outbox = value.get("outbox") or []
-    return all(any(row.get("topic") == topic and row.get("status") == "PUBLISHED" for row in outbox)
-               for topic in topics)
-
-
-def all_outbox_published(trade_id):
-    value = trade(trade_id)
-    intents = value.get("outbox") if value else None
-    return bool(intents) and all(intent.get("status") == "PUBLISHED" for intent in intents)
-
-
-def wait_for_dlq(trade_id, timeout=60):
-    """Check the DLQ without changing Kafka offsets or consumer groups."""
-    command = [
-        "docker", "exec", "capstone-kafka",
-        "/opt/kafka/bin/kafka-console-consumer.sh",
-        "--bootstrap-server", "localhost:9092",
-        "--topic", "deadletter.trade", "--from-beginning",
-        "--timeout-ms", "5000", "--property", "print.key=true",
-    ]
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        result = subprocess.run(command, capture_output=True, text=True, timeout=20)
-        if trade_id in result.stdout:
-            print(f"PASS DLQ event for {trade_id}")
-            return
-        time.sleep(2)
-    raise RuntimeError(f"Timed out waiting for {trade_id} in deadletter.trade. "
-                       "Check the producer and ingestion/DLQ logs.")
+            t = api('/trades/' + r['trade_id'])
+            actual = t.get('status', 'UNKNOWN') if isinstance(t, dict) else 'NOT_FOUND'
+        except (urllib.error.URLError, TimeoutError, ValueError) as exc:
+            actual = 'API_ERROR:' + type(exc).__name__
+        checked[(r['scenario'], actual)] += 1
+    print('\nObserved API statuses (not inferred outcomes):')
+    for (scenario, status), count in sorted(checked.items()):
+        print(f'  {scenario:18} {status:18} {count}')
+    print('NOTE: Other invalid scenarios require checking validation rules, DLQ and exception APIs.')
 
 
 def main():
-    if not ENV_FILE.exists():
-        raise SystemExit("Missing infra/.env; configure the Compose stack first.")
-    health = urllib.request.urlopen("http://localhost:8080/actuator/health/readiness", timeout=5)
-    if health.status != 200:
-        raise SystemExit("Backend readiness check failed")
-
-    suffix = uuid.uuid4().hex[:12].upper()
-    confirmed = [f"DEMO-PASS-{i}-{suffix}" for i in range(1, 4)]
-    exception_id = f"DEMO-FAIL-{suffix}"
-    dlq_id = f"DEMO-DLQ-{suffix}"
-
-    with tempfile.TemporaryDirectory(prefix="barclays-demo-") as temp:
-        directory = pathlib.Path(temp)
-
-        # Three independent valid trades, each with a generated confirmation.
-        amounts = ["1000000.000000000123", "750000.50", "2000000.75"]
-        for i, (trade_id, amount) in enumerate(zip(confirmed, amounts), start=1):
-            send(event(trade_id, f"MSG-{suffix}-PASS-{i}", "NEW_TRADE", 1,
-                       "PTY-CP-101", "FX_OPTION_STANDARD", amount), directory)
-
-            def confirmation_ready():
-                t = trade(trade_id)
-                c = api(f"/confirmations/CNF-{trade_id}-1")
-                return (t is not None and t.get("status") == "CONFIRMED"
-                        and t.get("contractFinancialDecimals", {}).get("economics.notionalAmount") == amount
-                        and all_outbox_published(trade_id)
-                        and c is not None
-                        and c.get("confirmationId") == f"CNF-{trade_id}-1"
-                        and c.get("status") == "GENERATED")
-
-            wait_for(f"confirmed trade {i} and confirmation", confirmation_ready)
-            t = trade(trade_id)
-            if t.get("exceptionId"):
-                raise RuntimeError(f"Unexpected exception for {trade_id}")
-
-        # A business validation failure should create an exception and work item,
-        # not a dead-letter record.
-        send(event(exception_id, f"MSG-{suffix}-FAIL", "NEW_TRADE", 1,
-                   "PTY-CP-101", "NO_TEMPLATE", "250000.25"), directory)
-
-        def exception_ready():
-            t = trade(exception_id)
-            if not t or t.get("status") != "EXCEPTION" or not t.get("exceptionId"):
-                return False
-            if not all_outbox_published(exception_id):
-                return False
-            if not published(exception_id, ["exception.created", "exception.classified", "workitem.linked"]):
-                return False
-            e = api(f"/exceptions/{t['exceptionId']}")
-            w = api(f"/work-items/WI-{t['exceptionId']}")
-            return (e is not None and w is not None
-                    and e.get("tradeId") == exception_id
-                    and e.get("workItemId") == f"WI-{t['exceptionId']}"
-                    and w.get("exceptionId") == t["exceptionId"])
-
-        wait_for("business exception and linked work item", exception_ready)
-
-        # Structurally valid envelope with a deliberately invalid trade message:
-        # a missing required 'trade' object. This should be rejected by ingestion
-        # and routed to deadletter.trade, if the producer forwards it unchanged.
-        bad = event(dlq_id, f"MSG-{suffix}-DLQ", "NEW_TRADE", 1,
-                    "PTY-CP-101", "FX_OPTION_STANDARD", "1000.00")
-        bad.pop("trade")
-        envelope = {
-            "key": dlq_id,
-            "headers": {k: str(v) for k, v in bad["messageHeader"].items()},
-            "payload": json.dumps(bad, separators=(",", ":")),
-            "scenario": "VALID",
-        }
-        (directory / "event.jsonl").write_text(json.dumps(envelope) + "\n", encoding="utf-8")
-        subprocess.run([
-            "docker", "compose", "--env-file", str(ENV_FILE), "-f", str(INFRA / "docker-compose.yml"),
-            "run", "--rm", "--no-deps", "-v", f"{directory}:/demo:ro", "trade-producer",
-            "--spring.main.web-application-type=none", "--file=/demo/event.jsonl", "--output-dir=/tmp/demo-output",
-        ], check=True, cwd=ROOT)
-        wait_for_dlq(dlq_id)
-
-    print("\nAll five demo trades verified:")
-    for trade_id in confirmed:
-        print("  CONFIRMED:", trade_id)
-    print("  EXCEPTION:", exception_id)
-    print("  DLQ:", dlq_id)
-    print("Note: the DLQ event is intentionally invalid; fix its payload before replay.")
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument('--smoke', action='store_true', help='5 records: valid, valid, missing template, valid, missing field')
+    mode.add_argument('--all', action='store_true', help='Publish all 500 dataset records')
+    parser.add_argument('--verify', action='store_true', help='Check a sample of trade statuses through API')
+    parser.add_argument('--verify-all', action='store_true', help='Check all valid/template-gap records through API')
+    parser.add_argument('--batch-size', type=int, default=20, help='Records per trade-producer invocation (default 20)')
+    args = parser.parse_args()
+    if not 1 <= args.batch_size <= 100:
+        parser.error('--batch-size must be between 1 and 100')
+    check_ready()
+    rows = load_dataset()
+    if args.smoke:
+        chosen = []
+        for scenario in ('valid', 'valid', 'missing_template', 'valid', 'missing_field'):
+            row = next(r for r in rows if r['scenario'] == scenario and r not in chosen)
+            chosen.append(row)
+        rows = chosen
+    run, prepared = remap(rows)
+    counts = collections.Counter(r['scenario'] for r in prepared)
+    print(f'Run ID: {run}; records: {len(prepared)}; scenario counts: {dict(counts)}', flush=True)
+    print('Note: expected outcomes are test labels, not proof of backend results.', flush=True)
+    sent = collections.Counter()
+    with tempfile.TemporaryDirectory(prefix='barclays-500-') as temp:
+        folder = pathlib.Path(temp)
+        batch = []
+        def flush():
+            if batch:
+                publish_batch(batch, folder)
+                for r in batch:
+                    sent[r['scenario']] += 1
+                print(f'  Published batch of {len(batch)} via trade-producer', flush=True)
+                batch.clear()
+        for item in prepared:
+            if item['scenario'] in ('malformed', 'delayed'):
+                flush()
+                if item['scenario'] == 'malformed':
+                    publish_malformed(item)
+                    print(f'  Published malformed record #{item["record_no"]} directly to trade.raw', flush=True)
+                else:
+                    time.sleep(item['delay_seconds'])
+                    publish_batch([item], folder)
+                    print(f'  Published delayed record #{item["record_no"]}', flush=True)
+                sent[item['scenario']] += 1
+            else:
+                batch.append(item)
+                if len(batch) >= args.batch_size:
+                    flush()
+        flush()
+    print(f'\nProducer submission complete: {sum(sent.values())} records; {dict(sent)}')
+    print('This does NOT prove 500 successful trade outcomes. Inspect dashboard, DLQ, work items, and metrics.')
+    if args.verify or args.verify_all:
+        time.sleep(5)
+        verify_sample(prepared, full=args.verify_all)
+    print('No DLQ replay was performed. Fix malformed events before attempting manual replay.')
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    try:
+        main()
+    except (subprocess.CalledProcessError, urllib.error.URLError, RuntimeError) as exc:
+        print(f'\nFAILED: {exc}', file=sys.stderr)
+        sys.exit(1)

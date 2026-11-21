@@ -26,6 +26,15 @@ class IdempotencyServiceTests {
     }
 
     @Test
+    void firstConsumptionTimestampSurvivesReclaim() {
+        Instant first = Instant.now().minusSeconds(5);
+        var acquired = service.claim("MSG-TIMING", "INGESTION", "hash", "worker-a", first);
+        service.fail(acquired.claim(), "transient");
+        service.claim("MSG-TIMING", "INGESTION", "hash", "worker-b", Instant.now());
+        assertThat(repository.findById("idem::INGESTION::MSG-TIMING").getCreatedAt()).isEqualTo(first);
+    }
+
+    @Test
     void firstClaimCreatesPersistentInProgressDocument() {
         var result = service.claim("MSG-1", "INGESTION", "hash-a", "worker-a");
         assertThat(result.outcome()).isEqualTo(IdempotencyService.Outcome.ACQUIRED);

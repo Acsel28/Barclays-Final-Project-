@@ -721,3 +721,28 @@ python database/tests/verify_seed_safety.py
 
 This test uses a local HTTP stub, not the configured database. No Python runtime
 is needed to run the application or its ML; Python is used only by this optional test.
+
+
+## Kafka enrichment references
+
+Run powershell -ExecutionPolicy Bypass -File database/seed-enrichment.ps1 from the project root
+after database initialization (or use -ValidateOnly to check the JSON without connecting).
+Integrated Compose initialization loads the same seed/enrichment-reference-data.json.
+Seeding only creates missing IDs; it never overwrites existing records or changes analytics-v1 seeds.
+
+Enrichment reads reference_data directly by _id, without caching.
+Records require document_type (counterparty, product, or confirmation_template) and active: true.
+Products must belong to product_type: FX_OPTION; templates must specify the requested product_type.
+Use the logical party/product/template identifier as _id. New active counterparties and FX_OPTION
+templates are recognized immediately; missing, disabled or mismatched references fail enrichment.
+Database connectivity/authentication failures follow the existing Kafka retry/DLQ path.
+
+
+The outbox scan default is now 1s (OUTBOX_POLL_INTERVAL remains an override).
+The existing Grafana Trade Pipeline dashboard adds backend intake-to-persisted-outcome
+p50/p95/p99, mean and percentage within 10 seconds, split by CONFIRMATION/EXCEPTION.
+The timer excludes producer-to-broker queueing and frontend refresh delay; it ends at
+the successful confirmation/exception save, before later notification/classification work.
+The existing ingestion receipt retains the intake timestamp across normal retries/restarts.
+Metrics are emitted on document creation, so duplicate deliveries do not add samples;
+telemetry failures cannot fail the trade. Counts can therefore be incomplete across crashes.

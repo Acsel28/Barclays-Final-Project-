@@ -24,6 +24,8 @@ import static com.barclays.trade.service.IdempotencyService.TransitionOutcome;
 /** Phase-0 trade.raw handler. The durable CouchDB write and outbox intent precede the input ack. */
 @Component
 public class TradeRawIngestionListener {
+    @org.springframework.beans.factory.annotation.Autowired
+    private TradeProcessingMetrics processingMetrics;
     private final ObjectMapper objectMapper;
     private final TradeMessageMapper mapper;
     private final TradeIngestionService ingestion;
@@ -44,6 +46,7 @@ public class TradeRawIngestionListener {
 
     @KafkaListener(topics = "${app.kafka.ingestion-topic:trade.raw}", groupId = "ingestion-group")
     public void onTradeRaw(ConsumerRecord<String, String> record, Acknowledgment acknowledgment) {
+        Instant firstConsumed = processingMetrics == null ? Instant.now() : processingMetrics.firstConsumed(record);
         IdempotencyService.Claim claim = null;
         try {
             TradeMessage message;
@@ -68,7 +71,7 @@ public class TradeRawIngestionListener {
 
             String hash = sha256(record.value());
             var claimResult = idempotency.claim(command.messageId(), Stages.INGESTION, hash,
-                    UUID.randomUUID().toString());
+                    UUID.randomUUID().toString(), firstConsumed);
             switch (claimResult.outcome()) {
                 case ALREADY_COMPLETED -> { acknowledgment.acknowledge(); return; }
                 case IN_PROGRESS -> throw new TransientIngestionException("Message is owned by an active ingestion lease.");

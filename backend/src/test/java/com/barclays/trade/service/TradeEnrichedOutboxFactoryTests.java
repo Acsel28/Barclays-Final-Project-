@@ -17,7 +17,10 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest(properties = {"spring.kafka.listener.auto-startup=false", "app.outbox.enabled=false"})
+@SpringBootTest(properties = {
+        "spring.kafka.listener.auto-startup=false", "app.outbox.enabled=false",
+        "app.couchdb.username=test-user", "app.couchdb.password=test-password"
+})
 class TradeEnrichedOutboxFactoryTests {
     @Autowired private ObjectMapper objectMapper;
 

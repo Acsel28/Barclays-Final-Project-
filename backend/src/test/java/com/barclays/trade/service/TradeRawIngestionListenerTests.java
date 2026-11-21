@@ -49,7 +49,7 @@ class TradeRawIngestionListenerTests {
             if (!guard.isCurrent()) throw new TransientIngestionException("claim lost");
             return null;
         }).when(guard).assertCurrent();
-        lenient().when(idempotency.claim(anyString(), anyString(), anyString(), anyString())).thenReturn(
+        lenient().when(idempotency.claim(anyString(), anyString(), anyString(), anyString(), any(Instant.class))).thenReturn(
                 new IdempotencyService.ClaimResult(IdempotencyService.Outcome.ACQUIRED, claim,
                         timestamp.plusSeconds(60), null));
         lenient().when(ingestion.ingestKafka(any(), anyString(), anyLong(), any(), any(BooleanSupplier.class)))
@@ -64,7 +64,7 @@ class TradeRawIngestionListenerTests {
     @Test void validMessageIsClaimedPersistedCompletedAndAcknowledged() throws Exception {
         ConsumerRecord<String, String> record = record(validMessage(), "trade-1");
         listener.onTradeRaw(record, acknowledgment);
-        verify(idempotency).claim(eq("message-1"), eq(Stages.INGESTION), anyString(), anyString());
+        verify(idempotency).claim(eq("message-1"), eq(Stages.INGESTION), anyString(), anyString(), any(Instant.class));
         verify(ingestion).ingestKafka(any(TradeMessage.class), anyString(), eq(1L), any(), any(BooleanSupplier.class));
         verify(idempotency).complete(claim);
         verify(acknowledgment).acknowledge();
@@ -96,7 +96,7 @@ class TradeRawIngestionListenerTests {
     }
 
     @Test void completedDuplicateAcknowledgesWithoutIngestion() throws Exception {
-        when(idempotency.claim(anyString(), anyString(), anyString(), anyString())).thenReturn(
+        when(idempotency.claim(anyString(), anyString(), anyString(), anyString(), any(Instant.class))).thenReturn(
                 new IdempotencyService.ClaimResult(IdempotencyService.Outcome.ALREADY_COMPLETED,
                         null, null, null));
         listener.onTradeRaw(record(validMessage(), "trade-1"), acknowledgment);
@@ -105,7 +105,7 @@ class TradeRawIngestionListenerTests {
     }
 
     @Test void activeLeaseIsNotAcknowledgedOrProcessed() throws Exception {
-        when(idempotency.claim(anyString(), anyString(), anyString(), anyString())).thenReturn(
+        when(idempotency.claim(anyString(), anyString(), anyString(), anyString(), any(Instant.class))).thenReturn(
                 new IdempotencyService.ClaimResult(IdempotencyService.Outcome.IN_PROGRESS, null,
                         timestamp.plusSeconds(60), null));
         assertThatThrownBy(() -> listener.onTradeRaw(record(validMessage(), "trade-1"), acknowledgment))
@@ -115,7 +115,7 @@ class TradeRawIngestionListenerTests {
     }
 
     @Test void sameMessageIdDifferentPayloadIsPermanent() throws Exception {
-        when(idempotency.claim(anyString(), anyString(), anyString(), anyString())).thenReturn(
+        when(idempotency.claim(anyString(), anyString(), anyString(), anyString(), any(Instant.class))).thenReturn(
                 new IdempotencyService.ClaimResult(IdempotencyService.Outcome.PAYLOAD_CONFLICT, null, null, null));
         assertThatThrownBy(() -> listener.onTradeRaw(record(validMessage(), "trade-1"), acknowledgment))
                 .isInstanceOf(PermanentIngestionException.class);

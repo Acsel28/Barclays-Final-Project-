@@ -31,6 +31,12 @@ public class IdempotencyService {
     }
 
     public ClaimResult claim(String messageId, String stage, String payloadHash, String ownerId) {
+        return claim(messageId, stage, payloadHash, ownerId, Instant.now());
+    }
+
+    /** Intake time is stored in the existing durable receipt; reclaiming never resets it. */
+    public ClaimResult claim(String messageId, String stage, String payloadHash, String ownerId, Instant firstConsumed) {
+        java.util.Objects.requireNonNull(firstConsumed, "firstConsumed");
         requireText(messageId, "messageId");
         requireText(stage, "stage");
         requireText(payloadHash, "payloadHash");
@@ -42,6 +48,7 @@ public class IdempotencyService {
             IdempotencyRecord record = repository.findById(id);
             if (record == null) {
                 record = newRecord(id, messageId, stage, payloadHash, ownerId, now);
+                record.setCreatedAt(firstConsumed);
                 try {
                     repository.save(record);
                     return acquired(record);

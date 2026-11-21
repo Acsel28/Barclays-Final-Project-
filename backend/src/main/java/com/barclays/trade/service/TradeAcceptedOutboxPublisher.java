@@ -44,7 +44,7 @@ public class TradeAcceptedOutboxPublisher {
         this.sendTimeout = sendTimeout;
     }
 
-    @Scheduled(fixedDelayString = "${app.outbox.poll-interval:5s}")
+    @Scheduled(fixedDelayString = "${app.outbox.poll-interval:1s}")
     public void poll() {
         if (!polling.compareAndSet(false, true)) return;
         try {

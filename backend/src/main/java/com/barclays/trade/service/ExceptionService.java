@@ -14,6 +14,8 @@ import static com.barclays.trade.service.AnalyticsData.*;
 @Service
 public class ExceptionService {
     public record Classification(ExceptionCategory category, String ownerQueue, String action, Priority priority) {}
+    @org.springframework.beans.factory.annotation.Autowired
+    private TradeProcessingMetrics processingMetrics;
     private final ExceptionRepository repository;
     public ExceptionService(ExceptionRepository repository) { this.repository = repository; }
 
@@ -189,7 +191,12 @@ public class ExceptionService {
         exception.setUpdatedAt(exception.getCreatedAt());
         if (!claimCurrent.getAsBoolean()) throw new TransientIngestionException("Exception lease is stale.",
                 com.capstone.events.Stages.EXCEPTION_CREATION);
-        try { return repository.save(exception); }
+        try {
+            TradeException saved = repository.save(exception);
+            Instant persistedAt = Instant.now();
+            if (processingMetrics != null) processingMetrics.exceptionSaved(tradeId, tradeVersion, persistedAt);
+            return saved;
+        }
         catch (RestClientResponseException conflict) {
             if (conflict.getStatusCode().value() != 409) throw conflict;
             TradeException winner = repository.findOptionalById(id);

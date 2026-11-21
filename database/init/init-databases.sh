@@ -65,3 +65,20 @@ for DB in $DATABASES; do
 done
 
 echo "All application databases are ready."
+
+
+# Create-only MVP reference seeds; existing IDs (including disabled/edited records) are preserved.
+SEED_FILE="$SCRIPT_DIR/enrichment-reference-data.json"
+if [ -f "$SEED_FILE" ]; then
+    SEED_RESPONSE=$( { printf '{"docs":'; cat "$SEED_FILE"; printf '}'; } |
+        curl -fsS -u "$AUTH" -H 'Content-Type: application/json' \
+            -X POST "$COUCH_URL/reference_data/_bulk_docs" --data-binary @-)
+    SEED_ERRORS=$(printf '%s' "$SEED_RESPONSE" |
+        grep -o '"error"[[:space:]]*:[[:space:]]*"[^"]*"' |
+        grep -v '"conflict"' || true)
+    if [ -n "$SEED_ERRORS" ]; then
+        echo "Reference seed failed: $SEED_ERRORS"
+        exit 1
+    fi
+    echo "Enrichment references seeded; existing records preserved."
+fi
