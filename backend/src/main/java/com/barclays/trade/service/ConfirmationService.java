@@ -46,6 +46,12 @@ public class ConfirmationService {
 
     /** Deterministic Kafka path. The REST generate method intentionally retains its existing ID and behavior. */
     public Confirmation generateForKafka(Trade trade, String templateId, java.util.function.BooleanSupplier claimCurrent) {
+        if (processingMetrics == null) return generateKafkaDocument(trade, templateId, claimCurrent);
+        return processingMetrics.measureStage("CONFIRMATION_GENERATION",
+                () -> generateKafkaDocument(trade, templateId, claimCurrent));
+    }
+
+    private Confirmation generateKafkaDocument(Trade trade, String templateId, java.util.function.BooleanSupplier claimCurrent) {
         var canonical = trade.canonicalTerms();
         if (canonical.source() != Trade.TradeTermsSource.CONTRACT || canonical.contractTerms() == null
                 || canonical.contractTerms().version() == null || templateId == null || templateId.isBlank()) {

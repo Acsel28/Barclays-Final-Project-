@@ -165,6 +165,13 @@ public class ExceptionService {
     /** Deterministic Kafka STP path; the REST create method above retains its existing semantics. */
     public TradeException createForKafka(String tradeId, int tradeVersion, List<String> reasons, long fencingToken,
                                          String payloadHash, java.util.function.BooleanSupplier claimCurrent) {
+        if (processingMetrics == null) return createKafkaDocument(tradeId, tradeVersion, reasons, fencingToken, payloadHash, claimCurrent);
+        return processingMetrics.measureStage("EXCEPTION_PERSISTENCE",
+                () -> createKafkaDocument(tradeId, tradeVersion, reasons, fencingToken, payloadHash, claimCurrent));
+    }
+
+    private TradeException createKafkaDocument(String tradeId, int tradeVersion, List<String> reasons, long fencingToken,
+                                               String payloadHash, java.util.function.BooleanSupplier claimCurrent) {
         String issue = canonical(reasons);
         if (tradeId == null || tradeId.isBlank() || tradeVersion < 1 || issue.isBlank()
                 || payloadHash == null || payloadHash.isBlank()) {

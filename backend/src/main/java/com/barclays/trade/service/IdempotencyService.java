@@ -18,6 +18,8 @@ public class IdempotencyService {
     private static final int MAX_CAS_ATTEMPTS = 8;
     private static final String DATABASE_ID_PREFIX = "idem::";
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private TradeProcessingMetrics processingMetrics;
     private final IdempotencyRepository repository;
     private final Duration leaseDuration;
 
@@ -177,7 +179,8 @@ public class IdempotencyService {
         return record;
     }
 
-    private static ClaimResult acquired(IdempotencyRecord record) {
+    private ClaimResult acquired(IdempotencyRecord record) {
+        if (processingMetrics != null) processingMetrics.firstClaim(record);
         return result(Outcome.ACQUIRED, record,
                 new Claim(record.getId(), record.getMessageId(), record.getStage(), record.getOwnerId(),
                         record.getFencingToken(), record.getPayloadHash()));

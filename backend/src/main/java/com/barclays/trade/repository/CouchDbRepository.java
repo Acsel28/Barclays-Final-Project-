@@ -108,6 +108,29 @@ public class CouchDbRepository {
         return List.copyOf(documents);
     }
 
+    /** Incremental, bounded outbox discovery; an opaque sequence is acknowledged only after publication. */
+    public Changes findChanges(String database, String since, int limit) {
+        if (limit < 1) throw new IllegalArgumentException("Change limit must be positive.");
+        Map<String, Object> response = client.get()
+                .uri("/{database}/_changes?include_docs=true&since={since}&limit={limit}", database, since, limit)
+                .retrieve().body(Map.class);
+        if (response == null || response.get("last_seq") == null
+                || !(response.get("results") instanceof List<?> rows)
+                || !(response.get("pending") instanceof Number pending)) {
+            throw new IllegalStateException("Invalid CouchDB changes response; retaining outbox checkpoint.");
+        }
+        List<Map<String, Object>> documents = new ArrayList<>();
+        for (Object entry : rows) {
+            if (!(entry instanceof Map<?, ?> row)) throw new IllegalStateException("Invalid CouchDB change row.");
+            if (Boolean.TRUE.equals(row.get("deleted"))) continue;
+            if (!(row.get("doc") instanceof Map<?, ?> doc)) throw new IllegalStateException("Missing changed document.");
+            if (!String.valueOf(doc.get("_id")).startsWith("_design/")) documents.add((Map<String, Object>) doc);
+        }
+        return new Changes(List.copyOf(documents), response.get("last_seq").toString(), pending.longValue() == 0);
+    }
+
+    public record Changes(List<Map<String, Object>> documents, String lastSequence, boolean exhausted) {}
+
     private static String jsonString(String value) {
         return "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
     }

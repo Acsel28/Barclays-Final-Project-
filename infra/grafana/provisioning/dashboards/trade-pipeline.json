@@ -625,6 +625,171 @@
           "range": true
         }
       ]
+    },
+    {
+      "id": 15,
+      "title": "Processing stage latency - p50 / p95 (ms)",
+      "description": "Monotonic execution durations: existing listener stages plus schema validation calls, real confirmation generation/exception persistence (excluding opposite-branch no-ops), and existing CouchDB HTTP write observations. Includes attempts; outcome counters remain deduplicated. Validation and DB timings overlap their enclosing stage: do not add these percentiles. CLASSIFICATION/WORKITEM_LINKING occur after exception persistence and are outside the defined STP end boundary. PDF rendering is a separate download operation.",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 12,
+        "w": 24,
+        "x": 0,
+        "y": 67
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "fillOpacity": 10,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true,
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "editorMode": "code",
+          "expr": "1000 * histogram_quantile(0.50, sum by (le, stage) (spring_kafka_listener_seconds_bucket{job=\"backend\",stage!=\"\",stage!~\"CONFIRMATION|EXCEPTION_CREATION\"}))",
+          "legendFormat": "{{stage}} p50",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "editorMode": "code",
+          "expr": "1000 * histogram_quantile(0.50, sum by (le, stage) (trade_processing_stage_seconds_bucket{job=\"backend\"}))",
+          "legendFormat": "{{stage}} p50",
+          "range": true
+        },
+        {
+          "refId": "C",
+          "editorMode": "code",
+          "expr": "1000 * histogram_quantile(0.50, sum by (le) (trade_processing_validation_seconds_bucket{job=\"backend\"}))",
+          "legendFormat": "SCHEMA_VALIDATION (call) p50",
+          "range": true
+        },
+        {
+          "refId": "D",
+          "editorMode": "code",
+          "expr": "1000 * histogram_quantile(0.50, sum by (le) (http_client_requests_seconds_bucket{job=\"backend\",client_name=\"couchdb\",method=\"PUT\"}))",
+          "legendFormat": "COUCHDB_WRITE (call) p50",
+          "range": true
+        },
+        {
+          "refId": "E",
+          "editorMode": "code",
+          "expr": "1000 * histogram_quantile(0.95, sum by (le, stage) (spring_kafka_listener_seconds_bucket{job=\"backend\",stage!=\"\",stage!~\"CONFIRMATION|EXCEPTION_CREATION\"}))",
+          "legendFormat": "{{stage}} p95",
+          "range": true
+        },
+        {
+          "refId": "F",
+          "editorMode": "code",
+          "expr": "1000 * histogram_quantile(0.95, sum by (le, stage) (trade_processing_stage_seconds_bucket{job=\"backend\"}))",
+          "legendFormat": "{{stage}} p95",
+          "range": true
+        },
+        {
+          "refId": "G",
+          "editorMode": "code",
+          "expr": "1000 * histogram_quantile(0.95, sum by (le) (trade_processing_validation_seconds_bucket{job=\"backend\"}))",
+          "legendFormat": "SCHEMA_VALIDATION (call) p95",
+          "range": true
+        },
+        {
+          "refId": "H",
+          "editorMode": "code",
+          "expr": "1000 * histogram_quantile(0.95, sum by (le) (http_client_requests_seconds_bucket{job=\"backend\",client_name=\"couchdb\",method=\"PUT\"}))",
+          "legendFormat": "COUCHDB_WRITE (call) p95",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "title": "Waiting vs execution - diagnostic means (not additive)",
+      "description": "Different populations, not a stacked decomposition: outbox creation to broker acknowledgement + durable publication mark per pre-outcome event; Kafka record timestamp to first acquired-stage listener entry per hop; active listener time (including DB) per attempt; and E2E per terminal outcome. Outbox marking can overlap next-stage processing. Kafka delay includes transport and client-buffer waiting, not broker-only dwell. Original intake remains in the durable INGESTION receipt, keyed by unchanged messageId/correlationId. Retries/replays do not add first-claim queue samples. Never subtract/stack these means.",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 79
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "fillOpacity": 10,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "1000 * sum(trade_outbox_residence_seconds_sum{job=\"backend\",topic=~\"trade[.](accepted|enriched)|stp[.]validated\"}) / (sum(trade_outbox_residence_seconds_count{job=\"backend\",topic=~\"trade[.](accepted|enriched)|stp[.]validated\"}) > 0)",
+          "legendFormat": "Outbox residence / event",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "expr": "1000 * sum(trade_kafka_wait_seconds_sum{job=\"backend\",stage=~\"ENRICHMENT|STP_VALIDATION|CONFIRMATION|EXCEPTION_CREATION\"}) / (sum(trade_kafka_wait_seconds_count{job=\"backend\",stage=~\"ENRICHMENT|STP_VALIDATION|CONFIRMATION|EXCEPTION_CREATION\"}) > 0)",
+          "legendFormat": "Kafka timestamp to listener / hop",
+          "range": true
+        },
+        {
+          "refId": "C",
+          "expr": "1000 * sum(spring_kafka_listener_seconds_sum{job=\"backend\",stage=~\"INGESTION|ENRICHMENT|STP_VALIDATION|CONFIRMATION|EXCEPTION_CREATION\"}) / (sum(spring_kafka_listener_seconds_count{job=\"backend\",stage=~\"INGESTION|ENRICHMENT|STP_VALIDATION|CONFIRMATION|EXCEPTION_CREATION\"}) > 0)",
+          "legendFormat": "Active listener (includes DB) / attempt",
+          "range": true
+        },
+        {
+          "refId": "D",
+          "expr": "1000 * sum by(outcome)(trade_processing_e2e_seconds_sum{job=\"backend\"}) / (sum by(outcome)(trade_processing_e2e_seconds_count{job=\"backend\"}) > 0)",
+          "legendFormat": "E2E / {{outcome}} outcome",
+          "range": true
+        }
+      ]
     }
   ],
   "refresh": "5s",
@@ -636,6 +801,6 @@
   "timezone": "browser",
   "title": "Trade Pipeline (Phase 7)",
   "uid": "trade-pipeline",
-  "version": 4,
+  "version": 5,
   "weekStart": ""
 }

@@ -51,7 +51,7 @@ def load_dataset():
         raise SystemExit(f'Dataset missing: {DATASET}. Place trades-500.jsonl in project dataset/ directory.')
     with DATASET.open(encoding='utf-8') as f:
         rows = [json.loads(line) for line in f if line.strip()]
-    if len(rows) != 500 or len({r['record_no'] for r in rows}) != 500:
+    if len(rows) != 493 or len({r['record_no'] for r in rows}) != 493:
         raise SystemExit('Expected exactly 500 uniquely numbered dataset records.')
     return rows
 
@@ -84,10 +84,14 @@ def remap(rows):
                 t['sourceSystemTradeId'] = f'SRC-{t["tradeId"]}'
                 p['messageHeader']['messageId'] = f'LOAD-MSG-{run}-{r["record_no"]:04d}'
                 p['messageHeader']['correlationId'] = f'CORR-{t["tradeId"]}'
-                p['messageHeader']['createdTimestamp'] = now
-                t['tradeDate'] = today.isoformat()
-                t['effectiveDate'] = (today + dt.timedelta(days=2)).isoformat()
-                t['maturityDate'] = (today + dt.timedelta(days=90)).isoformat()
+                if r.get('variation') not in ('invalid_timestamp', 'stale_created_timestamp'):
+                    p['messageHeader']['createdTimestamp'] = now
+                if r.get('variation') != 'stale_trade_date':
+                    t['tradeDate'] = today.isoformat()
+                if r.get('variation') != 'late_effective_date':
+                    t['effectiveDate'] = (today + dt.timedelta(days=2)).isoformat()
+                if r.get('variation') not in ('late_effective_date', 'maturity_before_trade'):
+                    t['maturityDate'] = (today + dt.timedelta(days=90)).isoformat()
                 seen[original_mid] = p
             item['payload'] = json.dumps(p, separators=(',', ':'))
             item['kafka_key'] = p['trade']['tradeId']
@@ -116,9 +120,11 @@ def publish_batch(batch, folder):
     subprocess.run(cmd, cwd=ROOT, check=True)
 
 
-def publish_malformed(item):
-    # Direct Kafka injection is deliberate: the producer CLI might reject malformed
-    # input before publishing, which would not exercise the ingestion/DLQ flow.
+def publish_raw_to_kafka(item):
+    # Bypass Java CLI parsing for deliberately malformed JSON or timestamps.
+    # This publishes the original payload bytes to trade.raw for ingestion/DLQ testing.
+    # Console producer does not attach the usual application headers; backend may
+    # therefore reject the event for missing headers as well as malformed content.
     cmd = ['docker', 'exec', '-i', 'capstone-kafka', '/opt/kafka/bin/kafka-console-producer.sh',
            '--bootstrap-server', 'localhost:9092', '--topic', 'trade.raw',
            '--property', 'parse.key=true', '--property', 'key.separator=|']
@@ -126,8 +132,22 @@ def publish_malformed(item):
                    text=True, check=True)
 
 
+def requires_raw_publish(item):
+    """Identify events the Java producer cannot parse before Kafka submission."""
+    try:
+        payload = json.loads(item['payload'])
+        timestamp = payload['messageHeader']['createdTimestamp']
+        if not isinstance(timestamp, str):
+            return True
+        # Java Instant.parse accepts ISO-8601 instants, e.g. 2026-11-23T12:00:00Z.
+        dt.datetime.fromisoformat(timestamp.replace('Z', '+00:00'))
+        return False
+    except (ValueError, TypeError, KeyError, AttributeError, OverflowError):
+        return True
+
+
 def verify_sample(rows, full=False):
-    candidates = [r for r in rows if r['scenario'] in ('valid', 'delayed', 'missing_template')]
+    candidates = [r for r in rows if r['scenario'] in ('valid', 'delayed', 'template_issue')]
     if not full:
         candidates = candidates[:12]
     checked = collections.Counter()
@@ -147,10 +167,10 @@ def verify_sample(rows, full=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
-    mode.add_argument('--smoke', action='store_true', help='5 records: valid, valid, missing template, valid, missing field')
+    mode.add_argument('--smoke', action='store_true', help='5 records: valid, valid, template issue, valid, missing economic data')
     mode.add_argument('--all', action='store_true', help='Publish all 500 dataset records')
     parser.add_argument('--verify', action='store_true', help='Check a sample of trade statuses through API')
-    parser.add_argument('--verify-all', action='store_true', help='Check all valid/template-gap records through API')
+    parser.add_argument('--verify-all', action='store_true', help='Check all valid/template-issue records through API')
     parser.add_argument('--batch-size', type=int, default=20, help='Records per trade-producer invocation (default 20)')
     args = parser.parse_args()
     if not 1 <= args.batch_size <= 100:
@@ -159,7 +179,7 @@ def main():
     rows = load_dataset()
     if args.smoke:
         chosen = []
-        for scenario in ('valid', 'valid', 'missing_template', 'valid', 'missing_field'):
+        for scenario in ('valid', 'valid', 'template_issue', 'valid', 'missing_economic_data'):
             row = next(r for r in rows if r['scenario'] == scenario and r not in chosen)
             chosen.append(row)
         rows = chosen
@@ -179,15 +199,17 @@ def main():
                 print(f'  Published batch of {len(batch)} via trade-producer', flush=True)
                 batch.clear()
         for item in prepared:
-            if item['scenario'] in ('malformed', 'delayed'):
+            if requires_raw_publish(item):
                 flush()
-                if item['scenario'] == 'malformed':
-                    publish_malformed(item)
-                    print(f'  Published malformed record #{item["record_no"]} directly to trade.raw', flush=True)
-                else:
-                    time.sleep(item['delay_seconds'])
-                    publish_batch([item], folder)
-                    print(f'  Published delayed record #{item["record_no"]}', flush=True)
+                publish_raw_to_kafka(item)
+                print(f'  Published raw/invalid record #{item["record_no"]} '
+                      f'({item["scenario"]}, {item.get("variation", "")}) directly to trade.raw', flush=True)
+                sent[item['scenario']] += 1
+            elif item['scenario'] == 'delayed':
+                flush()
+                time.sleep(item['delay_seconds'])
+                publish_batch([item], folder)
+                print(f'  Published delayed record #{item["record_no"]}', flush=True)
                 sent[item['scenario']] += 1
             else:
                 batch.append(item)

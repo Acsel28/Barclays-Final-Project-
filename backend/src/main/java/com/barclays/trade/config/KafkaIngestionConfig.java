@@ -31,6 +31,35 @@ import java.util.function.Supplier;
 @Configuration
 @EnableScheduling
 public class KafkaIngestionConfig {
+    /** Stable metric tags only: consumer groups, contracts and acknowledgement behaviour are unchanged. */
+    @Bean
+    org.springframework.kafka.config.ContainerCustomizer<Object, Object,
+            org.springframework.kafka.listener.ConcurrentMessageListenerContainer<Object, Object>> stageMetrics(
+            com.barclays.trade.service.TradeProcessingMetrics metrics) {
+        var stages = java.util.Map.of("ingestion-group", Stages.INGESTION,
+                "enrichment-group", Stages.ENRICHMENT, "stp-group", Stages.STP_VALIDATION,
+                "confirmation-group", Stages.CONFIRMATION, "exception-group", Stages.EXCEPTION_CREATION,
+                "classification-group", Stages.CLASSIFICATION, "workitem-group", Stages.WORKITEM_LINKING);
+        return container -> {
+            String stage = stages.get(container.getContainerProperties().getGroupId());
+            if (stage == null) return;
+            var tags = new java.util.HashMap<>(container.getContainerProperties().getMicrometerTags());
+            tags.put("stage", stage);
+            container.getContainerProperties().setMicrometerTags(tags);
+            container.setRecordInterceptor(new org.springframework.kafka.listener.RecordInterceptor<>() {
+                @Override public ConsumerRecord<Object, Object> intercept(ConsumerRecord<Object, Object> record,
+                        org.apache.kafka.clients.consumer.Consumer<Object, Object> consumer) {
+                    metrics.arrived(record, stage);
+                    return record;
+                }
+                @Override public void afterRecord(ConsumerRecord<Object, Object> record,
+                        org.apache.kafka.clients.consumer.Consumer<Object, Object> consumer) {
+                    metrics.clearArrival();
+                }
+            });
+        };
+    }
+
     @Bean
     CommonErrorHandler ingestionErrorHandler(KafkaTemplate<String, String> kafkaTemplate) {
         FirstFailureTimestampTracker firstFailures = new FirstFailureTimestampTracker(Instant::now);

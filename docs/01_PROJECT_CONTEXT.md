@@ -1,7 +1,5 @@
 # Project Context: Trade Confirmation Exception Management Platform
 
-> **How to use this file:** Paste/upload this into any new AI chat as the first message. It is a complete, self-contained description of the project. After it, upload `02_MY_PART_KAFKA_EVENT_PIPELINE.md` to tell the AI which part you personally own.
-
 ---
 
 ## 1. One-paragraph summary

@@ -14,7 +14,22 @@ import java.util.Objects;
 public class TradeMessageMapper {
     private static final String SCHEMA_VERSION = "capstone-fpml-json-1.0";
 
+    private io.micrometer.core.instrument.Timer validationTimer;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void validationMetrics(io.micrometer.core.instrument.MeterRegistry registry) {
+        validationTimer = io.micrometer.core.instrument.Timer.builder("trade.processing.validation")
+                .minimumExpectedValue(java.time.Duration.ofNanos(1))
+                .maximumExpectedValue(java.time.Duration.ofSeconds(1))
+                .publishPercentileHistogram().register(registry);
+    }
+
     public TradeIngestionCommand toIngestionCommand(TradeMessage message) {
+        if (validationTimer == null) return validateAndMap(message);
+        return validationTimer.record(() -> validateAndMap(message));
+    }
+
+    private TradeIngestionCommand validateAndMap(TradeMessage message) {
         if (message == null) throw invalid("message", "Message is required.");
         var header = message.messageHeader();
         if (header == null) throw invalid("messageHeader", "Message header is required.");

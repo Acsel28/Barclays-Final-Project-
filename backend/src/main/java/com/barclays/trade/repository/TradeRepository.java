@@ -42,5 +42,14 @@ public class TradeRepository {
         return new Page(trades, lastId, documents.size() < limit);
     }
 
+    public Changes findOutboxChanges(String since, int limit) {
+        CouchDbRepository.Changes changes = couchDb.findChanges(DATABASE, since, limit);
+        return new Changes(changes.documents().stream()
+                .map(document -> objectMapper.convertValue(document, Trade.class)).toList(),
+                changes.lastSequence(), changes.exhausted());
+    }
+
+    public record Changes(List<Trade> trades, String lastSequence, boolean exhausted) {}
+
     public record Page(List<Trade> trades, String lastId, boolean exhausted) {}
 }

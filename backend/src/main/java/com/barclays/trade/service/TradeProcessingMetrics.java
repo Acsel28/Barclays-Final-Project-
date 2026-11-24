@@ -22,12 +22,17 @@ public class TradeProcessingMetrics {
     private static final Logger log = LoggerFactory.getLogger(TradeProcessingMetrics.class);
     private final IdempotencyRepository idempotency;
     private final TradeRepository trades;
+    private final MeterRegistry registry;
+    private final java.util.concurrent.ConcurrentMap<String, Timer> hops = new java.util.concurrent.ConcurrentHashMap<>();
+    private final ThreadLocal<Delivery> delivery = new ThreadLocal<>();
+    private record Delivery(ConsumerRecord<?, ?> record, String stage, Instant arrivedAt) {}
     private final Timer confirmations;
     private final Timer exceptions;
     // Retry attempts may reuse a record before CouchDB is reachable; weak keys cannot retain retired records.
     private final Map<ConsumerRecord<?, ?>, Instant> firstSeen = Collections.synchronizedMap(new WeakHashMap<>());
 
     public TradeProcessingMetrics(IdempotencyRepository idempotency, TradeRepository trades, MeterRegistry registry) {
+        this.registry = registry;
         this.idempotency = idempotency;
         this.trades = trades;
         confirmations = timer(registry, "CONFIRMATION");
@@ -47,6 +52,56 @@ public class TradeProcessingMetrics {
 
     public Instant firstConsumed(ConsumerRecord<?, ?> record) {
         return firstSeen.computeIfAbsent(record, ignored -> Instant.now());
+    }
+
+    /** Capture listener entry before validation/claim I/O, without changing the Kafka event. */
+    public void arrived(ConsumerRecord<?, ?> record, String stage) {
+        Instant arrival = Instant.now();
+        firstSeen.putIfAbsent(record, arrival);
+        delivery.set(new Delivery(record, stage, arrival));
+    }
+
+    /** Queue samples belong to first acquired stage claims; retries/replays/completed duplicates do not add one. */
+    public void firstClaim(com.barclays.trade.model.IdempotencyRecord claim) {
+        Delivery current = delivery.get();
+        if (current == null || claim.getAttemptCount() != 1 || Stages.INGESTION.equals(claim.getStage())
+                || !claim.getStage().equals(current.stage()) || current.record().timestamp() < 0) return;
+        var header = current.record().headers().lastHeader(com.capstone.events.EventHeaders.MESSAGE_ID);
+        if (header == null || !claim.getMessageId().equals(new String(header.value(), java.nio.charset.StandardCharsets.UTF_8))) return;
+        observeHop("trade.kafka.wait", "stage", current.stage(),
+                Duration.between(Instant.ofEpochMilli(current.record().timestamp()), current.arrivedAt()));
+    }
+
+    public void clearArrival() { delivery.remove(); }
+
+    /** Creation -> broker ack + durable publication flag. Not an additive partition of listener/E2E time. */
+    public void outboxPublished(Trade.OutboxIntent intent, Instant publishedAt) {
+        if (intent.getCreatedAt() == null) return;
+        observeHop("trade.outbox.residence", "topic", intent.getTopic(),
+                Duration.between(intent.getCreatedAt(), publishedAt));
+    }
+
+    /** Monotonic execution timer for real work, not no-op PASS/FAIL branch listeners. */
+    public <T> T measureStage(String stage, java.util.function.Supplier<T> work) {
+        Timer timer;
+        try {
+            timer = hops.computeIfAbsent("execution:" + stage, ignored ->
+                    Timer.builder("trade.processing.stage").tag("stage", stage)
+                            .minimumExpectedValue(Duration.ofNanos(1000))
+                            .maximumExpectedValue(Duration.ofMinutes(1)).publishPercentileHistogram()
+                            .register(registry));
+        } catch (RuntimeException failure) { unavailable(failure); return work.get(); }
+        return timer.record(work);
+    }
+
+    private void observeHop(String metric, String tag, String value, Duration duration) {
+        if (duration.isNegative()) return;
+        try {
+            hops.computeIfAbsent(metric + ":" + value, ignored -> Timer.builder(metric)
+                    .tag(tag, value).minimumExpectedValue(Duration.ofMillis(1))
+                    .maximumExpectedValue(Duration.ofMinutes(5)).publishPercentileHistogram()
+                    .register(registry)).record(duration);
+        } catch (RuntimeException failure) { unavailable(failure); }
     }
 
     public void confirmationSaved(Trade trade, Instant persistedAt) {

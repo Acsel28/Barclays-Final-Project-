@@ -20,6 +20,7 @@ spring:
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
     listener:
+      concurrency: ${KAFKA_LISTENER_CONCURRENCY:3}
       ack-mode: manual_immediate
       missing-topics-fatal: false
   config:
@@ -53,6 +54,7 @@ management:
     distribution:
       percentiles-histogram:
         spring.kafka.listener: true
+        http.client.requests: true
   endpoint:
     health:
       probes:

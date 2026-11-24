@@ -24,13 +24,34 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @ConditionalOnProperty(prefix = "app.outbox", name = "enabled", havingValue = "true", matchIfMissing = true)
 public class TradeAcceptedOutboxPublisher {
     private static final Logger log = LoggerFactory.getLogger(TradeAcceptedOutboxPublisher.class);
+    @org.springframework.beans.factory.annotation.Autowired
+    private TradeProcessingMetrics metrics;
     private final TradeRepository trades;
     private final TradeOutboxService outbox;
     private final KafkaTemplate<String, String> kafka;
     private final int batchSize;
     private final Duration sendTimeout;
     private final AtomicBoolean polling = new AtomicBoolean();
-    private String cursor;
+    private String cursor = "0";
+    private java.util.concurrent.ExecutorService workers;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void configureWorkers(@Value("${app.outbox.workers:3}") int count) {
+        if (count < 1) throw new IllegalArgumentException("Outbox workers must be positive.");
+        if (count > 1) workers = java.util.concurrent.Executors.newFixedThreadPool(count);
+    }
+
+    @jakarta.annotation.PreDestroy
+    void stopWorkers() {
+        if (workers == null) return;
+        workers.shutdown();
+        try {
+            if (!workers.awaitTermination(30, TimeUnit.SECONDS)) workers.shutdownNow();
+        } catch (InterruptedException interrupted) {
+            workers.shutdownNow();
+            Thread.currentThread().interrupt();
+        }
+    }
 
     public TradeAcceptedOutboxPublisher(TradeRepository trades, TradeOutboxService outbox,
                                         KafkaTemplate<String, String> kafka,
@@ -48,14 +69,23 @@ public class TradeAcceptedOutboxPublisher {
     public void poll() {
         if (!polling.compareAndSet(false, true)) return;
         try {
-            TradeRepository.Page page = trades.findPage(cursor, batchSize);
-            for (Trade trade : page.trades()) {
-                if (trade.getOutbox() == null) continue;
-                for (Trade.OutboxIntent intent : trade.getOutbox()) {
-                    if (intent.getStatus() == Trade.OutboxIntent.Status.PENDING) publish(trade, intent);
+            // Drain a bounded number of changed-document pages instead of sleeping between historical pages.
+            // Restart from zero reconstructs pending work; no database checkpoint/schema is required.
+            for (int pageNumber = 0; pageNumber < 20; pageNumber++) {
+                TradeRepository.Changes page = trades.findOutboxChanges(cursor, batchSize);
+                if (workers == null) {
+                    for (Trade trade : page.trades()) if (!publishTrade(trade)) return;
+                } else {
+                    // Only different trades run in parallel; await every durable publication before checkpointing.
+                    var results = page.trades().stream().map(trade ->
+                            java.util.concurrent.CompletableFuture.supplyAsync(() -> publishTrade(trade), workers)).toList();
+                    java.util.concurrent.CompletableFuture.allOf(
+                            results.toArray(java.util.concurrent.CompletableFuture[]::new)).join();
+                    if (results.stream().anyMatch(result -> !result.join())) return;
                 }
+                cursor = page.lastSequence();
+                if (page.exhausted()) break;
             }
-            cursor = page.exhausted() ? null : page.lastId();
         } catch (RuntimeException failure) {
             log.warn("Outbox scan failed; pending intents will be retried: {}", failure.toString());
         } finally {
@@ -63,7 +93,15 @@ public class TradeAcceptedOutboxPublisher {
         }
     }
 
-    private void publish(Trade trade, Trade.OutboxIntent intent) {
+    private boolean publishTrade(Trade trade) {
+        if (trade.getOutbox() == null) return true;
+        for (Trade.OutboxIntent intent : trade.getOutbox()) {
+            if (intent.getStatus() == Trade.OutboxIntent.Status.PENDING && !publish(trade, intent)) return false;
+        }
+        return true;
+    }
+
+    private boolean publish(Trade trade, Trade.OutboxIntent intent) {
         try {
             if (!(Topics.TRADE_ACCEPTED.equals(intent.getTopic()) || Topics.TRADE_ENRICHED.equals(intent.getTopic())
                     || Topics.STP_VALIDATED.equals(intent.getTopic())
@@ -83,6 +121,8 @@ public class TradeAcceptedOutboxPublisher {
                     null, intent.getKey(), intent.getPayload(), headers);
             kafka.send(record).get(sendTimeout.toMillis(), TimeUnit.MILLISECONDS);
             outbox.markPublished(trade.getTradeId(), intent.getEventId());
+            if (metrics != null) metrics.outboxPublished(intent, java.time.Instant.now());
+            return true;
         } catch (Exception failure) {
             try { outbox.recordFailure(trade.getTradeId(), intent.getEventId(), failure.toString()); }
             catch (RuntimeException persistenceFailure) {
@@ -90,6 +130,8 @@ public class TradeAcceptedOutboxPublisher {
                         intent.getEventId(), persistenceFailure.toString());
             }
             log.warn("Outbox event remains pending eventId={}: {}", intent.getEventId(), failure.toString());
+            if (failure instanceof InterruptedException) Thread.currentThread().interrupt();
+            return false;
         }
     }
 }

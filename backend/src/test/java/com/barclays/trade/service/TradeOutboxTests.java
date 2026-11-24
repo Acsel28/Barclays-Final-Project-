@@ -31,7 +31,7 @@ class TradeOutboxTests {
 
     @Test void publisherSendsFrozenTopicKeyPayloadAndHeadersThenMarksPublished() {
         Trade trade = trade();
-        when(trades.findPage(null, 10)).thenReturn(new TradeRepository.Page(List.of(trade), "trade-1", true));
+        when(trades.findOutboxChanges("0", 10)).thenReturn(new TradeRepository.Changes(List.of(trade), "sequence-1", true));
         when(kafka.send(any(ProducerRecord.class))).thenReturn(CompletableFuture.completedFuture(null));
         TradeAcceptedOutboxPublisher publisher = new TradeAcceptedOutboxPublisher(trades, outbox, kafka, 10,
                 java.time.Duration.ofSeconds(1));
@@ -57,7 +57,7 @@ class TradeOutboxTests {
         intent.setPayload("{\"messageHeader\":{},\"trade\":{},\"enrichment\":{}}");
         intent.setHeaders(Map.of(EventHeaders.STAGE, Stages.ENRICHMENT,
                 EventHeaders.MESSAGE_ID, "message-1"));
-        when(trades.findPage(null, 10)).thenReturn(new TradeRepository.Page(List.of(trade), "trade-1", true));
+        when(trades.findOutboxChanges("0", 10)).thenReturn(new TradeRepository.Changes(List.of(trade), "sequence-1", true));
         when(kafka.send(any(ProducerRecord.class))).thenReturn(CompletableFuture.completedFuture(null));
 
         new TradeAcceptedOutboxPublisher(trades, outbox, kafka, 10, java.time.Duration.ofSeconds(1)).poll();
@@ -79,7 +79,7 @@ class TradeOutboxTests {
         intent.setPayload("{\"stpResult\":{\"status\":\"PASS\",\"reasons\":[]}}");
         intent.setHeaders(Map.of(EventHeaders.STAGE, Stages.STP_VALIDATION,
                 EventHeaders.MESSAGE_ID, "message-1"));
-        when(trades.findPage(null, 10)).thenReturn(new TradeRepository.Page(List.of(trade), "trade-1", true));
+        when(trades.findOutboxChanges("0", 10)).thenReturn(new TradeRepository.Changes(List.of(trade), "sequence-1", true));
         when(kafka.send(any(ProducerRecord.class))).thenReturn(CompletableFuture.completedFuture(null));
 
         new TradeAcceptedOutboxPublisher(trades, outbox, kafka, 10, java.time.Duration.ofSeconds(1)).poll();
@@ -96,7 +96,7 @@ class TradeOutboxTests {
 
     @Test void failedSendLeavesIntentPendingAndRecordsDiagnostic() {
         Trade trade = trade();
-        when(trades.findPage(null, 10)).thenReturn(new TradeRepository.Page(List.of(trade), "trade-1", true));
+        when(trades.findOutboxChanges("0", 10)).thenReturn(new TradeRepository.Changes(List.of(trade), "sequence-1", true));
         CompletableFuture<SendResult<String, String>> failed = new CompletableFuture<>();
         failed.completeExceptionally(new IllegalStateException("broker unavailable"));
         when(kafka.send(any(ProducerRecord.class))).thenReturn(failed);
@@ -111,7 +111,7 @@ class TradeOutboxTests {
 
     @Test void restartRescansPendingIntentAndRetryUsesSameDeterministicIdentity() {
         Trade trade = trade();
-        when(trades.findPage(null, 10)).thenReturn(new TradeRepository.Page(List.of(trade), "trade-1", true));
+        when(trades.findOutboxChanges("0", 10)).thenReturn(new TradeRepository.Changes(List.of(trade), "sequence-1", true));
         when(kafka.send(any(ProducerRecord.class))).thenReturn(CompletableFuture.completedFuture(null));
         new TradeAcceptedOutboxPublisher(trades, outbox, kafka, 10, java.time.Duration.ofSeconds(1)).poll();
         new TradeAcceptedOutboxPublisher(trades, outbox, kafka, 10, java.time.Duration.ofSeconds(1)).poll();
@@ -147,7 +147,7 @@ class TradeOutboxTests {
     void publishesExceptionPipelineIntentsThroughExistingAcknowledgedPublisher(String topic) {
         Trade trade = trade();
         trade.getOutbox().getFirst().setTopic(topic);
-        when(trades.findPage(null, 10)).thenReturn(new TradeRepository.Page(List.of(trade), "trade-1", true));
+        when(trades.findOutboxChanges("0", 10)).thenReturn(new TradeRepository.Changes(List.of(trade), "sequence-1", true));
         when(kafka.send(any(ProducerRecord.class))).thenReturn(CompletableFuture.completedFuture(null));
         new TradeAcceptedOutboxPublisher(trades, outbox, kafka, 10, java.time.Duration.ofSeconds(1)).poll();
         ArgumentCaptor<ProducerRecord<String, String>> sent = ArgumentCaptor.forClass(ProducerRecord.class);
@@ -155,6 +155,66 @@ class TradeOutboxTests {
         assertThat(sent.getValue().topic()).isEqualTo(topic);
         assertThat(sent.getValue().key()).isEqualTo("trade-1");
         verify(outbox).markPublished("trade-1", "event-1");
+    }
+
+    @Test void checkpointAdvancesAcrossPagesAndDiscoversLaterChangesWithoutRescanningHistory() {
+        when(trades.findOutboxChanges("0", 10)).thenReturn(new TradeRepository.Changes(List.of(), "seq-10", false));
+        when(trades.findOutboxChanges("seq-10", 10)).thenReturn(new TradeRepository.Changes(List.of(), "seq-20", true));
+        when(trades.findOutboxChanges("seq-20", 10)).thenReturn(new TradeRepository.Changes(List.of(trade()), "seq-21", true));
+        when(kafka.send(any(ProducerRecord.class))).thenReturn(CompletableFuture.completedFuture(null));
+        var publisher = new TradeAcceptedOutboxPublisher(trades, outbox, kafka, 10, java.time.Duration.ofSeconds(1));
+        publisher.poll(); publisher.poll();
+        verify(trades, times(1)).findOutboxChanges("0", 10);
+        verify(outbox).markPublished("trade-1", "event-1");
+    }
+
+    @Test void sendAndFailureWriteErrorsRetainCheckpointAndPreserveIntentOrder() {
+        Trade trade = trade();
+        Trade.OutboxIntent second = trade().getOutbox().getFirst(); second.setEventId("event-2");
+        trade.setOutbox(List.of(trade.getOutbox().getFirst(), second));
+        when(trades.findOutboxChanges("0", 10)).thenReturn(new TradeRepository.Changes(List.of(trade), "seq-1", true));
+        when(kafka.send(any(ProducerRecord.class)))
+                .thenReturn(CompletableFuture.failedFuture(new IllegalStateException("unavailable")))
+                .thenReturn(CompletableFuture.completedFuture(null));
+        doThrow(new IllegalStateException("DB unavailable")).when(outbox).recordFailure(anyString(), anyString(), anyString());
+        var publisher = new TradeAcceptedOutboxPublisher(trades, outbox, kafka, 10, java.time.Duration.ofSeconds(1));
+        publisher.poll();
+        verify(kafka, times(1)).send(any(ProducerRecord.class));
+        verify(outbox, never()).markPublished(anyString(), anyString());
+        publisher.poll();
+        verify(trades, times(2)).findOutboxChanges("0", 10);
+        var ordered = inOrder(outbox);
+        ordered.verify(outbox).markPublished("trade-1", "event-1");
+        ordered.verify(outbox).markPublished("trade-1", "event-2");
+    }
+
+    @Test void failedPublicationFlagWriteDoesNotAcknowledgeChangesPage() {
+        when(trades.findOutboxChanges("0", 10)).thenReturn(new TradeRepository.Changes(List.of(trade()), "seq-1", true));
+        when(kafka.send(any(ProducerRecord.class))).thenReturn(CompletableFuture.completedFuture(null));
+        doThrow(new IllegalStateException("DB unavailable")).doNothing().when(outbox).markPublished("trade-1", "event-1");
+        var publisher = new TradeAcceptedOutboxPublisher(trades, outbox, kafka, 10, java.time.Duration.ofSeconds(1));
+        publisher.poll(); publisher.poll();
+        verify(trades, times(2)).findOutboxChanges("0", 10);
+        verify(kafka, times(2)).send(any(ProducerRecord.class));
+    }
+
+    @Test void parallelPublisherOverlapsDifferentTradesButWaitsForAllDurableWrites() {
+        Trade first = trade(); Trade second = trade(); second.setTradeId("trade-2");
+        second.getOutbox().getFirst().setKey("trade-2");
+        when(trades.findOutboxChanges("0", 10)).thenReturn(new TradeRepository.Changes(List.of(first, second), "seq-1", true));
+        var entered = new java.util.concurrent.CountDownLatch(2);
+        when(kafka.send(any(ProducerRecord.class))).thenAnswer(invocation -> {
+            entered.countDown();
+            assertThat(entered.await(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+            return CompletableFuture.completedFuture(null);
+        });
+        var publisher = new TradeAcceptedOutboxPublisher(trades, outbox, kafka, 10, java.time.Duration.ofSeconds(1));
+        publisher.configureWorkers(2);
+        try {
+            publisher.poll();
+            verify(outbox).markPublished("trade-1", "event-1");
+            verify(outbox).markPublished("trade-2", "event-1");
+        } finally { publisher.stopWorkers(); }
     }
 
     private static Trade trade() {
