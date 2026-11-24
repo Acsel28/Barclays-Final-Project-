@@ -29,6 +29,16 @@ public class ReferenceDataRepository {
         }
     }
 
+    public java.util.Map<String, Reference> findByIds(String... ids) {
+        var keys = java.util.Arrays.stream(ids).filter(id -> id != null && !id.isBlank()).distinct().toList();
+        java.util.Map<String, Reference> result = new java.util.HashMap<>();
+        for (var document : couchDb.findByIds("reference_data", keys)) {
+            Reference reference = mapper.convertValue(document, Reference.class);
+            result.put(reference.getId(), reference);
+        }
+        return result;
+    }
+
     public static class Reference extends CouchDocument {
         @JsonProperty("document_type") private String documentType;
         @JsonProperty("product_type") private String productType;

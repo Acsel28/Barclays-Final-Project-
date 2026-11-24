@@ -54,6 +54,34 @@ public class ConfirmationDocumentService {
                     layout.section("Stored Confirmation Text");
                     layout.paragraph(confirmation.getContent());
                 }
+                var nonEconomic = contractTerms != null ? contractTerms.nonEconomicTerms() : null;
+                String method = contractTerms != null ? (nonEconomic == null ? null : nonEconomic.confirmationMethod())
+                        : (trade.getTradeDetails().nonEconomicTerms() == null ? null
+                        : trade.getTradeDetails().nonEconomicTerms().confirmationMethod());
+                if ("PAPER".equalsIgnoreCase(method)) {
+                    layout.newPage(); // Append acceptance without moving or restyling the existing document.
+                    layout.section("Confirmation and Acceptance");
+                    layout.paragraph("The undersigned acknowledge and accept the transaction terms set out in this confirmation. "
+                            + "Please review the stated economic and non-economic terms before signing. "
+                            + "This acceptance relates only to the terms recorded above; it does not introduce additional economic terms.");
+                    layout.paragraph("ISDA-inspired academic simulation only. No executed ISDA agreement or legal enforceability is asserted.");
+                    layout.section("For Barclays");
+                    layout.row("Signature", "________________________________");
+                    layout.row("Name", "________________________________");
+                    layout.row("Date", "________________________________");
+                    layout.section("For the Counterparty");
+                    var parties = contractTerms != null ? contractTerms.parties() : null;
+                    String counterparty = parties != null ? parties.stream()
+                            .filter(party -> "COUNTERPARTY".equalsIgnoreCase(party.partyRole()))
+                            .map(com.capstone.events.model.TradeMessage.Party::partyId).filter(java.util.Objects::nonNull).findFirst().orElse(null)
+                            : contractTerms == null && trade.getTradeDetails().parties() != null
+                            ? trade.getTradeDetails().parties().stream().filter(party -> "COUNTERPARTY".equalsIgnoreCase(party.partyRole()))
+                            .map(com.barclays.trade.dto.request.TradeRequest.Party::partyId).filter(java.util.Objects::nonNull).findFirst().orElse(null) : null;
+                    layout.row("Counterparty ID", counterparty);
+                    layout.row("Signature", "________________________________");
+                    layout.row("Name", "________________________________");
+                    layout.row("Date", "________________________________");
+                }
             }
             pdf.save(output);
             return output.toByteArray();

@@ -439,7 +439,7 @@
     {
       "id": 12,
       "title": "Actual completed outcomes / second",
-      "description": "Observed confirmation/exception document creations, excluding duplicates and CANCEL. Peak hourly target: 100,000/hour = 27.78/second; a short batch does not establish sustained capacity. Idle rate is zero after enough scrape samples.",
+      "description": "Completed persisted confirmations/exceptions, excluding input duplicates and DLQ records. Window rate smooths short bursts; latest-interval irate uses the last two Prometheus samples (15-second scrapes), not instantaneous capacity. Compare both with exact run-scoped completion timestamps and broker input rate; neither series alone proves sustained 100,000/hour capacity. Counts include business exceptions. No artificial zeros.",
       "type": "timeseries",
       "gridPos": {
         "h": 7,
@@ -495,7 +495,14 @@
           "refId": "A",
           "editorMode": "code",
           "expr": "sum(rate(trade_processing_e2e_seconds_count{job=\"backend\"}[$__rate_interval]))",
-          "legendFormat": "Completed / second",
+          "legendFormat": "Window-averaged completed / second",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "editorMode": "code",
+          "expr": "sum(irate(trade_processing_e2e_seconds_count{job=\"backend\"}[$__rate_interval]))",
+          "legendFormat": "Latest scrape interval completed / second",
           "range": true
         }
       ]
@@ -629,7 +636,7 @@
     {
       "id": 15,
       "title": "Processing stage latency - p50 / p95 (ms)",
-      "description": "Monotonic execution durations: existing listener stages plus schema validation calls, real confirmation generation/exception persistence (excluding opposite-branch no-ops), and existing CouchDB HTTP write observations. Includes attempts; outcome counters remain deduplicated. Validation and DB timings overlap their enclosing stage: do not add these percentiles. CLASSIFICATION/WORKITEM_LINKING occur after exception persistence and are outside the defined STP end boundary. PDF rendering is a separate download operation.",
+      "description": "Monotonic execution durations: existing listener stages plus schema validation calls, real confirmation generation/exception persistence (excluding opposite-branch no-ops), and existing CouchDB HTTP write observations. Includes attempts; outcome counters remain deduplicated. Validation and DB timings overlap their enclosing stage: do not add these percentiles. CLASSIFICATION/WORKITEM_LINKING occur after exception persistence and are outside the defined STP end boundary. PDF rendering is a separate download operation. CouchDB write timings are per HTTP request, including durable bulk requests, not per document; keyed reference-read POSTs are excluded.",
       "type": "timeseries",
       "gridPos": {
         "h": 12,
@@ -692,7 +699,7 @@
         {
           "refId": "D",
           "editorMode": "code",
-          "expr": "1000 * histogram_quantile(0.50, sum by (le) (http_client_requests_seconds_bucket{job=\"backend\",client_name=\"couchdb\",method=\"PUT\"}))",
+          "expr": "1000 * histogram_quantile(0.50, sum by (le) ((http_client_requests_seconds_bucket{job=\"backend\",client_name=\"couchdb\",method=\"PUT\"} or http_client_requests_seconds_bucket{job=\"backend\",client_name=\"couchdb\",method=\"POST\",uri=\"/{database}/_bulk_docs\"})))",
           "legendFormat": "COUCHDB_WRITE (call) p50",
           "range": true
         },
@@ -720,7 +727,7 @@
         {
           "refId": "H",
           "editorMode": "code",
-          "expr": "1000 * histogram_quantile(0.95, sum by (le) (http_client_requests_seconds_bucket{job=\"backend\",client_name=\"couchdb\",method=\"PUT\"}))",
+          "expr": "1000 * histogram_quantile(0.95, sum by (le) ((http_client_requests_seconds_bucket{job=\"backend\",client_name=\"couchdb\",method=\"PUT\"} or http_client_requests_seconds_bucket{job=\"backend\",client_name=\"couchdb\",method=\"POST\",uri=\"/{database}/_bulk_docs\"})))",
           "legendFormat": "COUCHDB_WRITE (call) p95",
           "range": true
         }

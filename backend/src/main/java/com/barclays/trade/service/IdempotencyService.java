@@ -139,7 +139,9 @@ public class IdempotencyService {
     private TransitionResult transition(Claim claim, IdempotencyRecord.Status target, String diagnostic) {
         if (claim == null) throw new IllegalArgumentException("Claim is required.");
         for (int attempt = 0; attempt < MAX_CAS_ATTEMPTS; attempt++) {
-            IdempotencyRecord record = repository.findById(claim.documentId());
+            IdempotencyRecord record = attempt == 0 && claim.revision() != null
+                    && claim.leaseExpiresAt() != null && claim.leaseExpiresAt().isAfter(Instant.now())
+                    ? acquiredRecord(claim) : repository.findById(claim.documentId());
             if (record == null) return new TransitionResult(TransitionOutcome.NOT_FOUND, null);
             Instant now = Instant.now();
             if (!ownsLiveLease(record, claim, now)) {
@@ -160,6 +162,17 @@ public class IdempotencyService {
             }
         }
         return new TransitionResult(TransitionOutcome.RETRYABLE_CONTENTION, null);
+    }
+
+    /** A successful conditional write validates this exact revision; 409 falls back to owner/fence revalidation. */
+    private static IdempotencyRecord acquiredRecord(Claim claim) {
+        IdempotencyRecord record = new IdempotencyRecord();
+        record.setId(claim.documentId()); record.setRev(claim.revision());
+        record.setMessageId(claim.messageId()); record.setStage(claim.stage()); record.setOwnerId(claim.ownerId());
+        record.setFencingToken(claim.fencingToken()); record.setPayloadHash(claim.payloadHash());
+        record.setCreatedAt(claim.createdAt()); record.setLeaseExpiresAt(claim.leaseExpiresAt());
+        record.setAttemptCount(claim.attemptCount()); record.setStatus(IdempotencyRecord.Status.IN_PROGRESS);
+        return record;
     }
 
     private IdempotencyRecord newRecord(String id, String messageId, String stage, String hash,
@@ -183,7 +196,8 @@ public class IdempotencyService {
         if (processingMetrics != null) processingMetrics.firstClaim(record);
         return result(Outcome.ACQUIRED, record,
                 new Claim(record.getId(), record.getMessageId(), record.getStage(), record.getOwnerId(),
-                        record.getFencingToken(), record.getPayloadHash()));
+                        record.getFencingToken(), record.getPayloadHash(), record.getRev(), record.getCreatedAt(),
+                        record.getLeaseExpiresAt(), record.getAttemptCount()));
     }
 
     private static ClaimResult result(Outcome outcome, IdempotencyRecord record, Claim claim) {
@@ -211,7 +225,12 @@ public class IdempotencyService {
     public enum Outcome { ACQUIRED, ALREADY_COMPLETED, IN_PROGRESS, PAYLOAD_CONFLICT, RETRYABLE_CONTENTION }
     public enum TransitionOutcome { RENEWED, COMPLETED, FAILED, STALE_CLAIM, NOT_FOUND, RETRYABLE_CONTENTION }
     public record Claim(String documentId, String messageId, String stage, String ownerId,
-                        long fencingToken, String payloadHash) {}
+                        long fencingToken, String payloadHash, String revision, Instant createdAt,
+                        Instant leaseExpiresAt, long attemptCount) {
+        public Claim(String documentId, String messageId, String stage, String ownerId, long fencingToken, String payloadHash) {
+            this(documentId, messageId, stage, ownerId, fencingToken, payloadHash, null, null, null, 0);
+        }
+    }
     public record ClaimResult(Outcome outcome, Claim claim, Instant leaseExpiresAt, StatusSnapshot status) {}
     public record TransitionResult(TransitionOutcome outcome, StatusSnapshot status) {}
     public record StatusSnapshot(String documentId, String messageId, String stage,

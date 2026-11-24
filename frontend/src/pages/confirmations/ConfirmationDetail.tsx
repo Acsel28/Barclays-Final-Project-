@@ -4,7 +4,7 @@ import { confirmationApi, IS_MOCK_MODE } from '../../services/api';
 import type { Confirmation } from '../../types';
 import { LoadingState, ErrorState } from '../../components/shared/States';
 import {
-  formatDate, formatDateTime, formatCurrency,
+  formatDate, formatDateTime, formatCurrency, formatSwiftConfirmation,
   confirmationStatusBadgeClass, confirmationStatusLabel, productTypeLabel,
 } from '../../utils/format';
 
@@ -72,6 +72,8 @@ export const ConfirmationDetailPage: React.FC = () => {
 
   if (loading) return <LoadingState />;
   if (error || !conf) return <ErrorState message={error ?? 'Not found'} onRetry={fetch} />;
+
+  const swiftMessage = conf.swiftMessage ?? formatSwiftConfirmation(conf);
 
   return (
     <div>
@@ -246,6 +248,12 @@ export const ConfirmationDetailPage: React.FC = () => {
           This is a system-generated confirmation preview. This document is generated for internal operations monitoring purposes only. Template: {conf.templateUsed}
         </div>
       </div>
+      {swiftMessage && <section className="card mt-4" aria-label="Simulated SWIFT electronic confirmation">
+        <div className="card-header"><div className="card-title">Simulated SWIFT MT 305-style confirmation</div></div>
+        <pre className="card-body text-mono" style={{whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', margin: 0}}>
+          {swiftMessage}
+        </pre>
+      </section>}
     </div>
   );
 };

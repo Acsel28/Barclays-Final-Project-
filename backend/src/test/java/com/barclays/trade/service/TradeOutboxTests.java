@@ -209,12 +209,113 @@ class TradeOutboxTests {
             return CompletableFuture.completedFuture(null);
         });
         var publisher = new TradeAcceptedOutboxPublisher(trades, outbox, kafka, 10, java.time.Duration.ofSeconds(1));
+        when(outbox.markPublishedBatch(anyMap())).thenReturn(new TradeOutboxService.PublicationBatch(List.of(), true));
         publisher.configureWorkers(2);
         try {
             publisher.poll();
-            verify(outbox).markPublished("trade-1", "event-1");
-            verify(outbox).markPublished("trade-2", "event-1");
+            verify(outbox).markPublishedBatch(argThat(batch -> batch.size() == 2
+                    && batch.get("trade-1").size() == 1 && batch.get("trade-2").size() == 1));
         } finally { publisher.stopWorkers(); }
+    }
+
+    @Test void bulkPublicationRetriesOnlyConflictingRowsAgainstLatestRevision() {
+        Trade first = trade(); Trade second = secondTrade();
+        when(trades.findByIds(anyList())).thenReturn(List.of(first, second));
+        when(trades.saveBatch(anyList())).thenReturn(List.of(
+                new com.barclays.trade.repository.CouchDbRepository.BulkResult("trade-1", null),
+                new com.barclays.trade.repository.CouchDbRepository.BulkResult("trade-2", "conflict")));
+        when(trades.findById("trade-2")).thenReturn(secondTrade());
+        when(trades.save(any())).thenAnswer(call -> call.getArgument(0));
+        var result = new TradeOutboxService(trades).markPublishedBatch(Map.of(
+                "trade-1", List.of(trade().getOutbox().getFirst()), "trade-2", List.of(secondTrade().getOutbox().getFirst())));
+        assertThat(result.complete()).isTrue(); assertThat(result.published()).hasSize(2);
+        verify(trades).findById("trade-2"); verify(trades, never()).findById("trade-1");
+        verify(trades).saveBatch(argThat(documents -> documents.size() == 2 && documents.stream()
+                .allMatch(t -> t.getOutbox().getFirst().getStatus() == Trade.OutboxIntent.Status.PUBLISHED)));
+    }
+
+    @Test void partialBulkFailureRetainsCheckpointAndDoesNotReportFailedRowsAsPublished() {
+        when(trades.findByIds(anyList())).thenReturn(List.of(trade(), secondTrade()));
+        when(trades.saveBatch(anyList())).thenReturn(List.of(
+                new com.barclays.trade.repository.CouchDbRepository.BulkResult("trade-1", null),
+                new com.barclays.trade.repository.CouchDbRepository.BulkResult("trade-2", "forbidden")));
+        when(trades.findById("trade-2")).thenReturn(secondTrade());
+        var result = new TradeOutboxService(trades).markPublishedBatch(Map.of(
+                "trade-1", List.of(trade().getOutbox().getFirst()), "trade-2", List.of(secondTrade().getOutbox().getFirst())));
+        assertThat(result.complete()).isFalse();
+        assertThat(result.published()).extracting(TradeOutboxService.Publication::tradeId).containsExactly("trade-1");
+        assertThat(result.published().getFirst().confirmedAt()).isNotNull();
+        verify(trades).save(argThat(t -> t.getOutbox().getFirst().getStatus() == Trade.OutboxIntent.Status.PENDING
+                && t.getOutbox().getFirst().getLastDiagnostic().contains("forbidden")));
+    }
+
+    @Test void alreadyPublishedRowsAreNotWrittenOrCountedAgain() {
+        Trade stored = trade(); stored.getOutbox().getFirst().setStatus(Trade.OutboxIntent.Status.PUBLISHED);
+        when(trades.findByIds(anyList())).thenReturn(List.of(stored));
+        var result = new TradeOutboxService(trades).markPublishedBatch(Map.of("trade-1", List.of(trade().getOutbox().getFirst())));
+        assertThat(result.complete()).isTrue(); assertThat(result.published()).isEmpty();
+        verify(trades, never()).saveBatch(anyList()); verify(trades, never()).save(any());
+    }
+
+    @Test void parallelPartialPublicationFailureDoesNotAdvanceChangesCheckpoint() {
+        when(trades.findOutboxChanges("0", 10)).thenReturn(new TradeRepository.Changes(List.of(trade()), "seq-1", true));
+        when(kafka.send(any(ProducerRecord.class))).thenReturn(CompletableFuture.completedFuture(null));
+        when(outbox.markPublishedBatch(anyMap())).thenReturn(new TradeOutboxService.PublicationBatch(List.of(), false));
+        var publisher = new TradeAcceptedOutboxPublisher(trades, outbox, kafka, 10, java.time.Duration.ofSeconds(1));
+        publisher.configureWorkers(2);
+        try { publisher.poll(); publisher.poll(); verify(trades, times(2)).findOutboxChanges("0", 10); }
+        finally { publisher.stopWorkers(); }
+    }
+
+    @Test void bulkHttpAcknowledgementsRetainRevisionsAndExposePerDocumentConflicts() {
+        var builder = org.springframework.web.client.RestClient.builder().baseUrl("http://couch.test");
+        var server = org.springframework.test.web.client.MockRestServiceServer.bindTo(builder).build();
+        server.expect(org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo("http://couch.test/trades/_bulk_docs"))
+                .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers.method(org.springframework.http.HttpMethod.POST))
+                .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers.content().json(
+                        "{\"docs\":[{\"_id\":\"trade-1\",\"_rev\":\"1-first\"},{\"_id\":\"trade-2\",\"_rev\":\"2-second\"}]}"))
+                .andRespond(org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess(
+                        "[{\"id\":\"trade-1\",\"ok\":true,\"rev\":\"2-new\"},{\"id\":\"trade-2\",\"error\":\"conflict\"}]",
+                        org.springframework.http.MediaType.APPLICATION_JSON));
+        Trade first = tradeWithRevision("1-first"), second = secondTrade(); second.setRev("2-second");
+        var result = new com.barclays.trade.repository.CouchDbRepository(builder.build()).saveBatch("trades", List.of(first, second));
+        assertThat(result.getFirst().error()).isNull(); assertThat(result.getLast().error()).isEqualTo("conflict");
+        server.verify();
+    }
+
+    @Test void incompleteBulkAcknowledgementFailsClosed() {
+        var builder = org.springframework.web.client.RestClient.builder().baseUrl("http://couch.test");
+        var server = org.springframework.test.web.client.MockRestServiceServer.bindTo(builder).build();
+        server.expect(org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo("http://couch.test/trades/_bulk_docs"))
+                .andRespond(org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess("[]", org.springframework.http.MediaType.APPLICATION_JSON));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+                new com.barclays.trade.repository.CouchDbRepository(builder.build()).saveBatch("trades", List.of(trade())))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("Incomplete");
+        server.verify();
+    }
+
+    @Test void batchedPublisherRetainsPerTradeEventOrderBeforeDurableMarking() {
+        Trade trade = trade(); var second = trade().getOutbox().getFirst();
+        second.setEventId("event-2"); second.setTopic(Topics.TRADE_ENRICHED);
+        trade.setOutbox(List.of(trade.getOutbox().getFirst(), second));
+        when(trades.findOutboxChanges("0", 10)).thenReturn(new TradeRepository.Changes(List.of(trade), "seq-1", true));
+        when(kafka.send(any(ProducerRecord.class))).thenReturn(CompletableFuture.completedFuture(null));
+        when(outbox.markPublishedBatch(anyMap())).thenReturn(new TradeOutboxService.PublicationBatch(List.of(), true));
+        var publisher = new TradeAcceptedOutboxPublisher(trades, outbox, kafka, 10, java.time.Duration.ofSeconds(1));
+        publisher.configureWorkers(2);
+        try {
+            publisher.poll();
+            var ordered = inOrder(kafka, outbox);
+            ordered.verify(kafka).send(argThat((ProducerRecord<String,String> record) -> Topics.TRADE_ACCEPTED.equals(record.topic())));
+            ordered.verify(kafka).send(argThat((ProducerRecord<String,String> record) -> Topics.TRADE_ENRICHED.equals(record.topic())));
+            ordered.verify(outbox).markPublishedBatch(argThat(batch -> batch.get("trade-1").stream()
+                    .map(Trade.OutboxIntent::getEventId).toList().equals(List.of("event-1", "event-2"))));
+        } finally { publisher.stopWorkers(); }
+    }
+
+    private static Trade secondTrade() {
+        Trade second = trade(); second.setId("trade-2"); second.setTradeId("trade-2");
+        second.getOutbox().getFirst().setKey("trade-2"); return second;
     }
 
     private static Trade trade() {

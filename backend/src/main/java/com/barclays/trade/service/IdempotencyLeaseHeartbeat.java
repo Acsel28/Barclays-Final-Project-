@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
@@ -30,11 +31,19 @@ public class IdempotencyLeaseHeartbeat {
         this.intervalMillis = Math.max(100, leaseDuration.toMillis() / 3);
     }
 
-    public Guard start(Claim claim) {
-        Guard guard = new Guard(claim);
-        guard.renew();
+    private void schedule(Guard guard) {
         guard.future = executor.scheduleAtFixedRate(guard::renew, intervalMillis, intervalMillis,
                 TimeUnit.MILLISECONDS);
+    }
+
+    public Guard start(Claim claim) {
+        Guard guard = new Guard(claim);
+        // The acquired revision/expiry already proves ownership until that deadline.
+        Instant expiry = claim == null ? null : claim.leaseExpiresAt();
+        if (claim != null && claim.revision() != null && expiry != null
+                && expiry.isAfter(Instant.now().plusMillis(intervalMillis))) guard.expiresAt = expiry;
+        else guard.renew(); // Legacy claims or delayed handoffs still verify against CouchDB.
+        schedule(guard);
         return guard;
     }
 
@@ -45,16 +54,22 @@ public class IdempotencyLeaseHeartbeat {
         private final Claim claim;
         private final AtomicBoolean current = new AtomicBoolean(true);
         private ScheduledFuture<?> future;
+        private volatile Instant expiresAt;
 
         private Guard(Claim claim) { this.claim = claim; }
         private void renew() {
             try {
-                if (idempotency.renew(claim).outcome() != TransitionOutcome.RENEWED) current.set(false);
+                var renewed = idempotency.renew(claim);
+                if (renewed.outcome() != TransitionOutcome.RENEWED || renewed.status() == null) current.set(false);
+                else expiresAt = renewed.status().leaseExpiresAt();
             } catch (RuntimeException failure) {
                 current.set(false);
             }
         }
-        public boolean isCurrent() { return current.get(); }
+        public boolean isCurrent() {
+            Instant expiry = expiresAt;
+            return current.get() && expiry != null && expiry.isAfter(Instant.now());
+        }
         public void assertCurrent() {
             if (!isCurrent()) throw new TransientIngestionException("Idempotency lease renewal failed or claim became stale.");
         }

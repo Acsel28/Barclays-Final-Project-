@@ -77,11 +77,18 @@ public class TradeAcceptedOutboxPublisher {
                     for (Trade trade : page.trades()) if (!publishTrade(trade)) return;
                 } else {
                     // Only different trades run in parallel; await every durable publication before checkpointing.
+                    var acknowledged = new java.util.concurrent.ConcurrentHashMap<String, java.util.List<Trade.OutboxIntent>>();
                     var results = page.trades().stream().map(trade ->
-                            java.util.concurrent.CompletableFuture.supplyAsync(() -> publishTrade(trade), workers)).toList();
+                            java.util.concurrent.CompletableFuture.supplyAsync(() -> sendTrade(trade, acknowledged), workers)).toList();
                     java.util.concurrent.CompletableFuture.allOf(
                             results.toArray(java.util.concurrent.CompletableFuture[]::new)).join();
-                    if (results.stream().anyMatch(result -> !result.join())) return;
+                    var marked = outbox.markPublishedBatch(acknowledged);
+                    if (metrics != null) for (var publication : marked.published()) {
+                        acknowledged.get(publication.tradeId()).stream()
+                                .filter(intent -> publication.eventId().equals(intent.getEventId())).findFirst()
+                                .ifPresent(intent -> metrics.outboxPublished(intent, publication.confirmedAt()));
+                    }
+                    if (!marked.complete() || results.stream().anyMatch(result -> !result.join())) return;
                 }
                 cursor = page.lastSequence();
                 if (page.exhausted()) break;
@@ -101,7 +108,19 @@ public class TradeAcceptedOutboxPublisher {
         return true;
     }
 
-    private boolean publish(Trade trade, Trade.OutboxIntent intent) {
+    private boolean sendTrade(Trade trade, java.util.Map<String, java.util.List<Trade.OutboxIntent>> acknowledged) {
+        if (trade.getOutbox() == null) return true;
+        for (var intent : trade.getOutbox()) {
+            if (intent.getStatus() != Trade.OutboxIntent.Status.PENDING) continue;
+            if (!publish(trade, intent, false)) return false;
+            acknowledged.computeIfAbsent(trade.getTradeId(), ignored -> new java.util.ArrayList<>()).add(intent);
+        }
+        return true;
+    }
+
+    private boolean publish(Trade trade, Trade.OutboxIntent intent) { return publish(trade, intent, true); }
+
+    private boolean publish(Trade trade, Trade.OutboxIntent intent, boolean markImmediately) {
         try {
             if (!(Topics.TRADE_ACCEPTED.equals(intent.getTopic()) || Topics.TRADE_ENRICHED.equals(intent.getTopic())
                     || Topics.STP_VALIDATED.equals(intent.getTopic())
@@ -120,8 +139,10 @@ public class TradeAcceptedOutboxPublisher {
             ProducerRecord<String, String> record = new ProducerRecord<>(intent.getTopic(),
                     null, intent.getKey(), intent.getPayload(), headers);
             kafka.send(record).get(sendTimeout.toMillis(), TimeUnit.MILLISECONDS);
-            outbox.markPublished(trade.getTradeId(), intent.getEventId());
-            if (metrics != null) metrics.outboxPublished(intent, java.time.Instant.now());
+            if (markImmediately) {
+                outbox.markPublished(trade.getTradeId(), intent.getEventId());
+                if (metrics != null) metrics.outboxPublished(intent, java.time.Instant.now());
+            }
             return true;
         } catch (Exception failure) {
             try { outbox.recordFailure(trade.getTradeId(), intent.getEventId(), failure.toString()); }

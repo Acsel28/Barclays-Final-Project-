@@ -255,6 +255,58 @@ class KafkaCouchDbPipelineIntegrationTests {
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isNotFound());
     }
 
+    @Test
+    void businessDuplicatesAndConcurrentCreatesReusePersistentTradeIdentity() throws Exception {
+        String suffix = UUID.randomUUID().toString();
+        String tradeId = "TRD-DEDUP-" + suffix;
+        TradeMessage original = message("MSG-DEDUP-" + suffix, tradeId, EventType.NEW_TRADE, 1,
+                "PTY-CP-101", "FX_OPTION_STANDARD", new BigDecimal("123456.123456789"));
+        publishRaw(original);
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(() ->
+                assertThat(confirmations.findOptionalById("CNF-" + tradeId + "-1")).isNotNull());
+        TradeMessage resubmitted = new TradeMessage(new MessageHeader("MSG-RESUBMIT-" + suffix,
+                "CORR-RESUBMIT-" + suffix, EventType.NEW_TRADE, original.messageHeader().schemaVersion(), Instant.now()), original.trade());
+        publishRaw(original); publishRaw(resubmitted); publishRaw(original);
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> {
+            assertThat(idempotency.getStatus(resubmitted.messageHeader().messageId(), Stages.INGESTION).state().name()).isEqualTo("COMPLETED");
+            assertThat(trades.findById(tradeId).getOutbox()).allSatisfy(intent ->
+                    assertThat(intent.getStatus()).isEqualTo(Trade.OutboxIntent.Status.PUBLISHED));
+            assertThat(confirmations.findAll()).filteredOn(row -> tradeId.equals(row.get("tradeId"))).hasSize(1);
+            assertThat(trades.findById(tradeId).getLifecycleEvents()).hasSize(1);
+        });
+        // Fresh service instances retain protection; no in-memory cache is required after restart.
+        var restartedClaims = new IdempotencyService(idempotencyRepository, Duration.ofSeconds(60));
+        assertThat(restartedClaims.claim(original.messageHeader().messageId(), Stages.INGESTION,
+                TradeRawIngestionListener.sha256(rawPayload(original)), "restarted-worker").outcome())
+                .isEqualTo(IdempotencyService.Outcome.ALREADY_COMPLETED);
+        var restartedIngestion = new com.barclays.trade.service.TradeIngestionService(trades,
+                new com.barclays.trade.service.TradeMessageMapper());
+        assertThat(restartedIngestion.ingestKafka(resubmitted, "different-envelope-hash", 1L,
+                acceptedOutbox.create(resubmitted), () -> true).outcome())
+                .isEqualTo(com.barclays.trade.service.TradeIngestionService.IngestionResult.Outcome.RECOVERED);
+
+        String raceId = "TRD-RACE-" + suffix;
+        TradeMessage first = message("MSG-RACE-A-" + suffix, raceId, EventType.NEW_TRADE, 1,
+                "PTY-CP-101", "FX_OPTION_STANDARD", BigDecimal.TEN);
+        TradeMessage second = new TradeMessage(new MessageHeader("MSG-RACE-B-" + suffix,
+                "CORR-RACE-B", EventType.NEW_TRADE, first.messageHeader().schemaVersion(), Instant.now()), first.trade());
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var gate = new CountDownLatch(1);
+            var a = pool.submit(() -> { gate.await(); return ingestion.ingestKafka(first,
+                    TradeRawIngestionListener.sha256(mapper.writeValueAsString(first)), 1L, acceptedOutbox.create(first), () -> true); });
+            var b = pool.submit(() -> { gate.await(); return ingestion.ingestKafka(second,
+                    TradeRawIngestionListener.sha256(mapper.writeValueAsString(second)), 1L, acceptedOutbox.create(second), () -> true); });
+            gate.countDown();
+            assertThat(List.of(a.get(15, TimeUnit.SECONDS).outcome(), b.get(15, TimeUnit.SECONDS).outcome()))
+                    .containsExactlyInAnyOrder(com.barclays.trade.service.TradeIngestionService.IngestionResult.Outcome.ACCEPTED,
+                            com.barclays.trade.service.TradeIngestionService.IngestionResult.Outcome.RECOVERED);
+        }
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> {
+            assertThat(confirmations.findAll()).filteredOn(row -> raceId.equals(row.get("tradeId"))).hasSize(1);
+            assertThat(trades.findById(raceId).getLifecycleEvents()).hasSize(1);
+        });
+    }
+
     private void awaitExceptionPipeline(TradeMessage message, boolean reviewExpected) {
         await().atMost(Duration.ofSeconds(60)).pollInterval(Duration.ofMillis(150)).untilAsserted(() -> {
             Trade trade = trades.findById(message.trade().tradeId());

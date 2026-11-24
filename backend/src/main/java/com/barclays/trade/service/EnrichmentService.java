@@ -40,16 +40,17 @@ public class EnrichmentService {
         List<String> issues = new ArrayList<>();
 
         try {
-            var counterparty = references.findById(counterpartyId);
+            String product = productType == null ? null : productType.toUpperCase(java.util.Locale.ROOT);
+            var snapshot = references.findByIds(counterpartyId, product, templateHint);
+            var counterparty = snapshot.get(counterpartyId);
             if (!enabled(counterparty, "counterparty")) {
                 issues.add("Counterparty reference not found or disabled: " + counterpartyId);
             }
-            String product = productType == null ? null : productType.toUpperCase(java.util.Locale.ROOT);
-            var supportedProduct = references.findById(product);
+            var supportedProduct = snapshot.get(product);
             if (!enabled(supportedProduct, "product") || !"FX_OPTION".equals(supportedProduct.getProductType())) {
                 issues.add("Product type is not enabled for MVP: " + productType);
             }
-            var template = references.findById(templateHint);
+            var template = snapshot.get(templateHint);
             if (!enabled(template, "confirmation_template") || !java.util.Objects.equals(product, template.getProductType())) {
                 issues.add("No eligible confirmation template found: " + templateHint);
             }

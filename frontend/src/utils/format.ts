@@ -1,5 +1,5 @@
 import type {
-  ProcessingStatus, ConfirmationStatus, ExceptionStatus,
+  Confirmation, ProcessingStatus, ConfirmationStatus, ExceptionStatus,
   Priority, ExceptionCategory, WorkItemStatus, ReplayStatus, ProductType,
 } from '../types';
 
@@ -259,4 +259,46 @@ export async function copyToClipboard(text: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+// Academic display only: tags are MT 305-inspired, party IDs are not asserted to be BICs.
+export function formatSwiftConfirmation(
+  conf: Confirmation & { effectiveDate?: string; maturityDate?: string; tradeVersion?: number },
+  exact: Record<string, string> = {},
+): string {
+  if (conf.nonEconomicTerms.confirmationMethod?.trim().toUpperCase() !== 'ELECTRONIC') return '';
+  const value = (v: unknown) => v == null || v === '' ? 'NOT PROVIDED' : String(v).replace(/[\r\n]+/g, ' ');
+  const date = (v?: string) => v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v.replace(/-/g, '') : 'NOT PROVIDED';
+  const number = (key: string, fallback?: number) => value(exact['economics.' + key] ?? fallback);
+  const economics = conf.economicTerms;
+  const party = (role: string) => value(conf.parties.find(p => p.partyRole?.toUpperCase() === role)?.partyId);
+  return [
+    conf.productType === 'FX_OPTION' ? 'SWIFT MT 305 - FOREIGN CURRENCY OPTION' : 'SWIFT MT 305-STYLE - ACADEMIC CONFIRMATION',
+    'SIMULATED ELECTRONIC CONFIRMATION',
+    '',
+    ':20: ' + value(conf.confirmationRef || conf.confirmationId),
+    ':21: ' + value(conf.tradeId),
+    ':22: ' + (conf.tradeVersion === 1 ? 'NEW' : conf.tradeVersion && conf.tradeVersion > 1 ? 'AMEND' : 'NOT PROVIDED'),
+    ':82A: ' + party('BANK'),
+    ':87A: ' + party('COUNTERPARTY'),
+    ':30: ' + date(conf.tradeDate),
+    '',
+    ':77D:',
+    'PRODUCT TYPE: ' + value(conf.productType),
+    'OPTION TYPE: ' + value(economics.optionType),
+    'DIRECTION: ' + value(economics.buySell),
+    'UNDERLIER / CURRENCY PAIR: ' + value(economics.underlier),
+    'NOTIONAL AMOUNT: ' + value(economics.notionalCurrency) + ' ' + number('notionalAmount', economics.notionalAmount),
+    'STRIKE RATE: ' + number('strike', economics.strike),
+    'PREMIUM: ' + value(economics.premiumCurrency) + ' ' + number('premiumAmount', economics.premiumAmount),
+    'EFFECTIVE DATE: ' + date(conf.effectiveDate),
+    'MATURITY DATE: ' + date(conf.maturityDate),
+    'JURISDICTION: ' + value(conf.nonEconomicTerms.jurisdiction),
+    'CONFIRMATION METHOD: ELECTRONIC',
+    'TEMPLATE: ' + value(conf.templateUsed),
+    'GENERATED AT: ' + value(conf.generatedAt),
+    '',
+    'STATUS: ' + value(conf.status),
+    'SIMULATION ONLY - NOT TRANSMITTED VIA SWIFT',
+  ].join('\n');
 }

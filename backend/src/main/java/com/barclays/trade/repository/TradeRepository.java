@@ -42,6 +42,15 @@ public class TradeRepository {
         return new Page(trades, lastId, documents.size() < limit);
     }
 
+    public List<Trade> findByIds(List<String> ids) {
+        return couchDb.findByIds(DATABASE, ids).stream()
+                .map(document -> objectMapper.convertValue(document, Trade.class)).toList();
+    }
+
+    public List<CouchDbRepository.BulkResult> saveBatch(List<Trade> documents) {
+        return couchDb.saveBatch(DATABASE, documents);
+    }
+
     public Changes findOutboxChanges(String since, int limit) {
         CouchDbRepository.Changes changes = couchDb.findChanges(DATABASE, since, limit);
         return new Changes(changes.documents().stream()

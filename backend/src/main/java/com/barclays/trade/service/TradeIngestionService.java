@@ -228,7 +228,33 @@ public class TradeIngestionService {
                     .anyMatch(saved -> intent.getEventId().equals(saved.getEventId()) && sameIntent(saved, intent));
             if (sameIntent) return IngestionResult.recovered(existing.getTradeId());
         }
+        // Different transport message IDs can represent the same already-applied business version.
+        // Compare persisted exact terms; never infer identity from matching economics alone.
+        if (sameBusinessEvent(existing, command)) return IngestionResult.recovered(existing.getTradeId());
         return null;
+    }
+
+    private static boolean sameBusinessEvent(Trade existing, TradeMessageMapper.TradeIngestionCommand command) {
+        if (cancellationPending(existing)) return false;
+        var terms = existing.canonicalTerms().contractTerms();
+        if (terms == null) return false; // Never merge a legacy REST document by a lossy projection.
+        if (command.eventType() == EventType.CANCEL) {
+            return existing.getStatus() == TradeStatus.CANCELLED
+                    && TradeMessageMapper.sameContractTerms(terms, command.trade());
+        }
+        boolean alreadyApplied = existing.getLifecycleEvents() != null && existing.getLifecycleEvents().stream()
+                .anyMatch(event -> command.eventType().name().equals(event.getEventType())
+                        && Objects.equals(command.trade().version(), event.getTradeVersion())
+                        && Boolean.TRUE.equals(event.getCompleted()));
+        // Pre-lifecycle documents can safely reconcile an identical original NEW_TRADE.
+        boolean originalReceipt = command.eventType() == EventType.NEW_TRADE && Integer.valueOf(1).equals(terms.version())
+                && existing.getIngestionPayloadHash() != null && existing.getOutbox() != null
+                && existing.getOutbox().stream().anyMatch(intent -> "trade.accepted".equals(intent.getTopic())
+                && existing.getTradeId().equals(intent.getKey()));
+        if (!alreadyApplied && !originalReceipt) return false;
+        if (TradeMessageMapper.sameContractTerms(terms, command.trade())) return true;
+        return existing.getTradeHistory() != null && existing.getTradeHistory().stream()
+                .anyMatch(snapshot -> TradeMessageMapper.sameContractTerms(snapshot.getContractTradeDetails(), command.trade()));
     }
 
     private static Trade.LifecycleEvent lifecycleEvent(TradeMessageMapper.TradeIngestionCommand command, String hash) {

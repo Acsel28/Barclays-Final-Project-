@@ -1,3 +1,5 @@
+import {formatSwiftConfirmation} from '../src/utils/format';
+import type {Confirmation} from '../src/types';
 import {backend} from '../src/services/backendApi';
 import {analyticsApi} from '../src/services/analyticsApi';
 import assert from 'node:assert/strict';
@@ -156,3 +158,36 @@ const unavailableHealth=await backend.metrics();
 assert.ok(unavailableHealth.every(m=>m.value==='Unavailable'&&m.status==='degraded'));
 assert.equal(JSON.stringify(unavailableHealth).includes('private infrastructure'),false);
 console.log('PASS: live monitoring flags, unavailable states and private diagnostic isolation.');
+
+// Added electronic preview must use this confirmation's snapshot, not the latest amended trade.
+const snapshotConfirmation = {
+  confirmationId:'C-SNAPSHOT', tradeId:'T1', templateId:'FX_OPTION_STANDARD', status:'GENERATED', generatedAt:stamp,
+  tradeVersion:2, contractFinancialDecimals:{'economics.notionalAmount':'12345678901234567890.123456789','economics.strike':'1.000000000000000001'},
+  contractTermsSnapshot:{version:2,productType:'FX_OPTION',tradeDate:'2026-11-02',effectiveDate:'2026-11-03',maturityDate:'2027-11-03',
+    parties:[{partyRole:'BANK',partyId:'STORED-BANK'},{partyRole:'COUNTERPARTY',partyId:'STORED-CP'}],
+    economics:{notionalAmount:1,notionalCurrency:'USD',optionType:'CALL',buySell:'BUY',strike:1,underlier:'EUR/USD',premiumAmount:12000,premiumCurrency:'USD'},
+    nonEconomicTerms:{confirmationMethod:'ELECTRONIC',jurisdiction:'UK'}},
+};
+client.defaults.adapter=async config=>{
+  const data=config.url?.startsWith('/confirmations/') ? snapshotConfirmation : [{
+    tradeId:'T1',productType:'FX_OPTION',tradeDetails:{tradeDate:'2030-01-01',
+      parties:[{partyRole:'COUNTERPARTY',partyId:'LIVE-CHANGED-CP'}],economics:{notionalAmount:999},nonEconomicTerms:{confirmationMethod:'PAPER'}}}];
+  return {data:{success:true,message:'OK',data},status:200,statusText:'OK',headers:{},config};
+};
+const storedPreview=(await backend.confirmations('C-SNAPSHOT'))[0];
+assert.equal(storedPreview.nonEconomicTerms.confirmationMethod,'PAPER'); // Original preview mapping retained.
+assert.ok(storedPreview.swiftMessage?.includes(':22: AMEND'));
+for (const expected of ['STORED-BANK','STORED-CP','12345678901234567890.123456789','1.000000000000000001',
+  'EFFECTIVE DATE: 20261103','MATURITY DATE: 20271103','SIMULATION ONLY - NOT TRANSMITTED VIA SWIFT']) {
+  assert.ok(storedPreview.swiftMessage?.includes(expected),expected);
+}
+assert.equal(storedPreview.swiftMessage?.includes('LIVE-CHANGED-CP'),false);
+const minimal:Confirmation={...storedPreview,swiftMessage:undefined,economicTerms:{},parties:[],nonEconomicTerms:{confirmationMethod:'PAPER'}};
+assert.equal(formatSwiftConfirmation(minimal),'');
+assert.equal(formatSwiftConfirmation({...minimal,nonEconomicTerms:{}}),'');
+const electronic=formatSwiftConfirmation({...minimal,nonEconomicTerms:{confirmationMethod:'ELECTRONIC'}});
+assert.ok(electronic.includes(':82A: NOT PROVIDED'));
+assert.ok(electronic.includes('STRIKE RATE: NOT PROVIDED'));
+assert.ok(electronic.includes(':22: NOT PROVIDED'));
+assert.equal(electronic.includes('BARCLAYS'),false); // No fabricated party identifier.
+console.log('PASS: separate simulated SWIFT message, exact snapshot terms, historical dates and electronic-only display.');

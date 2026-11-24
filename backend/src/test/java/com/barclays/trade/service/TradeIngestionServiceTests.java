@@ -199,6 +199,9 @@ class TradeIngestionServiceTests {
         assertThat(existing.getStatus()).isEqualTo(TradeStatus.CANCELLED);
         assertThat(existing.getContractTradeDetails().version()).isEqualTo(1);
         assertThat(existing.getLifecycleEvents()).hasSize(1);
+        var repeatedCancel = lifecycleMessage(EventType.CANCEL, 1, "MSG-CANCEL-NEW-ENVELOPE", existing.getContractTradeDetails());
+        assertThat(service.ingestKafka(repeatedCancel, "cancel-new-envelope", 1L, null, () -> true).outcome())
+                .isEqualTo(TradeIngestionService.IngestionResult.Outcome.RECOVERED);
         verify(repository, times(2)).save(existing); // cancellation receipt is marked complete after confirmation reconciliation
         verify(confirmations, times(1)).cancelGeneratedForKafka(eq("TRD-1"), any());
     }
@@ -317,6 +320,54 @@ class TradeIngestionServiceTests {
     private static MessageHeader validHeader() {
         return new MessageHeader("MSG-1", "CORR-1", EventType.NEW_TRADE,
                 "capstone-fpml-json-1.0", Instant.parse("2026-01-15T10:30:00Z"));
+    }
+
+    @Test void identicalBusinessVersionWithAnotherMessageIsAcknowledgedWithoutBusinessWrites() {
+        Trade existing = currentKafkaTrade(1);
+        when(repository.findById("TRD-1")).thenReturn(existing);
+        existing.setIngestionPayloadHash("original-hash"); existing.setOutbox(List.of(outboxIntent("MSG-OLD")));
+        var duplicate = lifecycleMessage(EventType.NEW_TRADE, 1, "MSG-RESUBMITTED", existing.getContractTradeDetails());
+        var result = service.ingestKafka(duplicate, "new-envelope-hash", 1L, outboxIntent("MSG-RESUBMITTED"), () -> true);
+        assertThat(result.outcome()).isEqualTo(TradeIngestionService.IngestionResult.Outcome.RECOVERED);
+        assertThat(existing.getMessageId()).isEqualTo("MSG-OLD");
+        assertThat(existing.getOutbox()).hasSize(1);
+        verify(repository, never()).save(any());
+        verifyNoInteractions(confirmations);
+    }
+
+    @Test void sameBusinessIdentityWithChangedTermsStillRequiresAnAmendment() {
+        when(repository.findById("TRD-1")).thenReturn(currentKafkaTrade(1));
+        var changed = lifecycleMessage(EventType.NEW_TRADE, 1, "MSG-CONFLICT", trade("TRD-1", 1, BigDecimal.TEN));
+        assertThat(service.ingestKafka(changed, "changed", 1L, outboxIntent("MSG-CONFLICT"), () -> true).outcome())
+                .isEqualTo(TradeIngestionService.IngestionResult.Outcome.CONFLICT);
+        verify(repository, never()).save(any());
+    }
+
+    @Test void repeatingOriginalDatasetAfterAmendmentDoesNotRollBackCurrentVersion() {
+        Trade existing = currentKafkaTrade(2);
+        var original = trade("TRD-1", 1);
+        var history = new Trade.TradeHistoryEntry(); history.setCanonicalContractTradeDetails(original);
+        existing.setTradeHistory(List.of(history));
+        var applied = new Trade.LifecycleEvent(); applied.setEventType("NEW_TRADE");
+        applied.setTradeVersion(1); applied.setCompleted(true); existing.setLifecycleEvents(List.of(applied));
+        when(repository.findById("TRD-1")).thenReturn(existing);
+        var duplicate = lifecycleMessage(EventType.NEW_TRADE, 1, "MSG-ORIGINAL-AGAIN", original);
+        assertThat(service.ingestKafka(duplicate, "different-envelope", 1L, outboxIntent("MSG-ORIGINAL-AGAIN"), () -> true).outcome())
+                .isEqualTo(TradeIngestionService.IngestionResult.Outcome.RECOVERED);
+        assertThat(existing.getContractTradeDetails().version()).isEqualTo(2);
+        verify(repository, never()).save(any());
+    }
+
+    @Test void businessCreateRaceReconcilesTheWinningCouchDocument() {
+        Trade existing = currentKafkaTrade(1);
+        when(repository.findById("TRD-1")).thenReturn(null, existing);
+        when(repository.save(any())).thenThrow(new HttpClientErrorException(HttpStatus.CONFLICT));
+        existing.setIngestionPayloadHash("original-hash"); existing.setOutbox(List.of(outboxIntent("MSG-OLD")));
+        var duplicate = lifecycleMessage(EventType.NEW_TRADE, 1, "MSG-RACING", existing.getContractTradeDetails());
+        assertThat(service.ingestKafka(duplicate, "hash-racing", 1L, outboxIntent("MSG-RACING"), () -> true).outcome())
+                .isEqualTo(TradeIngestionService.IngestionResult.Outcome.RECOVERED);
+        verify(repository, times(1)).save(any());
+        verify(repository, times(2)).findById("TRD-1");
     }
 
     private static Trade currentKafkaTrade(int version) {

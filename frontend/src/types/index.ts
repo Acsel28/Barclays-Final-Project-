@@ -168,6 +168,7 @@ export interface Exception {
 
 // ---------- Confirmation ----------
 export interface Confirmation {
+  swiftMessage?: string;
   content?: string;
   confirmationId: string;
   tradeId: string;

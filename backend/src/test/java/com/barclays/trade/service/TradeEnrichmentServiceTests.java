@@ -179,12 +179,14 @@ class TradeEnrichmentServiceTests {
 
     private TradeEnrichmentService service() {
         var references = mock(com.barclays.trade.repository.ReferenceDataRepository.class);
+        var snapshot = new java.util.HashMap<String, com.barclays.trade.repository.ReferenceDataRepository.Reference>();
+        lenient().when(references.findByIds(any(String[].class))).thenAnswer(call -> snapshot);
         for (String id : List.of("PTY-CP-101", "PTY-CP-102", "PTY-CP-103", "FX_OPTION", "FX_OPTION_STANDARD")) {
             var ref = new com.barclays.trade.repository.ReferenceDataRepository.Reference();
             ref.setId(id); ref.setActive(true); ref.setProductType("FX_OPTION");
             ref.setDocumentType(id.startsWith("PTY-") ? "counterparty" :
                     id.equals("FX_OPTION") ? "product" : "confirmation_template");
-            lenient().when(references.findById(id)).thenReturn(ref);
+            snapshot.put(id, ref);
         }
         return new TradeEnrichmentService(new EnrichmentService(references), outboxFactory, repository);
     }

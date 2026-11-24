@@ -1,3 +1,4 @@
+import { formatSwiftConfirmation } from '../utils/format';
 import type { Trade, Exception, Confirmation, WorkItem, AuditEntry, TimelineEvent, Party,
   EconomicTerms, NonEconomicTerms, DashboardKPIs, ProcessingStageCount, TradeFilters, PagedResult,
   ExceptionCategoryCount, ExceptionAgeingBucket, SystemMetric } from '../types';
@@ -25,6 +26,8 @@ interface WorkDocument {
 interface ConfirmationDocument {
   confirmationId: string; tradeId: string; templateId: string;
   status: Confirmation['status']; generatedAt: string; content?: string;
+  tradeVersion?: number; contractFinancialDecimals?: Record<string,string>;
+  contractTermsSnapshot?: NonNullable<TradeDocument['tradeDetails']> & { productType: Trade['productType']; version?: number };
 }
 interface AuditDocument {
   auditId: string; tradeId: string; action: string; details: string; performedBy: string; timestamp: string;
@@ -86,12 +89,21 @@ export const backend = {
     const [cs,ts] = await Promise.all([id ? get<ConfirmationDocument>('/confirmations/'+encodeURIComponent(id)).then(c=>[c]) : get<ConfirmationDocument[]>('/confirmations'),get<TradeDocument[]>('/trades')]);
     return cs.map(c => {
       const t = ts.find(t => t.tradeId === c.tradeId);
-      return {confirmationId: c.confirmationId, tradeId: c.tradeId, productType: t?.productType || 'FX_OPTION',
+      const preview: Confirmation = {confirmationId: c.confirmationId, tradeId: c.tradeId, productType: t?.productType || 'FX_OPTION',
         counterparty: t?.tradeDetails?.parties?.find(p => p.partyRole === 'COUNTERPARTY')?.partyId || 'Unavailable',
         templateUsed: c.templateId, generatedAt: c.generatedAt, status: c.status, confirmationRef: c.confirmationId,
         tradeDate: t?.tradeDetails?.tradeDate || '', economicTerms: t?.tradeDetails?.economics || {},
         nonEconomicTerms: t?.tradeDetails?.nonEconomicTerms || {},
         parties: (t?.tradeDetails?.parties || []).map(p => ({...p, referenceStatus: 'UNRESOLVED' as const})), content: c.content};
+      // Preserve the existing preview; the added message uses this confirmation's immutable snapshot.
+      const terms = c.contractTermsSnapshot ?? t?.tradeDetails;
+      return {...preview, swiftMessage: id ? formatSwiftConfirmation({...preview,
+        productType: c.contractTermsSnapshot?.productType ?? preview.productType,
+        tradeVersion: c.tradeVersion ?? c.contractTermsSnapshot?.version,
+        tradeDate: terms?.tradeDate ?? '', effectiveDate: terms?.effectiveDate, maturityDate: terms?.maturityDate,
+        parties: (terms?.parties ?? []).map(p => ({...p, referenceStatus: 'UNRESOLVED' as const})),
+        economicTerms: terms?.economics ?? {}, nonEconomicTerms: terms?.nonEconomicTerms ?? {},
+      }, c.contractFinancialDecimals) : undefined};
     });
   },
   async workItems(id?: string): Promise<WorkItem[]> {

@@ -170,6 +170,163 @@ class IdempotencyServiceTests {
         assertThat(result.status().ownerId()).isEqualTo("winner");
     }
 
+    @Test void completingUnchangedAcquiredRevisionDoesNotReadItAgain() {
+        var acquired = service.claim("CAS-COMPLETE", "INGESTION", "hash", "worker");
+        int reads = repository.readCount;
+        assertThat(service.complete(acquired.claim()).outcome()).isEqualTo(IdempotencyService.TransitionOutcome.COMPLETED);
+        assertThat(repository.readCount).isEqualTo(reads);
+        assertThat(service.getStatus("CAS-COMPLETE", "INGESTION").attemptCount()).isEqualTo(1);
+    }
+
+    @Test void completionAfterHeartbeatRenewalRechecksLatestRevisionAndPreservesMetadata() {
+        var acquired = service.claim("RENEW-COMPLETE", "INGESTION", "hash", "worker");
+        assertThat(service.renew(acquired.claim()).outcome()).isEqualTo(IdempotencyService.TransitionOutcome.RENEWED);
+        int reads = repository.readCount;
+        assertThat(service.complete(acquired.claim()).outcome()).isEqualTo(IdempotencyService.TransitionOutcome.COMPLETED);
+        assertThat(repository.readCount).isEqualTo(reads + 1);
+        assertThat(repository.findById(acquired.claim().documentId()).getCreatedAt()).isNotNull();
+    }
+
+    @Test void completionRereadsRenewedLeaseWhenOriginalDeadlineHasPassed() {
+        var acquired = service.claim("LONG-COMPLETE", "INGESTION", "hash", "worker");
+        service.renew(acquired.claim());
+        var old = acquired.claim();
+        var expiredSnapshot = new IdempotencyService.Claim(old.documentId(), old.messageId(), old.stage(), old.ownerId(),
+                old.fencingToken(), old.payloadHash(), old.revision(), old.createdAt(), Instant.now().minusSeconds(1), old.attemptCount());
+        assertThat(service.complete(expiredSnapshot).outcome()).isEqualTo(IdempotencyService.TransitionOutcome.COMPLETED);
+    }
+
+    @Test void repositoryCoalescesConcurrentWritesAndReturnsTheirDurableRevisions() throws Exception {
+        var couch = org.mockito.Mockito.mock(com.barclays.trade.repository.CouchDbRepository.class);
+        org.mockito.Mockito.when(couch.saveBatch(org.mockito.ArgumentMatchers.eq("idempotency"), org.mockito.ArgumentMatchers.anyList()))
+                .thenAnswer(call -> ((java.util.List<IdempotencyRecord>) call.getArgument(1)).stream().map(record ->
+                        new com.barclays.trade.repository.CouchDbRepository.BulkResult(record.getId(), "2-durable", null)).toList());
+        var batchRepository = new com.barclays.trade.repository.CouchDbIdempotencyRepository(couch, Duration.ofMillis(100));
+        var first = new IdempotencyRecord(); first.setId("A"); var second = new IdempotencyRecord(); second.setId("B");
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var gate = new java.util.concurrent.CountDownLatch(1);
+            var a = pool.submit(() -> { gate.await(); return batchRepository.save(first); });
+            var b = pool.submit(() -> { gate.await(); return batchRepository.save(second); });
+            gate.countDown();
+            assertThat(a.get(5, java.util.concurrent.TimeUnit.SECONDS).getRev()).isEqualTo("2-durable");
+            assertThat(b.get(5, java.util.concurrent.TimeUnit.SECONDS).getRev()).isEqualTo("2-durable");
+            org.mockito.Mockito.verify(couch).saveBatch(org.mockito.ArgumentMatchers.eq("idempotency"),
+                    org.mockito.ArgumentMatchers.argThat(documents -> documents.size() == 2));
+        } finally { batchRepository.stop(); }
+    }
+
+    @Test void repositoryReportsPartialConflictsToTheOriginalCaller() throws Exception {
+        var couch = org.mockito.Mockito.mock(com.barclays.trade.repository.CouchDbRepository.class);
+        org.mockito.Mockito.when(couch.saveBatch(org.mockito.ArgumentMatchers.eq("idempotency"), org.mockito.ArgumentMatchers.anyList()))
+                .thenAnswer(call -> ((java.util.List<IdempotencyRecord>) call.getArgument(1)).stream().map(record ->
+                        new com.barclays.trade.repository.CouchDbRepository.BulkResult(record.getId(),
+                                "A".equals(record.getId()) ? "2-durable" : null, "A".equals(record.getId()) ? null : "conflict")).toList());
+        var batchRepository = new com.barclays.trade.repository.CouchDbIdempotencyRepository(couch, Duration.ofMillis(100));
+        var first = new IdempotencyRecord(); first.setId("A"); var second = new IdempotencyRecord(); second.setId("B");
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var a = pool.submit(() -> batchRepository.save(first)); var b = pool.submit(() -> batchRepository.save(second));
+            assertThat(a.get(5, java.util.concurrent.TimeUnit.SECONDS).getRev()).isEqualTo("2-durable");
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> b.get(5, java.util.concurrent.TimeUnit.SECONDS))
+                    .hasCauseInstanceOf(org.springframework.web.client.HttpClientErrorException.class);
+            assertThat(second.getRev()).isNull();
+        } finally { batchRepository.stop(); }
+    }
+
+    @Test void repositoryPropagatesTransportFailuresAndCanDisableCoalescing() {
+        var couch = org.mockito.Mockito.mock(com.barclays.trade.repository.CouchDbRepository.class);
+        org.mockito.Mockito.when(couch.saveBatch(org.mockito.ArgumentMatchers.eq("idempotency"), org.mockito.ArgumentMatchers.anyList()))
+                .thenThrow(new org.springframework.web.client.ResourceAccessException("unavailable"));
+        var batchRepository = new com.barclays.trade.repository.CouchDbIdempotencyRepository(couch, Duration.ofMillis(1));
+        var record = new IdempotencyRecord(); record.setId("A");
+        try {
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> batchRepository.save(record))
+                    .isInstanceOf(org.springframework.web.client.ResourceAccessException.class);
+        } finally { batchRepository.stop(); }
+        var direct = new com.barclays.trade.repository.CouchDbIdempotencyRepository(couch, Duration.ZERO);
+        try { direct.save(record); org.mockito.Mockito.verify(couch).save("idempotency", record, IdempotencyRecord.class); }
+        finally { direct.stop(); }
+    }
+
+    @Test void sameIdContendersAreNeverCombinedIntoOneSuccessfulWrite() throws Exception {
+        var couch = org.mockito.Mockito.mock(com.barclays.trade.repository.CouchDbRepository.class);
+        var calls = new java.util.concurrent.atomic.AtomicInteger();
+        org.mockito.Mockito.when(couch.saveBatch(org.mockito.ArgumentMatchers.eq("idempotency"), org.mockito.ArgumentMatchers.anyList()))
+                .thenAnswer(call -> java.util.List.of(new com.barclays.trade.repository.CouchDbRepository.BulkResult("SAME",
+                        calls.incrementAndGet() == 1 ? "1-winner" : null, calls.get() == 1 ? null : "conflict")));
+        var batchRepository = new com.barclays.trade.repository.CouchDbIdempotencyRepository(couch, Duration.ofMillis(100));
+        var first = new IdempotencyRecord(); first.setId("SAME"); var second = new IdempotencyRecord(); second.setId("SAME");
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var a = pool.submit(() -> batchRepository.save(first)); var b = pool.submit(() -> batchRepository.save(second));
+            int successes = 0, conflicts = 0;
+            for (var result : java.util.List.of(a, b)) {
+                try { result.get(5, java.util.concurrent.TimeUnit.SECONDS); successes++; }
+                catch (java.util.concurrent.ExecutionException failure) {
+                    assertThat(failure.getCause()).isInstanceOf(org.springframework.web.client.HttpClientErrorException.class); conflicts++;
+                }
+            }
+            assertThat(successes).isEqualTo(1); assertThat(conflicts).isEqualTo(1);
+            org.mockito.Mockito.verify(couch, org.mockito.Mockito.times(2)).saveBatch(org.mockito.ArgumentMatchers.eq("idempotency"),
+                    org.mockito.ArgumentMatchers.argThat(documents -> documents.size() == 1));
+        } finally { batchRepository.stop(); }
+    }
+
+    @Test void interruptedQueuedCallerDoesNotLeaveAnUnacknowledgedWriteQueued() throws Exception {
+        var couch = org.mockito.Mockito.mock(com.barclays.trade.repository.CouchDbRepository.class);
+        var batchRepository = new com.barclays.trade.repository.CouchDbIdempotencyRepository(couch, Duration.ofMillis(100));
+        var record = new IdempotencyRecord(); record.setId("INTERRUPTED");
+        var failure = new java.util.concurrent.atomic.AtomicReference<Throwable>();
+        Thread caller = new Thread(() -> {
+            Thread.currentThread().interrupt();
+            try { batchRepository.save(record); } catch (RuntimeException interrupted) { failure.set(interrupted); }
+        });
+        try {
+            caller.start(); caller.join(2000); assertThat(caller.isAlive()).isFalse();
+            assertThat(failure.get()).isInstanceOf(org.springframework.web.client.ResourceAccessException.class);
+        } finally { batchRepository.stop(); }
+        org.mockito.Mockito.verifyNoInteractions(couch);
+    }
+
+    @Test void freshAcquiredLeaseStartsWithoutAnotherDatabaseRenewal() {
+        var spy = org.mockito.Mockito.spy(service);
+        var acquired = spy.claim("FAST-LEASE", "INGESTION", "hash", "worker");
+        org.mockito.Mockito.clearInvocations(spy);
+        var heartbeat = new IdempotencyLeaseHeartbeat(spy, Duration.ofSeconds(60));
+        try (var guard = heartbeat.start(acquired.claim())) {
+            assertThat(guard.isCurrent()).isTrue();
+            org.mockito.Mockito.verifyNoInteractions(spy);
+        } finally { heartbeat.stop(); }
+    }
+
+    @Test void delayedHandoffStillChecksDatabaseOwnershipAndRejectsAnExpiredLease() {
+        var acquired = service.claim("EXPIRED-LEASE", "INGESTION", "hash", "worker");
+        var stored = repository.findById(acquired.claim().documentId());
+        stored.setLeaseExpiresAt(Instant.now().minusSeconds(1)); repository.save(stored);
+        var old = acquired.claim();
+        var delayed = new IdempotencyService.Claim(old.documentId(), old.messageId(), old.stage(), old.ownerId(),
+                old.fencingToken(), old.payloadHash(), old.revision(), old.createdAt(), Instant.now().minusSeconds(1), old.attemptCount());
+        var heartbeat = new IdempotencyLeaseHeartbeat(service, Duration.ofSeconds(60));
+        try (var guard = heartbeat.start(delayed)) {
+            assertThat(guard.isCurrent()).isFalse();
+            org.assertj.core.api.Assertions.assertThatThrownBy(guard::assertCurrent).isInstanceOf(TransientIngestionException.class);
+        } finally { heartbeat.stop(); }
+    }
+
+    @Test void longRunningLeaseStillRenewsAndStopsWhenRenewalFails() throws Exception {
+        var claims = org.mockito.Mockito.mock(IdempotencyService.class);
+        var claim = new IdempotencyService.Claim("ID", "MID", "INGESTION", "worker", 1L, "hash", "1-leased",
+                Instant.now(), Instant.now().plusSeconds(1), 1L);
+        var expiry = Instant.now().plusSeconds(1);
+        var acquired = new IdempotencyService.ClaimResult(IdempotencyService.Outcome.ACQUIRED, claim, expiry, null);
+        org.mockito.Mockito.when(claims.renew(claim)).thenReturn(
+                new IdempotencyService.TransitionResult(IdempotencyService.TransitionOutcome.STALE_CLAIM, null));
+        var heartbeat = new IdempotencyLeaseHeartbeat(claims, Duration.ofMillis(300));
+        try (var guard = heartbeat.start(acquired.claim())) {
+            assertThat(guard.isCurrent()).isTrue();
+            org.awaitility.Awaitility.await().atMost(Duration.ofSeconds(2)).until(() -> !guard.isCurrent());
+            org.mockito.Mockito.verify(claims, org.mockito.Mockito.atLeastOnce()).renew(claim);
+        } finally { heartbeat.stop(); }
+    }
+
     private static final class FakeRepository implements IdempotencyRepository {
         private final Map<String, IdempotencyRecord> documents = new HashMap<>();
         private long revision;
