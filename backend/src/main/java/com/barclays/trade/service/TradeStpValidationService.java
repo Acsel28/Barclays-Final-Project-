@@ -35,7 +35,8 @@ public class TradeStpValidationService {
     public ProcessingResult validateAndPersist(TradeEnrichedMessage message, String originalPayload,
                                                String payloadHash, long fencingToken,
                                                BooleanSupplier claimIsCurrent) {
-        var businessResult = businessRules.validateContract(message.trade(), message.enrichment());
+        var businessResult = businessRules.validateContract(message.messageHeader(), message.trade(),
+                message.enrichment());
         var intent = outboxFactory.create(message, businessResult);
         return persist(message, originalPayload, payloadHash, businessResult, intent, fencingToken, claimIsCurrent);
     }

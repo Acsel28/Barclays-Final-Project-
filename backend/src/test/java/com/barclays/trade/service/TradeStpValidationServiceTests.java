@@ -30,7 +30,7 @@ class TradeStpValidationServiceTests {
                 "stp-json");
         when(repository.findById("trade-1")).thenReturn(trade);
         when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
-        when(businessRules.validateContract(input.trade(), input.enrichment()))
+        when(businessRules.validateContract(input.messageHeader(), input.trade(), input.enrichment()))
                 .thenReturn(new StpValidationService.StpResult(true, List.of()));
         when(outboxFactory.create(eq(input), any())).thenReturn(output);
 
@@ -49,7 +49,7 @@ class TradeStpValidationServiceTests {
                 .isEqualTo(new java.math.BigDecimal("100.000000000000000001"));
         assertThat(updated.getOutbox()).extracting(Trade.OutboxIntent::getEventId)
                 .containsExactly("message-1::ENRICHMENT::trade.enriched", output.getEventId());
-        verify(businessRules).validateContract(input.trade(), input.enrichment());
+        verify(businessRules).validateContract(input.messageHeader(), input.trade(), input.enrichment());
     }
 
     @Test void unsuccessfulStpOutcomeIsPersistedWithoutCreatingExceptionOrWorkItemAndLeavesEnrichedStatus() {
@@ -58,7 +58,7 @@ class TradeStpValidationServiceTests {
         Trade trade = storedTrade(input, raw);
         when(repository.findById("trade-1")).thenReturn(trade);
         when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
-        when(businessRules.validateContract(input.trade(), input.enrichment())).thenReturn(
+        when(businessRules.validateContract(input.messageHeader(), input.trade(), input.enrichment())).thenReturn(
                 new StpValidationService.StpResult(false, input.enrichment().issues()));
         when(outboxFactory.create(eq(input), any())).thenReturn(intent("message-1::STP_VALIDATION::stp.validated",
                 Topics.STP_VALIDATED, "stp-failed-json"));
@@ -86,7 +86,7 @@ class TradeStpValidationServiceTests {
         trade.setStpValidationFencingToken(1L);
         trade.setOutbox(List.of(trade.getOutbox().getFirst(), output));
         when(repository.findById("trade-1")).thenReturn(trade);
-        when(businessRules.validateContract(input.trade(), input.enrichment()))
+        when(businessRules.validateContract(input.messageHeader(), input.trade(), input.enrichment()))
                 .thenReturn(new StpValidationService.StpResult(true, List.of()));
         when(outboxFactory.create(eq(input), any())).thenReturn(output);
 
@@ -108,7 +108,7 @@ class TradeStpValidationServiceTests {
         when(repository.save(any()))
                 .thenThrow(new HttpClientErrorException(org.springframework.http.HttpStatus.CONFLICT))
                 .thenAnswer(invocation -> invocation.getArgument(0));
-        when(businessRules.validateContract(input.trade(), input.enrichment()))
+        when(businessRules.validateContract(input.messageHeader(), input.trade(), input.enrichment()))
                 .thenReturn(new StpValidationService.StpResult(true, List.of()));
         when(outboxFactory.create(eq(input), any())).thenReturn(intent(
                 "message-1::STP_VALIDATION::stp.validated", Topics.STP_VALIDATED, "stp-json"));
@@ -128,7 +128,7 @@ class TradeStpValidationServiceTests {
         Trade trade = storedTrade(input, raw);
         trade.setStpValidationFencingToken(9L);
         when(repository.findById("trade-1")).thenReturn(trade);
-        when(businessRules.validateContract(input.trade(), input.enrichment()))
+        when(businessRules.validateContract(input.messageHeader(), input.trade(), input.enrichment()))
                 .thenReturn(new StpValidationService.StpResult(true, List.of()));
         when(outboxFactory.create(eq(input), any())).thenReturn(intent("new-event", Topics.STP_VALIDATED, "payload"));
 
@@ -140,7 +140,7 @@ class TradeStpValidationServiceTests {
 
     @Test void lostLeaseStopsBeforeRepositoryRead() {
         var input = TradeStpValidatedOutboxFactoryTests.enriched(true);
-        when(businessRules.validateContract(input.trade(), input.enrichment()))
+        when(businessRules.validateContract(input.messageHeader(), input.trade(), input.enrichment()))
                 .thenReturn(new StpValidationService.StpResult(true, List.of()));
         assertThatThrownBy(() -> service().validateAndPersist(input, "payload", "hash", 1L, () -> false))
                 .isInstanceOf(TransientIngestionException.class);

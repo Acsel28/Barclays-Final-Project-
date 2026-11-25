@@ -457,12 +457,17 @@ class KafkaCouchDbPipelineIntegrationTests {
         record.headers().add(new RecordHeader(name, value.getBytes(StandardCharsets.UTF_8)));
     }
 
+    /** Fixed per run: AMEND/CANCEL must carry the same dates as their NEW_TRADE to match stored terms. */
+    private static final LocalDate TRADE_DATE = LocalDate.now(java.time.ZoneOffset.UTC);
+
     private static TradeMessage message(String messageId, String tradeId, EventType event, int version,
                                        String counterparty, String template, BigDecimal notional) {
         MessageHeader header = new MessageHeader(messageId, "CORR-" + tradeId, event, SCHEMA,
                 Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MILLIS));
+        // Dates follow the event timestamp so the NEW_TRADE event-age STP rule sees a same-day booking.
+        LocalDate tradeDate = TRADE_DATE;
         TradeMessage.Trade terms = new TradeMessage.Trade(tradeId, version, "SRC-" + tradeId, "FX_OPTION",
-                LocalDate.parse("2026-01-15"), LocalDate.parse("2026-01-17"), LocalDate.parse("2026-04-17"),
+                tradeDate, tradeDate.plusDays(2), tradeDate.plusMonths(3),
                 List.of(new TradeMessage.Party("BANK", "PTY-BANK-001"),
                         new TradeMessage.Party("COUNTERPARTY", counterparty)),
                 new TradeMessage.Economics(notional, "USD", "BUY", "CALL", new BigDecimal("1.0850000000001"),

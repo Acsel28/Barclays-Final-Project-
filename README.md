@@ -65,7 +65,7 @@ flowchart TB
 Arrows labelled with topic names represent **Kafka hops**, not direct service calls. The business stages run as separate consumer groups inside the same backend application. Stage output intents are stored in trade documents and published by the outbox after persistence. The broker node summarizes that shared publication mechanism.
 
 1. **Intake:** validate the FpML-inspired JSON contract and matching Kafka headers, then acquire a persistent processing claim.
-2. **Enrichment and STP:** resolve active counterparty/product/template references. Current STP approval requires successful enrichment and an electronic confirmation method.
+2. **Enrichment and STP:** resolve active counterparty/product/template references. STP approval requires successful enrichment, an electronic confirmation method, and the contract rules in `StpContractRules`: mandatory economics, valid ISO currencies, positive amounts, consistent dates, a recognised bank party, a supported jurisdiction, and currencies/strike consistent with the underlier. The rules are configured under `app.stp.*` and never read the clock, so redelivered events get the same decision.
 3. **Outcome:** persist a confirmation for a passing trade, or record and classify a business exception with its operational guidance and linked work item. Compliance-review cases also emit a manual-review event.
 4. **Recovery:** permanent ingestion errors go to DLQ; transient failures receive bounded retries before DLQ recovery. Operators inspect the cause and request replay only when permitted.
 5. **Operations:** the UI reads persisted results, supports workflow updates and PDF downloads, and exposes clustering, recommendations and monitoring.

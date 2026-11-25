@@ -37,6 +37,14 @@ app:
     poll-interval: ${OUTBOX_POLL_INTERVAL:250ms}
     batch-size: ${OUTBOX_BATCH_SIZE:100}
     send-timeout: ${OUTBOX_SEND_TIMEOUT:10s}
+  # Contract-level STP rules applied on the Kafka path (see StpContractRules). Values are reference data,
+  # not clock-based, so a redelivered event always gets the same STP decision.
+  stp:
+    supported-jurisdictions: ${STP_SUPPORTED_JURISDICTIONS:GENERIC,UK,US,EU}
+    bank-party-ids: ${STP_BANK_PARTY_IDS:PTY-BANK-001,BARCLAYS}
+    underlier-strike-ranges: ${STP_UNDERLIER_STRIKE_RANGES:EUR/USD=0.5:2.0,GBP/USD=0.5:2.5,USD/JPY=50:300}
+    max-event-age-days: ${STP_MAX_EVENT_AGE_DAYS:30}
+    max-effective-lag-days: ${STP_MAX_EFFECTIVE_LAG_DAYS:30}
   idempotency:
     lease-duration: ${IDEMPOTENCY_LEASE_DURATION:60s}
   analytics:

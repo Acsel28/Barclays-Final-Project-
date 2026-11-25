@@ -71,9 +71,10 @@ class TradeStpValidatedOutboxFactoryTests {
                 "capstone-fpml-json-1.0", Instant.parse("2026-10-01T10:00:00Z")),
                 new TradeMessage.Trade("trade-1", 1, "source-1", "FX_OPTION", LocalDate.parse("2026-09-30"),
                         LocalDate.parse("2026-10-01"), LocalDate.parse("2027-10-01"),
-                        List.of(new TradeMessage.Party("COUNTERPARTY", "PTY-CP-101")),
+                        List.of(new TradeMessage.Party("BANK", "PTY-BANK-001"),
+                                new TradeMessage.Party("COUNTERPARTY", "PTY-CP-101")),
                         new TradeMessage.Economics(new BigDecimal("100.000000000000000001"), "USD", "BUY", "CALL",
-                                new BigDecimal("1.0850000000000000001"), "EUR/USD", null, null),
+                                new BigDecimal("1.0850000000000000001"), "EUR/USD", new BigDecimal("12000"), "USD"),
                         new TradeMessage.NonEconomicTerms("GENERIC", "ELECTRONIC", "FX_OPTION_STANDARD")),
                 new TradeEnrichedMessage.Enrichment("PTY-CP-101", "FX_OPTION_STANDARD", successful,
                         successful ? List.of() : List.of("Counterparty reference not found")));

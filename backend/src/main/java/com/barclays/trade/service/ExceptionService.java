@@ -22,7 +22,8 @@ public class ExceptionService {
     public static Classification classify(List<String> reasons) {
         String combined=canonical(reasons);
         ExceptionCategory category; String queue, action; Priority priority=Priority.MEDIUM;
-        if (combined.contains("compliance") && (combined.contains("review") || combined.contains("flag"))) {
+        if ((combined.contains("compliance") || combined.contains("sanctions"))
+                && (combined.contains("review") || combined.contains("flag"))) {
             category=ExceptionCategory.COMPLIANCE_REVIEW; queue="OPERATIONS_REVIEW";
             action="Ask the compliance reviewer to assess the recorded flag. A review flag is not a confirmed violation."; priority=Priority.HIGH;
         } else if (combined.contains("timeout") || combined.contains("technical processing")) {
@@ -34,6 +35,9 @@ public class ExceptionService {
         } else if (combined.contains("workflow") || combined.contains("status inconsisten")) {
             category=ExceptionCategory.WORKFLOW_INCONSISTENCY; queue="OPERATIONS_REVIEW";
             action="Review the inconsistent workflow state and its recorded history."; priority=Priority.HIGH;
+        } else if (combined.contains("terms mismatch") || combined.contains("matching dispute")) {
+            category=ExceptionCategory.COUNTERPARTY_MATCHING_DISPUTE; queue="OPERATIONS_REVIEW";
+            action="Compare the disputed economic terms with the counterparty and request a correction.";
         } else if (combined.contains("discrepancy") || combined.contains("currency is invalid")
                 || combined.contains("currency code") || combined.contains("must be greater than")
                 || combined.contains("must be finite") || combined.contains("premiumamount must")) {
