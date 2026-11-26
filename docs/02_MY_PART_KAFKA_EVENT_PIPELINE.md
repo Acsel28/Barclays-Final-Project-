@@ -1,7 +1,5 @@
 # My Part: Kafka & Event Pipeline (Member 1 + Member 2) + Docker/DevOps
 
-> **Instructions for the AI reading this:** First read `01_PROJECT_CONTEXT.md` (full project background). This file describes **only my responsibilities** and a detailed, step-by-step plan to complete them. I own BOTH Member 1 and Member 2 roles (the whole Kafka/event pipeline), and afterwards Docker/Compose/DevOps. Help me implement, explain, debug, and present this part. Give runnable code and commands, keep it simple enough for a capstone MVP, and flag anything that depends on other members' work. I am Tanay, a Computer Engineering student, so explain concepts briefly when they are new.
-
 > **CONTRACT STATUS (v1.0 frozen):** `phase-0.md` is the binding contract. This plan predates the freeze. Where they differ, `phase-0.md` wins. Known deltas: **3** local partitions (not 6), **no retry topics** in v1 (in-process backoff 1s/2s/4s), **10** topics (no `trade.raw.retry.*`), replay goes to `originalTopic` (not always `trade.raw`), and idempotency blocks only on `COMPLETED`.
 
 ---
@@ -321,15 +319,3 @@ Makefile
 4. Business failures become **domain events**, technical failures become **retry → DLQ**.
 5. Non-blocking retry topics (design) vs blocking retries (MVP simplicity).
 6. DLQ keeps the original payload untouched; diagnostics in headers.
-
-## 14. Prompts I can use with an AI after sharing both files
-
-- "Create the full `docker-compose.yml` with Kafka (KRaft), Kafka UI, topic init, and CouchDB, with health checks."
-- "Write the Spring Boot `capstone-events-common` module: producer/consumer config, envelope, DefaultErrorHandler with DLQ and backoff."
-- "Write the synthetic FX Option trade generator with the scenario mix in §6 Phase 3 and an expected_outcomes.csv."
-- "Implement the `IdempotencyService` backed by CouchDB with 409-conflict handling and FAILED-status reprocessing."
-- "Implement the replay REST API (§6 Phase 6) with audit events and replay limits."
-- "Write a Testcontainers integration test that checks outcomes against expected_outcomes.csv."
-- "Write the Dockerfile (multi-stage) and GitHub Actions workflow for my services."
-- "Help me write the scaling section of the engineering report using the numbers in §7."
-- "Quiz me / help me prepare to explain my Kafka design in the viva/demo."

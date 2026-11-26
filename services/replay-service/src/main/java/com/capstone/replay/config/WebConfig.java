@@ -19,6 +19,6 @@ public class WebConfig implements WebMvcConfigurer {
                 .allowedOrigins(Arrays.stream(origins.split(","))
                         .map(String::trim)
                         .toArray(String[]::new))
-                .allowedMethods("GET", "POST");
+                .allowedMethods("GET", "POST").allowedHeaders("*").allowCredentials(true);
     }
 }

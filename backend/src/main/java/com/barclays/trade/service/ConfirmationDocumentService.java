@@ -58,10 +58,10 @@ public class ConfirmationDocumentService {
                 String method = contractTerms != null ? (nonEconomic == null ? null : nonEconomic.confirmationMethod())
                         : (trade.getTradeDetails().nonEconomicTerms() == null ? null
                         : trade.getTradeDetails().nonEconomicTerms().confirmationMethod());
-                if ("PAPER".equalsIgnoreCase(method)) {
+                if (method != null && "PAPER".equalsIgnoreCase(method.trim())) {
                     layout.newPage(); // Append acceptance without moving or restyling the existing document.
                     layout.section("Confirmation and Acceptance");
-                    layout.paragraph("The undersigned acknowledge and accept the transaction terms set out in this confirmation. "
+                    layout.paragraph("The undersigned acknowledge and accept the transaction terms set out in the document. "
                             + "Please review the stated economic and non-economic terms before signing. "
                             + "This acceptance relates only to the terms recorded above; it does not introduce additional economic terms.");
                     layout.paragraph("ISDA-inspired academic simulation only. No executed ISDA agreement or legal enforceability is asserted.");

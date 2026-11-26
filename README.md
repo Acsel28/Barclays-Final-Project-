@@ -278,3 +278,16 @@ docker compose --env-file infra/.env -f infra/docker-compose.yml --profile tools
 ```
 
 Do not use `down -v` or delete `barclays_couchdb_data` when preserving data.
+
+
+## Demo login and confirmation methods
+
+Both `ELECTRONIC` and `PAPER` are eligible for STP when all other validation and reference checks pass. Method matching ignores case and surrounding whitespace. Paper confirmation PDFs retain the acceptance/signature page; electronic previews retain the separate simulated SWIFT section. Existing failed trades are not silently reprocessed by this change.
+
+The frontend requires a backend session. Both roles see the same global trades and all existing pages. Only `SYSTEM_ADMIN` may submit individual or batch DLQ replay requests, including direct requests to port 8085. Other workflow features remain available to both roles.
+
+Additional accounts require configuration and backend restart, not registration or a new database. To supply a complete account list, set `BACKEND_APPLICATION_JSON` in `infra/.env` as a single line; include the demo accounts if they should remain available:
+
+REST clients must first `GET /api/v1/auth/csrf`, retain the session cookie, then `POST /api/v1/auth/login` with URL-encoded username/password and `X-CSRF-TOKEN`. After login, `GET /api/v1/auth/session` returns username, roles and the current `csrfToken`; use that token on mutating backend/replay requests. Unauthenticated APIs return 401; disallowed replay/CSRF requests return 403. Existing API response contracts are otherwise unchanged. The existing seed/load tools acquire cookies automatically. Set host environment variables `BACKEND_USERNAME` and `BACKEND_PASSWORD` when using non-default accounts; defaults are the demo USER account. Optional load-test replay requires SYSTEM_ADMIN credentials in those variables. The Kafka producer and consumers are unaffected.
+
+Replay validates the backend-owned session over HTTP (`BACKEND_SESSION_URL`, default `http://localhost:8080/api/v1/auth/session`; Compose supplies `http://backend:8080/api/v1/auth/session`). It fails closed if session validation is unavailable. No authentication or extra database lookup is added to Kafka listeners. Health/readiness and Prometheus endpoints remain unauthenticated for existing monitoring.

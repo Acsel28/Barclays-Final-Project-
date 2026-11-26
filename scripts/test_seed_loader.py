@@ -36,5 +36,40 @@ class DatasetIdentityTests(unittest.TestCase):
             self.assertEqual(duplicate['kafka_key'], original['kafka_key'])
 
 
+class HttpSessionTests(unittest.TestCase):
+    def test_unauthorised_poll_logs_in_once_and_retries(self):
+        import io
+        import json
+        import urllib.error
+        from unittest.mock import patch, Mock
+        helper = sys.modules[loader.open_url.__module__]
+        transport = Mock()
+        transport.open.side_effect = [urllib.error.HTTPError('http://fixture/api/v1/trades', 401, '', {}, None),
+            io.BytesIO(b'{"token":"before-login"}'), io.BytesIO(b''),
+            io.BytesIO(b'{"csrfToken":"after-login"}'), io.BytesIO(b'{"data":[]}')]
+        with patch.object(helper, '_opener', transport), patch.object(helper, '_token', ''), patch.dict(helper.os.environ,
+                {'BACKEND_USERNAME':'test-user','BACKEND_PASSWORD':'test-password'}):
+            with helper.open_url('http://fixture/api/v1/trades') as response:
+                self.assertEqual(json.load(response), {'data': []})
+            login = transport.open.call_args_list[2].args[0]
+            self.assertEqual(login.get_header('X-csrf-token'), 'before-login')
+            self.assertIn(b'username=test-user', login.data)
+            self.assertEqual(helper._token, 'after-login')
+
+    def test_mutations_include_csrf_and_forbidden_is_not_retried(self):
+        import urllib.error
+        import urllib.request
+        from unittest.mock import patch, Mock
+        helper = sys.modules[loader.open_url.__module__]
+        transport = Mock()
+        transport.open.side_effect = urllib.error.HTTPError('http://fixture/api/replay/M1', 403, '', {}, None)
+        request = urllib.request.Request('http://fixture/api/replay/M1', data=b'{}')
+        with patch.object(helper, '_opener', transport), patch.object(helper, '_token', 'session-token'):
+            with self.assertRaises(urllib.error.HTTPError):
+                helper.open_url(request)
+            self.assertEqual(request.get_header('X-csrf-token'), 'session-token')
+            self.assertEqual(transport.open.call_count, 1)
+
+
 if __name__ == '__main__':
     unittest.main()

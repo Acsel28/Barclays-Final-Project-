@@ -1,6 +1,22 @@
 import axios from 'axios';
+import type { AxiosInstance } from 'axios';
+let csrfToken = '';
+export function setCsrfToken(token: string) { csrfToken = token; }
+export function sessionClient(instance: AxiosInstance) {
+  instance.defaults.withCredentials = true;
+  instance.interceptors.request.use(config => {
+    if (csrfToken && !['get','head','options'].includes(config.method || 'get')) config.headers.set('X-CSRF-TOKEN', csrfToken);
+    return config;
+  });
+  instance.interceptors.response.use(response => response, error => {
+    if (error.response?.status === 401 && !error.config?.url?.includes('/auth/') && typeof window !== 'undefined')
+      window.dispatchEvent(new Event('auth-expired'));
+    return Promise.reject(error);
+  });
+  return instance;
+}
 export const IS_MOCK_MODE = import.meta.env.VITE_USE_MOCK_DATA === 'true';
-export const client = axios.create({ baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api/v1', timeout: 15000 });
+export const client = sessionClient(axios.create({ baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api/v1', timeout: 15000 }));
 export function apiError(error: unknown): string {
   if (axios.isAxiosError(error)) {
     const body = error.response?.data as { message?: string; errors?: { field: string; message: string }[] } | undefined;

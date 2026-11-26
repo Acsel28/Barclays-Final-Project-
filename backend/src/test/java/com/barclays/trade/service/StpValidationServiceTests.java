@@ -12,10 +12,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 class StpValidationServiceTests {
     private final StpValidationService service = new StpValidationService();
 
-    @Test void restRulesStillRejectUnsuccessfulEnrichmentAndNonElectronicConfirmation() {
+    @Test void restRulesStillRejectUnsuccessfulEnrichmentAndUnknownConfirmation() {
         var enrichmentFailure = service.validate(request("ELECTRONIC"),
                 new EnrichmentService.EnrichmentResult(false, "CP", null, List.of("reference missing")));
-        var confirmationFailure = service.validate(request("PAPER"),
+        var confirmationFailure = service.validate(request("FAX"),
                 new EnrichmentService.EnrichmentResult(true, "CP", "template", List.of()));
 
         assertThat(enrichmentFailure.approved()).isFalse();
@@ -32,7 +32,7 @@ class StpValidationServiceTests {
                 enriched.trade().tradeId(), enriched.trade().version(), enriched.trade().sourceSystemTradeId(),
                 enriched.trade().productType(), enriched.trade().tradeDate(), enriched.trade().effectiveDate(),
                 enriched.trade().maturityDate(), enriched.trade().parties(), enriched.trade().economics(),
-                new com.capstone.events.model.TradeMessage.NonEconomicTerms("GENERIC", "PAPER", "template"));
+                new com.capstone.events.model.TradeMessage.NonEconomicTerms("GENERIC", "FAX", "template"));
         var reject = service.validateContract(nonElectronic, enriched.enrichment());
 
         assertThat(pass.approved()).isTrue();
@@ -41,6 +41,18 @@ class StpValidationServiceTests {
         assertThat(reject.reasons()).containsExactly("Confirmation method is not eligible for automated STP");
         assertThat(enriched.trade().economics().notionalAmount())
                 .isEqualByComparingTo("100.000000000000000001");
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"ELECTRONIC", "electronic", " PAPER ", "paper"})
+    void bothMethodsPassRestAndContractRules(String method) {
+        assertThat(service.validate(request(method), new EnrichmentService.EnrichmentResult(true,"CP","template",List.of())).approved()).isTrue();
+        var source = TradeStpValidatedOutboxFactoryTests.enriched(true);
+        var t = source.trade();
+        var trade = new com.capstone.events.model.TradeMessage.Trade(t.tradeId(),t.version(),t.sourceSystemTradeId(),
+                t.productType(),t.tradeDate(),t.effectiveDate(),t.maturityDate(),t.parties(),t.economics(),
+                new com.capstone.events.model.TradeMessage.NonEconomicTerms("GENERIC",method,"template"));
+        assertThat(service.validateContract(trade,source.enrichment()).approved()).isTrue();
     }
 
     private static TradeRequest request(String confirmationMethod) {

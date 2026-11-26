@@ -4,9 +4,18 @@
 
 ## 1. One-paragraph summary
 
-A university **capstone** (educational, synthetic data only) to build an **event-driven post-trade platform**. Synthetic trade messages arrive on **Apache Kafka** (never via UI). Backend services (**Java / Spring Boot**) validate, enrich, and run **STP (straight-through-processing)** rules on each trade. If the trade passes, a **confirmation** is generated. If it fails, a structured **exception** is created, **classified** into a root-cause category, given a **recommendation** (owner queue, priority, difficulty, replay-may-help), and linked to a **work item** (mock issue tracker). Everything is persisted in **Apache CouchDB** with an immutable **audit trail**. A **React + TypeScript** operations UI shows dashboards, trade detail, exceptions, manual review, work items, replay, and audit history.
+A university **capstone** (educational, synthetic data only) to build an **event-driven post-trade platform**. Synthetic trade messages arrive on **Apache Kafka** (never via UI). Backend services (**Java / Spring Boot**) validate, enrich, and run **STP (straight-through-processing)** rules on each trade. If the trade passes, a **confirmation** is generated. If it fails, a structured **exception** is created, **classified** into a root-cause category, given a **recommendation** (owner queue, priority and recorded action), and linked to a **work item** (mock issue tracker). Business records and workflow audit are persisted in **Apache CouchDB**; replay history/audit remain in memory and automatic Kafka transitions do not all create separate audit records. A **React + TypeScript** operations UI shows dashboards, trade detail, exceptions, manual review, work items, replay, and audit history.
 
 Spec document: "Trade Confirmation Exception Management Platform | Student Capstone Specification", v1.0, Barclays-branded but generic and externally shareable (no proprietary data).
+
+**Current implementation:** Java 21 / Spring Boot 4.1.2 backend, Kafka 3.8.0, CouchDB 3.5.3, React 19 / TypeScript / Vite 8, PDFBox, Actuator/Micrometer, Prometheus and Grafana. Business stages are consumer groups in one backend, not independently deployed microservices. The normal intake is Kafka; a legacy synchronous REST submission API remains.
+
+- `ELECTRONIC` and `PAPER` pass STP when contract and reference checks pass (case/whitespace-insensitive method checks). Kafka `StpContractRules` checks parties, economics, dates, currencies, FX terms and documentation.
+- Versioned confirmation snapshots support read-only simulated SWIFT MT 305-style electronic preview and PDFs; only paper PDFs append academic acceptance/signature fields. Nothing is transmitted to SWIFT and no legal compliance is asserted.
+- Persistent message/stage claims, leases/fences and business identity/version/terms comparisons protect against event and business duplicates. Durable outbox intents reconcile at-least-once publication; this is not a distributed exactly-once transaction.
+- Spring Security sessions, BCrypt and CSRF protect application APIs. Both `USER` and `SYSTEM_ADMIN` see shared global data; replay POSTs require `SYSTEM_ADMIN`, including port 8085. Health/Prometheus remain public. Additional accounts are configuration-based, not self-registration.
+- Deterministic classification, linked mock work items, K-Means clusters and explained recommendations/similar historical resolutions are implemented. Scores are not calibrated probabilities; explicit resolution-difficulty scoring remains a requirement gap.
+- The specification below remains a requirements summary. Its targets are not achieved-result claims. The current dataset contains 500 records. Historical harness results do not establish backend STP SLA or peak capacity.
 
 ## 2. Business problem
 
@@ -29,7 +38,7 @@ Banks process huge volumes of post-trade confirmations. A confirmation must refl
 | Backend | **Java / Spring Boot** | |
 | Frontend | **React + TypeScript** | |
 | Work items | **Mock issue tracker service** | Local generated IDs; no external dependency. |
-| Deployment | **Docker Compose** (local) | Kafka, CouchDB, backend services, frontend. |
+| Deployment | **Docker Compose** (local) | Kafka, CouchDB and Java services; frontend runs on the host. |
 | Observability | Metrics endpoint, structured logs, correlation IDs | |
 
 ## 5. Architecture (event flow)
@@ -163,7 +172,7 @@ Multiple product families; partitioning strategy, consumer groups, exactly-once/
 ## 12. Delivery expectations
 
 - Git repo with README, architecture notes, setup instructions, sample data.
-- Docker Compose for Kafka, CouchDB, backend services, frontend.
+- Docker Compose for Kafka, CouchDB and Java services; frontend runs on the host.
 - Unit tests for validation/classification rules + ≥1 integration-style test for event flow.
 - Demo script: happy path, missing data, template gap, technical failure, replay, work-item link, dashboard summary.
 - Short engineering report: assumptions, trade-offs, MVP limitations, stretch roadmap.
@@ -192,7 +201,7 @@ Multiple product families; partitioning strategy, consumer groups, exactly-once/
 - **No UI trade-entry screen**; intake is message-driven only.
 - No real client/bank/trade/proprietary data.
 - Don't overbuild workflow orchestration; keep work items generic/mockable.
-- AI is not a substitute for data modelling; classification must be explainable.
+- Classification must be explainable and supported by clear data modelling.
 
 ## 16. Team structure (6 members)
 
@@ -210,10 +219,3 @@ Multiple product families; partitioning strategy, consumer groups, exactly-once/
 - **M3 ↔ M4**: `stp.validated` failures trigger `exception.created`; M4 emits `exception.classified`, `workitem.linked`, `manual.review.required`.
 - **All services ↔ M5**: persistence APIs, audit events, CouchDB doc shapes.
 - **M6 → M1+2/M3/M4/M5**: replay API, DLQ listing, status APIs, exception/work-item APIs, audit timeline.
-
-## 18. Notes for an AI reading this
-
-- Everything is **synthetic and educational**; do not suggest real market data or real counterparties.
-- Prefer Apache-licensed tools. Prefer deterministic, explainable rules.
-- Keep MVP small but end-to-end; list stretch items separately.
-- When asked to write code, default to **Java 17+/Spring Boot 3.x, Spring Kafka, Maven or Gradle**, and Docker Compose for local infra.

@@ -1,9 +1,10 @@
 import axios from 'axios';
+import {sessionClient} from './apiClient';
 
-export const replayClient = axios.create({
+export const replayClient = sessionClient(axios.create({
   baseURL: import.meta.env.VITE_REPLAY_API_BASE_URL || 'http://localhost:8085/api/replay',
   timeout: 180000, // Batch requests are rate limited by the replay service.
-});
+}));
 export type ReplayStatus = 'REPLAYABLE'|'NOT_REPLAYABLE'|'IN_FLIGHT'|'ALREADY_SUCCEEDED'|'MAX_REPLAYS'|'NOT_FOUND';
 export interface DlqEntry {
   messageId:string; key:string|null; payload:string; originalTopic:string;

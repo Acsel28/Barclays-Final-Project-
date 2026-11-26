@@ -4,7 +4,8 @@ import {backend} from '../src/services/backendApi';
 import {analyticsApi} from '../src/services/analyticsApi';
 import assert from 'node:assert/strict';
 import {AxiosError} from 'axios';
-import {client} from '../src/services/apiClient';
+import {client,setCsrfToken,sessionClient} from '../src/services/apiClient';
+import axios from 'axios';
 import {replayClient,replayApi,tradeId} from '../src/services/replayApi';
 import {tradeApi,exceptionApi,workItemApi,dashboardApi,confirmationApi,auditApi,dlqApi,IS_MOCK_MODE} from '../src/services/api';
 import {mockExceptions,mockWorkItems} from '../src/mock/mockData';
@@ -191,3 +192,14 @@ assert.ok(electronic.includes('STRIKE RATE: NOT PROVIDED'));
 assert.ok(electronic.includes(':22: NOT PROVIDED'));
 assert.equal(electronic.includes('BARCLAYS'),false); // No fabricated party identifier.
 console.log('PASS: separate simulated SWIFT message, exact snapshot terms, historical dates and electronic-only display.');
+
+const secured=sessionClient(axios.create());
+secured.defaults.adapter=async config=>{
+  assert.equal(config.withCredentials,true);
+  assert.equal(config.headers.get('X-CSRF-TOKEN'),'session-token');
+  return {data:{},status:200,statusText:'OK',headers:{},config};
+};
+setCsrfToken('session-token');
+await secured.post('/mutation',{});
+setCsrfToken('');
+console.log('PASS: session clients send credentials and CSRF tokens on mutations.');

@@ -25,7 +25,7 @@ class ReplayControllerTest {
         var controller = new ReplayController(index, service, mock(ReplayAuditRepository.class));
         controller.batchMax = 2;
         controller.batchRatePerSecond = 0;
-        mvc = MockMvcBuilders.standaloneSetup(controller).build();
+        mvc = MockMvcBuilders.standaloneSetup(controller).defaultRequest(get("/").principal(() -> "admin")).build();
     }
 
     @Test
@@ -45,12 +45,12 @@ class ReplayControllerTest {
 
     @Test
     void batchDeduplicatesAndReportsPartialRejections() throws Exception {
-        when(service.replay("M1", "system")).thenReturn(new ReplayResult("R1", "M1", "trade.raw", 1));
+        when(service.replay("M1", "admin")).thenReturn(new ReplayResult("R1", "M1", "trade.raw", 1));
         mvc.perform(post("/api/replay/batch").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"messageIds\":[\"M1\",\"M1\"]}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.published").value(1));
-        verify(service, times(1)).replay("M1", "system");
-        when(service.replay("M2", "system")).thenThrow(new ReplayException(ReplayDecision.MAX_REPLAYS, "M2"));
+        verify(service, times(1)).replay("M1", "admin");
+        when(service.replay("M2", "admin")).thenThrow(new ReplayException(ReplayDecision.MAX_REPLAYS, "M2"));
         mvc.perform(post("/api/replay/batch").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"messageIds\":[\"M1\",\"M2\"]}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.published").value(1))
@@ -65,15 +65,15 @@ class ReplayControllerTest {
         mvc.perform(post("/api/replay/batch").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"messageIds\":[null]}")).andExpect(status().isBadRequest());
         verifyNoInteractions(service);
-        when(service.replay("M1", "system")).thenThrow(new ReplayException(ReplayDecision.NOT_REPLAYABLE, "M1"));
+        when(service.replay("M1", "admin")).thenThrow(new ReplayException(ReplayDecision.NOT_REPLAYABLE, "M1"));
         mvc.perform(post("/api/replay/M1")).andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.error").value("NOT_REPLAYABLE"));
     }
 
     @Test
     void batchPublishFailureIsReportedInsteadOfHidingPartialResults() throws Exception {
-        when(service.replay("M1", "system")).thenReturn(new ReplayResult("R1", "M1", "trade.raw", 1));
-        when(service.replay("M2", "system")).thenThrow(new RuntimeException("broker unavailable"));
+        when(service.replay("M1", "admin")).thenReturn(new ReplayResult("R1", "M1", "trade.raw", 1));
+        when(service.replay("M2", "admin")).thenThrow(new RuntimeException("broker unavailable"));
         mvc.perform(post("/api/replay/batch").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"messageIds\":[\"M1\",\"M2\"]}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.published").value(1))

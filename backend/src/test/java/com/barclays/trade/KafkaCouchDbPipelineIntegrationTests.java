@@ -63,7 +63,7 @@ import static org.awaitility.Awaitility.await;
 
 /** Runs the production listeners, outbox publisher, Kafka and CouchDB against disposable containers. */
 @Testcontainers
-@SpringBootTest(properties = {
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "spring.kafka.consumer.auto-offset-reset=earliest",
         "app.outbox.poll-interval=100ms",
         "app.outbox.send-timeout=5s",
@@ -305,6 +305,55 @@ class KafkaCouchDbPipelineIntegrationTests {
             assertThat(confirmations.findAll()).filteredOn(row -> raceId.equals(row.get("tradeId"))).hasSize(1);
             assertThat(trades.findById(raceId).getLifecycleEvents()).hasSize(1);
         });
+    }
+
+    @Test
+    void paperTradePassesRealPipelineAndExportsAcceptance() throws Exception {
+        var input=message("MSG-PAPER","TRD-PAPER",EventType.NEW_TRADE,1,"PTY-CP-101","FX_OPTION_STANDARD",new BigDecimal("1000000"));
+        var t=input.trade();
+        var paper=new TradeMessage(input.messageHeader(),new TradeMessage.Trade(t.tradeId(),t.version(),t.sourceSystemTradeId(),
+                t.productType(),t.tradeDate(),t.effectiveDate(),t.maturityDate(),t.parties(),t.economics(),
+                new TradeMessage.NonEconomicTerms("GENERIC"," paper ","FX_OPTION_STANDARD")));
+        publishRaw(paper);
+        await().atMost(Duration.ofSeconds(25)).untilAsserted(()->{
+            assertThat(trades.findById("TRD-PAPER").getStatus()).isEqualTo(TradeStatus.CONFIRMED);
+            assertThat(confirmations.findOptionalById("CNF-TRD-PAPER-1")).isNotNull();
+        });
+        assertThat(exceptions.findAll()).noneMatch(row->"TRD-PAPER".equals(row.get("tradeId")));
+        var document=new com.barclays.trade.service.ConfirmationDocumentService(confirmations,trades).download("CNF-TRD-PAPER-1");
+        try(var pdf=org.apache.pdfbox.Loader.loadPDF(document)) {
+            assertThat(new org.apache.pdfbox.text.PDFTextStripper().getText(pdf)).contains("Confirmation and Acceptance","TRD-PAPER");
+        }
+    }
+
+    @org.springframework.beans.factory.annotation.Value("${local.server.port}") int httpPort;
+
+    @Test
+    void realHttpLoginSharesKafkaTradesAndLogoutRevokesSession() throws Exception {
+        var trade=message("MSG-AUTH-SHARED","TRD-AUTH-SHARED",EventType.NEW_TRADE,1,"PTY-CP-101","FX_OPTION_STANDARD",new BigDecimal("1000000"));
+        publishRaw(trade);
+        await().atMost(Duration.ofSeconds(25)).untilAsserted(()->assertThat(trades.findById("TRD-AUTH-SHARED").getStatus()).isEqualTo(TradeStatus.CONFIRMED));
+        String root="http://localhost:"+httpPort;
+        for (String account:List.of("user","admin")) {
+            var cookies=new java.net.CookieManager(null,java.net.CookiePolicy.ACCEPT_ALL);
+            try(var browser=HttpClient.newBuilder().cookieHandler(cookies).build()) {
+                assertThat(browser.send(HttpRequest.newBuilder(URI.create(root+"/api/v1/trades/TRD-AUTH-SHARED")).GET().build(),HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(401);
+                var csrf=browser.send(HttpRequest.newBuilder(URI.create(root+"/api/v1/auth/csrf")).GET().build(),HttpResponse.BodyHandlers.ofString());
+                String token=(String)mapper.readValue(csrf.body(),Map.class).get("token");
+                String password=account.equals("user")?"DemoUser123!":"DemoAdmin123!";
+                var login=HttpRequest.newBuilder(URI.create(root+"/api/v1/auth/login")).header("X-CSRF-TOKEN",token)
+                        .header("Content-Type","application/x-www-form-urlencoded").POST(HttpRequest.BodyPublishers.ofString(
+                        "username="+account+"&password="+java.net.URLEncoder.encode(password,StandardCharsets.UTF_8))).build();
+                assertThat(browser.send(login,HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(204);
+                var stored=browser.send(HttpRequest.newBuilder(URI.create(root+"/api/v1/trades/TRD-AUTH-SHARED")).GET().build(),HttpResponse.BodyHandlers.ofString());
+                assertThat(stored.statusCode()).isEqualTo(200);assertThat(stored.body()).contains("TRD-AUTH-SHARED");
+                var current=browser.send(HttpRequest.newBuilder(URI.create(root+"/api/v1/auth/session")).GET().build(),HttpResponse.BodyHandlers.ofString());
+                token=(String)mapper.readValue(current.body(),Map.class).get("csrfToken");
+                var logout=HttpRequest.newBuilder(URI.create(root+"/api/v1/auth/logout")).header("X-CSRF-TOKEN",token).POST(HttpRequest.BodyPublishers.noBody()).build();
+                assertThat(browser.send(logout,HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(204);
+                assertThat(browser.send(HttpRequest.newBuilder(URI.create(root+"/api/v1/trades/TRD-AUTH-SHARED")).GET().build(),HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(401);
+            }
+        }
     }
 
     private void awaitExceptionPipeline(TradeMessage message, boolean reviewExpected) {

@@ -50,7 +50,7 @@ public class StpValidationService {
         reasons.addAll(contractIssues);
         // A missing method is already reported by the contract rules as a documentation gap.
         boolean methodMissing = confirmationMethod == null || confirmationMethod.isBlank();
-        if (!"ELECTRONIC".equalsIgnoreCase(confirmationMethod) && !(methodMissing && !contractIssues.isEmpty())) {
+        if (!java.util.Set.of("ELECTRONIC", "PAPER").contains(confirmationMethod == null ? "" : confirmationMethod.trim().toUpperCase(java.util.Locale.ROOT)) && !(methodMissing && !contractIssues.isEmpty())) {
             reasons.add("Confirmation method is not eligible for automated STP");
         }
         return reasons.isEmpty() ? new StpResult(true, List.of()) : new StpResult(false, List.copyOf(reasons));

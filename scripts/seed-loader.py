@@ -20,6 +20,10 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+try:
+    from http_session import open_url
+except ModuleNotFoundError:
+    from scripts.http_session import open_url
 import uuid
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -31,7 +35,7 @@ API = os.environ.get('BACKEND_API', 'http://localhost:8080/api/v1').rstrip('/')
 
 def api(path):
     try:
-        with urllib.request.urlopen(API + path, timeout=6) as response:
+        with open_url(API + path, timeout=6) as response:
             body = json.load(response)
         return body.get('data', body) if isinstance(body, dict) else body
     except urllib.error.HTTPError as exc:
@@ -43,7 +47,7 @@ def api(path):
 def check_ready():
     if not ENV.is_file():
         raise SystemExit(f'Missing Compose environment file: {ENV}')
-    with urllib.request.urlopen('http://localhost:8080/actuator/health/readiness', timeout=8) as response:
+    with open_url('http://localhost:8080/actuator/health/readiness', timeout=8) as response:
         if response.status != 200:
             raise RuntimeError('Backend readiness endpoint did not return HTTP 200')
 
@@ -53,7 +57,7 @@ def load_dataset():
         raise SystemExit(f'Dataset missing: {DATASET}. Place trades-500.jsonl in project dataset/ directory.')
     with DATASET.open(encoding='utf-8') as f:
         rows = [json.loads(line) for line in f if line.strip()]
-    if len(rows) != 493 or len({r['record_no'] for r in rows}) != 493:
+    if len(rows) != 500 or len({r['record_no'] for r in rows}) != 500:
         raise SystemExit('Expected exactly 500 uniquely numbered dataset records.')
     return rows
 

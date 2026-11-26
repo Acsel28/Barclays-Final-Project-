@@ -94,6 +94,11 @@ services:
       COUCHDB_USER: ${COUCHDB_USER:?Set COUCHDB_USER in infra/.env}
       COUCHDB_PASSWORD: ${COUCHDB_PASSWORD:?Set COUCHDB_PASSWORD in infra/.env}
       FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:5173}
+      SPRING_APPLICATION_JSON: ${BACKEND_APPLICATION_JSON:-}
+      DEMO_USER_USERNAME: ${DEMO_USER_USERNAME:-user}
+      DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:-DemoUser123!}
+      DEMO_ADMIN_USERNAME: ${DEMO_ADMIN_USERNAME:-admin}
+      DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:-DemoAdmin123!}
       OUTBOX_ENABLED: "true"
     depends_on:
       kafka-init: {condition: service_completed_successfully}
@@ -135,6 +140,7 @@ services:
       - "${REPLAY_PORT:-8085}:8085"
     environment:
       KAFKA_BOOTSTRAP: kafka:29092
+      BACKEND_SESSION_URL: http://backend:8080/api/v1/auth/session
     depends_on:
       kafka: {condition: service_healthy}
       kafka-init: {condition: service_completed_successfully}

@@ -1,5 +1,11 @@
 server:
   port: 8080
+  servlet:
+    session:
+      timeout: 30m
+      cookie:
+        http-only: true
+        same-site: lax
 
 spring:
   application:
@@ -27,6 +33,14 @@ spring:
     import: "optional:file:./.env[.properties]"
 
 app:
+  auth:
+    users:
+      - username: ${DEMO_USER_USERNAME:user}
+        password: ${DEMO_USER_PASSWORD:DemoUser123!}
+        role: USER
+      - username: ${DEMO_ADMIN_USERNAME:admin}
+        password: ${DEMO_ADMIN_PASSWORD:DemoAdmin123!}
+        role: SYSTEM_ADMIN
   kafka:
     ingestion-topic: ${KAFKA_INGESTION_TOPIC:trade.raw}
     enrichment-topic: ${KAFKA_ENRICHMENT_TOPIC:trade.accepted}

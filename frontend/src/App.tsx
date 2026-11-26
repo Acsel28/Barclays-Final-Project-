@@ -1,3 +1,4 @@
+import { AuthProvider } from './components/Auth'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AppLayout } from './components/layout/AppLayout'
 import { DashboardPage } from './pages/Dashboard'
@@ -16,7 +17,7 @@ import { OperationsPage } from './pages/Operations'
 
 function App() {
   return (
-    <BrowserRouter>
+    <AuthProvider><BrowserRouter>
       <AppLayout>
         <Routes>
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
@@ -38,7 +39,7 @@ function App() {
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
       </AppLayout>
-    </BrowserRouter>
+    </BrowserRouter></AuthProvider>
   )
 }
 

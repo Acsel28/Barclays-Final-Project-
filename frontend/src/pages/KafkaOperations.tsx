@@ -1,3 +1,4 @@
+import {useAuth} from '../components/Auth';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {replayApi,replayLabels,tradeId,payloadData} from '../services/replayApi';
 import type {ReplayOverview,ReplayStatus,KafkaMonitoring} from '../services/replayApi';
@@ -8,6 +9,7 @@ import {JsonViewer} from '../components/shared/JsonViewer';
 const errorText=(e:unknown)=>e instanceof Error?e.message:'Request failed.';
 
 export function ReplayPage() {
+  const canReplay=useAuth().user?.roles.includes('SYSTEM_ADMIN')===true;
   const [data,setData]=useState<ReplayOverview>();
   const [page,setPage]=useState(0);
   const [search,setSearch]=useState('');
@@ -42,7 +44,7 @@ export function ReplayPage() {
     return()=>{window.clearTimeout(timer);window.clearInterval(poll);};
   },[load]);
   async function replay() {
-    if(locked.current||!confirm?.length)return;
+    if(!canReplay||locked.current||!confirm?.length)return;
     const ids=[...confirm];locked.current=true;setBusy(true);setNotice('');setConfirm(null);
     try {
       if(ids.length===1) {
@@ -67,9 +69,10 @@ export function ReplayPage() {
       Replay history and counters are held in memory by the existing service.</div>
     <div className="flex items-center gap-3 wrap mt-4 mb-4">
       <button className="btn btn-secondary" disabled={loading||busy} onClick={()=>void load()}>Refresh</button>
-      <button className="btn btn-primary" disabled={busy||loading||!!error||!selected.length}
+      <button className="btn btn-primary" disabled={!canReplay||busy||loading||!!error||!selected.length}
         onClick={()=>setConfirm(selected)}>Replay selected ({selected.length})</button>
     </div>
+    {!canReplay&&<p className="text-sm text-secondary mb-4">SYSTEM_ADMIN access is required to replay messages. You can view all DLQ data.</p>}
     {busy&&<div role="status" className="alert alert-info">Publishing replay requests...</div>}
     {notice&&<div role={noticeError?'alert':'status'} className={noticeError?'alert alert-error':'alert alert-success'}>{notice}</div>}
     <div className="filter-bar">
@@ -90,14 +93,14 @@ export function ReplayPage() {
         const e=row.entry;const checked=selected.includes(e.messageId);
         return <tr key={e.messageId}>
           <td><input type="checkbox" aria-label={'Select '+e.messageId} checked={checked}
-            disabled={busy||row.decision!=='REPLAYABLE'||(!checked&&selected.length>=data.batchMax)}
+            disabled={!canReplay||busy||row.decision!=='REPLAYABLE'||(!checked&&selected.length>=data.batchMax)}
             onChange={()=>setSelected(ids=>checked?ids.filter(id=>id!==e.messageId):[...ids,e.messageId])}/></td>
           <td>{tradeId(e)}<p>{e.messageId}</p><JsonViewer label="Message details" data={{...e,payload:payloadData(e),lastReplay:row.last}}/></td>
           <td>{e.errorMessage||e.errorClass||'Unknown failure'}<p>{e.originalTopic} | {e.failedStage} | {e.errorType}</p></td>
           <td>{new Date(e.firstFailureTs||e.observedAt).toLocaleString()}<p>Processing retries: {e.retryCount}</p>
             <p>Replays: {row.last?.replayCount??e.allHeaders?.replayCount??0}</p></td>
           <td>{replayLabels[row.decision as ReplayStatus]}<p><button className="btn btn-secondary"
-            disabled={busy||row.decision!=='REPLAYABLE'} onClick={()=>setConfirm([e.messageId])}>Replay</button></p></td>
+            disabled={!canReplay||busy||row.decision!=='REPLAYABLE'} onClick={()=>setConfirm([e.messageId])}>Replay</button></p></td>
         </tr>;
       })}</tbody></table></div>
       <Pagination currentPage={page} totalPages={Math.ceil(data.totalElements/10)} totalElements={data.totalElements}

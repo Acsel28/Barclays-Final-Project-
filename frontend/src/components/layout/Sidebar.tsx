@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useAuth } from '../Auth';
 import { NavLink, useLocation } from 'react-router-dom';
 
 interface NavItem {
@@ -102,6 +103,9 @@ interface SidebarProps {
 
 export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle }) => {
   const location = useLocation();
+  const { logout } = useAuth();
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState('');
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
     'Trade Management': true,
     'Exception Management': true,
@@ -215,13 +219,17 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle }) => {
 
       {/* Footer */}
       <div className="sidebar-footer">
-        {!collapsed && (
-          <div className="sidebar-env-badge">
-            <div className="env-dot" />
-            <span>Trade Operations</span>
-          </div>
-        )}
-        {collapsed && <div className="env-dot" style={{ margin: '0 auto' }} />}
+        <button className="btn btn-ghost btn-sm" disabled={loggingOut}
+          aria-label="Log Out" title="Log Out"
+          style={{ width: '100%', color: 'var(--sidebar-text)', padding: collapsed ? '6px 0' : undefined }}
+          onClick={() => {
+            setLoggingOut(true); setLogoutError('');
+            void logout().catch(() => setLogoutError('Logout failed. Try again.')).finally(() => setLoggingOut(false));
+          }}>
+          <Icon d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4 M16 17l5-5-5-5 M21 12H9" />
+          {!collapsed && <span>Log Out</span>}
+        </button>
+        {logoutError && <p role="alert" className="text-xs" title={logoutError}>{collapsed ? '!' : logoutError}</p>}
       </div>
     </aside>
   );

@@ -75,9 +75,9 @@ public class ReplayController {
 
     @PostMapping("/{messageId}")
     public ResponseEntity<?> replay(@PathVariable String messageId,
-                                    @RequestParam(defaultValue = "system") String replayedBy) {
+                                    java.security.Principal principal) {
         try {
-            return ResponseEntity.ok(service.replay(messageId, replayedBy));
+            return ResponseEntity.ok(service.replay(messageId, principal.getName()));
         } catch (ReplayException e) {
             return ResponseEntity.status(statusFor(e.decision()))
                     .body(Map.of("error", e.decision().name(), "messageId", e.messageId()));
@@ -86,7 +86,7 @@ public class ReplayController {
 
     @PostMapping("/batch")
     public ResponseEntity<?> replayBatch(@RequestBody(required = false) Map<String, List<String>> body,
-                                         @RequestParam(defaultValue = "system") String replayedBy) {
+                                         java.security.Principal principal) {
         List<String> ids = body == null ? List.of() : body.getOrDefault("messageIds", List.of());
         if (ids == null || ids.stream().anyMatch(id -> id == null || id.isBlank())) {
             return ResponseEntity.badRequest().body(Map.of("error", "messageIds must contain non-blank IDs"));
@@ -103,7 +103,7 @@ public class ReplayController {
         int rejected = 0;
         for (String id : ids) {
             try {
-                service.replay(id, replayedBy);
+                service.replay(id, principal.getName());
                 published++;
                 results.add(Map.of("messageId", id, "status", "PUBLISHED"));
             } catch (ReplayException e) {
