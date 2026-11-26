@@ -33,7 +33,7 @@ $headers = @{
 }
 
 # 4. Read counterparties JSON
-$jsonPath = Join-Path $PSScriptRoot "seed/currencies.json"
+$jsonPath = Join-Path $PSScriptRoot "seed/counterparties.json"
 
 if (!(Test-Path $jsonPath)) {
     throw "counterparties.json not found!"

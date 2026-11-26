@@ -26,6 +26,10 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+try:
+    from http_session import open_url
+except ModuleNotFoundError:
+    from scripts.http_session import open_url
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -39,7 +43,7 @@ REPLAY_END = "<!-- REPLAY_RESULTS_END -->"
 
 def http_get(url: str, timeout: float = 15.0) -> str:
     req = urllib.request.Request(url, headers={"Accept": "*/*"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    with open_url(req, timeout=timeout) as resp:
         return resp.read().decode("utf-8")
 
 
@@ -48,7 +52,7 @@ def http_post_json(url: str, body: dict | None = None, timeout: float = 180.0) -
     req = urllib.request.Request(
         url, data=data, method="POST",
         headers={"Content-Type": "application/json", "Accept": "application/json"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    with open_url(req, timeout=timeout) as resp:
         return resp.read().decode("utf-8")
 
 
@@ -190,7 +194,7 @@ def ensure_template(path: Path) -> None:
         return
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
-        "# Phase 7 — Load Test Results\n\n"
+        "# Phase 7 â€” Load Test Results\n\n"
         "Local Docker Desktop stack; latency is measured from Kafka produce time to\n"
         "ingestion parse success using the `trade.e2e.latency` histogram. Throughput\n"
         "is produced records divided by producer-call seconds. Restart the harness\n"

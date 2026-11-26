@@ -1,8 +1,8 @@
+import { formatSwiftConfirmation } from '../utils/format';
 import type { Trade, Exception, Confirmation, WorkItem, AuditEntry, TimelineEvent, Party,
   EconomicTerms, NonEconomicTerms, DashboardKPIs, ProcessingStageCount, TradeFilters, PagedResult,
   ExceptionCategoryCount, ExceptionAgeingBucket, SystemMetric } from '../types';
-import { get } from './apiClient';
-import { mockSystemMetrics } from '../mock/mockData';
+import { get,client } from './apiClient';
 interface TradeDocument {
   tradeId: string; sourceSystemTradeId?: string; messageId?: string; correlationId?: string;
   schemaVersion?: string; productType: Trade['productType'];
@@ -26,6 +26,8 @@ interface WorkDocument {
 interface ConfirmationDocument {
   confirmationId: string; tradeId: string; templateId: string;
   status: Confirmation['status']; generatedAt: string; content?: string;
+  tradeVersion?: number; contractFinancialDecimals?: Record<string,string>;
+  contractTermsSnapshot?: NonNullable<TradeDocument['tradeDetails']> & { productType: Trade['productType']; version?: number };
 }
 interface AuditDocument {
   auditId: string; tradeId: string; action: string; details: string; performedBy: string; timestamp: string;
@@ -87,12 +89,21 @@ export const backend = {
     const [cs,ts] = await Promise.all([id ? get<ConfirmationDocument>('/confirmations/'+encodeURIComponent(id)).then(c=>[c]) : get<ConfirmationDocument[]>('/confirmations'),get<TradeDocument[]>('/trades')]);
     return cs.map(c => {
       const t = ts.find(t => t.tradeId === c.tradeId);
-      return {confirmationId: c.confirmationId, tradeId: c.tradeId, productType: t?.productType || 'FX_OPTION',
+      const preview: Confirmation = {confirmationId: c.confirmationId, tradeId: c.tradeId, productType: t?.productType || 'FX_OPTION',
         counterparty: t?.tradeDetails?.parties?.find(p => p.partyRole === 'COUNTERPARTY')?.partyId || 'Unavailable',
         templateUsed: c.templateId, generatedAt: c.generatedAt, status: c.status, confirmationRef: c.confirmationId,
         tradeDate: t?.tradeDetails?.tradeDate || '', economicTerms: t?.tradeDetails?.economics || {},
         nonEconomicTerms: t?.tradeDetails?.nonEconomicTerms || {},
         parties: (t?.tradeDetails?.parties || []).map(p => ({...p, referenceStatus: 'UNRESOLVED' as const})), content: c.content};
+      // Preserve the existing preview; the added message uses this confirmation's immutable snapshot.
+      const terms = c.contractTermsSnapshot ?? t?.tradeDetails;
+      return {...preview, swiftMessage: id ? formatSwiftConfirmation({...preview,
+        productType: c.contractTermsSnapshot?.productType ?? preview.productType,
+        tradeVersion: c.tradeVersion ?? c.contractTermsSnapshot?.version,
+        tradeDate: terms?.tradeDate ?? '', effectiveDate: terms?.effectiveDate, maturityDate: terms?.maturityDate,
+        parties: (terms?.parties ?? []).map(p => ({...p, referenceStatus: 'UNRESOLVED' as const})),
+        economicTerms: terms?.economics ?? {}, nonEconomicTerms: terms?.nonEconomicTerms ?? {},
+      }, c.contractFinancialDecimals) : undefined};
     });
   },
   async workItems(id?: string): Promise<WorkItem[]> {
@@ -135,5 +146,16 @@ export const backend = {
       count: es.filter(e => {const h = Math.max(0,(Date.now()-Date.parse(e.createdAt))/3600000); return h >= (limits[i-1] || 0) && h < maxHours;}).length,
     }));
   },
-  async metrics(): Promise<SystemMetric[]> { return mockSystemMetrics.map(m => ({...m, name: m.name+''})); },
+  async metrics(): Promise<SystemMetric[]> {
+    try {
+      // This existing application endpoint returns only flags used here; never render its raw response.
+      const {data} = await client.get<{application?:string;database?:string}>('/health/couchdb',{timeout:5000});
+      return [
+        {name:'Backend API',value:data.application==='UP'?'Reachable':'Unavailable',status:data.application==='UP'?'healthy':'degraded'},
+        {name:'CouchDB',value:data.database==='UP'?'UP':'Unavailable',status:data.database==='UP'?'healthy':'degraded'},
+      ];
+    } catch {
+      return ['Backend API','CouchDB'].map(name=>({name,value:'Unavailable',status:'degraded' as const}));
+    }
+  },
 };

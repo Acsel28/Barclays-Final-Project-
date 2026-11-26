@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
+import {useAuth} from '../Auth';
 import { useLocation } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
-import { IS_MOCK_MODE } from '../../services/api';
 import { formatDateTime } from '../../utils/format';
 
 const BREADCRUMB_MAP: Record<string, string[]> = {
@@ -36,6 +36,7 @@ interface TopBarProps {
 }
 
 const TopBar: React.FC<TopBarProps> = ({ breadcrumb }) => {
+  const {user}=useAuth();
   const [now] = useState(() => new Date().toISOString());
 
   return (
@@ -53,12 +54,9 @@ const TopBar: React.FC<TopBarProps> = ({ breadcrumb }) => {
         ))}
       </nav>
       <div className="topbar-actions">
-        {(
-          <span className="mock-badge">
-            <svg width="8" height="8" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" fill="#F59E0B"/></svg>
-            {IS_MOCK_MODE ? 'Mock Data' : 'Backend Data'}
-          </span>
-        )}
+        <span className="text-xs text-secondary" style={{ whiteSpace: 'nowrap' }}>
+          {user?.roles.includes('SYSTEM_ADMIN') ? 'System Admin' : 'User'}
+        </span>
         <span className="text-xs text-secondary" style={{ whiteSpace: 'nowrap' }}>
           {formatDateTime(now)}
         </span>
@@ -87,7 +85,6 @@ export const AppLayout: React.FC<Props> = ({ children }) => {
       <div className="main-content">
         <TopBar breadcrumb={breadcrumb} />
         <main className="page-content" id="main-content">
-          {!IS_MOCK_MODE && <div className="alert alert-info mb-4">Backend mode. System metrics labelled demo are illustrative. DLQ/replay and review approval/rejection are unavailable. Manual review lists open/in-progress exceptions.</div>}
           {children}
         </main>
       </div>

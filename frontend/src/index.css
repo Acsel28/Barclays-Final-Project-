@@ -1534,3 +1534,15 @@ select.form-control {
 .page-content::-webkit-scrollbar-track { background: transparent; }
 .page-content::-webkit-scrollbar-thumb { background: var(--color-border); border-radius: 3px; }
 .page-content::-webkit-scrollbar-thumb:hover { background: #b0bec5; }
+
+/* Operational recommendations and dashboard chart alignment. */
+.recommendation-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.recommendation-item { padding: var(--space-4) 0; border-bottom: 1px solid var(--color-border-light); }
+.recommendation-item:first-child { padding-top: 0; }
+.recommendation-title { font-size: var(--font-size-sm); font-weight: 600; margin: var(--space-3) 0 var(--space-2); }
+.recommendation-relevance { margin-left: auto; }
+.recommendation-links { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+.recommendation-context { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-3); }
+.dashboard-category-card { grid-column: span 2; }
+@media (max-width: 800px) { .dashboard-category-card { grid-column: span 1; } }
+@media (max-width: 600px) { .recommendation-filters { grid-template-columns: 1fr; } }

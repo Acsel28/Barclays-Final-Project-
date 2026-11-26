@@ -1,13 +1,66 @@
 server:
   port: 8080
+  servlet:
+    session:
+      timeout: 30m
+      cookie:
+        http-only: true
+        same-site: lax
 
 spring:
   application:
     name: trade-backend
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      properties:
+        enable.idempotence: true
+    consumer:
+      bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+      group-id: ${KAFKA_CONSUMER_GROUP_ID:trade-backend}
+      enable-auto-commit: false
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    listener:
+      concurrency: ${KAFKA_LISTENER_CONCURRENCY:3}
+      ack-mode: manual_immediate
+      missing-topics-fatal: false
   config:
     import: "optional:file:./.env[.properties]"
 
 app:
+  auth:
+    users:
+      - username: ${DEMO_USER_USERNAME:user}
+        password: ${DEMO_USER_PASSWORD:DemoUser123!}
+        role: USER
+      - username: ${DEMO_ADMIN_USERNAME:admin}
+        password: ${DEMO_ADMIN_PASSWORD:DemoAdmin123!}
+        role: SYSTEM_ADMIN
+  kafka:
+    ingestion-topic: ${KAFKA_INGESTION_TOPIC:trade.raw}
+    enrichment-topic: ${KAFKA_ENRICHMENT_TOPIC:trade.accepted}
+    stp-topic: ${KAFKA_STP_TOPIC:trade.enriched}
+    stp-validated-topic: ${KAFKA_STP_VALIDATED_TOPIC:stp.validated}
+  outbox:
+    enabled: ${OUTBOX_ENABLED:true}
+    poll-interval: ${OUTBOX_POLL_INTERVAL:250ms}
+    batch-size: ${OUTBOX_BATCH_SIZE:100}
+    send-timeout: ${OUTBOX_SEND_TIMEOUT:10s}
+  # Contract-level STP rules applied on the Kafka path (see StpContractRules). Values are reference data,
+  # not clock-based, so a redelivered event always gets the same STP decision.
+  stp:
+    supported-jurisdictions: ${STP_SUPPORTED_JURISDICTIONS:GENERIC,UK,US,EU}
+    bank-party-ids: ${STP_BANK_PARTY_IDS:PTY-BANK-001,BARCLAYS}
+    underlier-strike-ranges: ${STP_UNDERLIER_STRIKE_RANGES:EUR/USD=0.5:2.0,GBP/USD=0.5:2.5,USD/JPY=50:300}
+    max-event-age-days: ${STP_MAX_EVENT_AGE_DAYS:30}
+    max-effective-lag-days: ${STP_MAX_EFFECTIVE_LAG_DAYS:30}
+  idempotency:
+    lease-duration: ${IDEMPOTENCY_LEASE_DURATION:60s}
   analytics:
     cluster-count: ${ANALYTICS_CLUSTER_COUNT:3}
     cache-seconds: ${ANALYTICS_CACHE_SECONDS:600}
@@ -19,7 +72,27 @@ app:
     allowed-origin: ${FRONTEND_ORIGIN:http://localhost:5173}
 
 management:
+  metrics:
+    distribution:
+      percentiles-histogram:
+        spring.kafka.listener: true
+        http.client.requests: true
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when_authorized
+      group:
+        readiness:
+          include: readinessState,couchDb,kafkaBroker
+        liveness:
+          include: livenessState
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,metrics,prometheus
+  health:
+    readinessstate:
+      enabled: true
+    livenessstate:
+      enabled: true

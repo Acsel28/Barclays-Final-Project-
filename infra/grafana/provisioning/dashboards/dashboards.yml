@@ -5,6 +5,7 @@ providers:
     folder: ""
     type: file
     disableDeletion: false
-    updateIntervalSeconds: 10
+    # Poll Docker Desktop bind mounts; filesystem watch events may not propagate.
+    updateIntervalSeconds: 30
     options:
       path: /etc/grafana/provisioning/dashboards

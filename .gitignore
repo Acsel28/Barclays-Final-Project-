@@ -1,6 +1,9 @@
 # Local env files
 infra/.env
 .env
+**/.env
+**/.env.*
+!**/.env.example
 
 # Generated producer exports (canonical dataset stays tracked)
 services/trade-producer/data/export/

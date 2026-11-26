@@ -8,10 +8,10 @@ scrape_configs:
     static_configs:
       - targets: ["trade-producer:8090"]
 
-  - job_name: dlq-harness
+  - job_name: backend
     metrics_path: /actuator/prometheus
     static_configs:
-      - targets: ["dlq-harness:8091"]
+      - targets: ["backend:8080"]
 
   - job_name: replay-service
     metrics_path: /actuator/prometheus

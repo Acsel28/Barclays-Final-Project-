@@ -11,9 +11,11 @@
   <name>capstone-parent</name>
 
   <modules>
+    <module>libs/capstone-events-contract</module>
     <module>libs/capstone-events-common</module>
     <module>services/trade-producer</module>
     <module>services/dlq-harness</module>
     <module>services/replay-service</module>
+    <module>backend</module>
   </modules>
 </project>

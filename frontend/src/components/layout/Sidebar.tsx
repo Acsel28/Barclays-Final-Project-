@@ -1,5 +1,5 @@
-import { IS_MOCK_MODE } from '../../services/api';
 import React, { useState } from 'react';
+import { useAuth } from '../Auth';
 import { NavLink, useLocation } from 'react-router-dom';
 
 interface NavItem {
@@ -103,6 +103,9 @@ interface SidebarProps {
 
 export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle }) => {
   const location = useLocation();
+  const { logout } = useAuth();
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState('');
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
     'Trade Management': true,
     'Exception Management': true,
@@ -119,7 +122,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle }) => {
     <aside className={`sidebar${collapsed ? ' collapsed' : ''}`}>
       {/* Header */}
       <div className="sidebar-header">
-        <div className="sidebar-logo">
+        <div className="sidebar-logo" role={collapsed ? 'button' : undefined} tabIndex={collapsed ? 0 : undefined}
+          aria-label={collapsed ? 'Expand sidebar' : undefined}
+          title={collapsed ? 'Expand sidebar' : undefined}
+          onClick={() => { if (collapsed) onToggle(); }}
+          onKeyDown={e => { if (collapsed && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onToggle(); } }}>
           <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
             <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
@@ -155,6 +162,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle }) => {
               <NavLink
                 key={entry.path}
                 to={entry.path}
+                aria-label={collapsed && entry.path === '/dashboard' ? 'Expand sidebar' : entry.label}
+                onClick={event => { if (collapsed && entry.path === '/dashboard') { event.preventDefault(); onToggle(); } }}
                 className={`nav-item${isActive ? ' active' : ''}`}
                 title={collapsed ? entry.label : undefined}
               >
@@ -210,13 +219,17 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle }) => {
 
       {/* Footer */}
       <div className="sidebar-footer">
-        {!collapsed && (
-          <div className="sidebar-env-badge">
-            <div className="env-dot" />
-            <span>{IS_MOCK_MODE ? 'Mode - DEV' : 'Mode - DEV'}</span>
-          </div>
-        )}
-        {collapsed && <div className="env-dot" style={{ margin: '0 auto' }} />}
+        <button className="btn btn-ghost btn-sm" disabled={loggingOut}
+          aria-label="Log Out" title="Log Out"
+          style={{ width: '100%', color: 'var(--sidebar-text)', padding: collapsed ? '6px 0' : undefined }}
+          onClick={() => {
+            setLoggingOut(true); setLogoutError('');
+            void logout().catch(() => setLogoutError('Logout failed. Try again.')).finally(() => setLoggingOut(false));
+          }}>
+          <Icon d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4 M16 17l5-5-5-5 M21 12H9" />
+          {!collapsed && <span>Log Out</span>}
+        </button>
+        {logoutError && <p role="alert" className="text-xs" title={logoutError}>{collapsed ? '!' : logoutError}</p>}
       </div>
     </aside>
   );

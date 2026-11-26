@@ -1,30 +1,25 @@
 # Operational Demo & Presentation Rehearsal Guide
 
-This runbook guides operators and presenters through the end-to-end rehearsal of the Barclays Trade Confirmation & Exception Management platform, covering clean-state preparation, pipeline execution, real-time observability verification, forced failure injection, and dead-letter replay.
+This runbook guides operators and presenters through the end-to-end rehearsal of the Barclays Trade Confirmation & Exception Management platform, covering non-destructive baseline preparation, pipeline execution, real-time observability verification, forced failure injection, and dead-letter replay.
 
 ---
 
 ## 1. Pre-Flight Clean-State Checklist
 
-Before initiating any demonstration, guarantee that all state is clean and no residual offsets or in-memory caches exist:
+Keep existing records and offsets. The original clean-state heading does not require an empty database or DLQ. From the project root, configure `infra/.env` and start the integrated stack:
 
 ```bash
-# 1. Stop all containers and wipe existing Kafka volumes
-make clean
-
-# 2. Spin up the infrastructure, services, and observability stack
-make up-obs
-
-# 3. Wait 10 seconds for Kafka, Prometheus, and Grafana to initialize
-sleep 10
-
-# 4. Verify endpoint health across all 3 services
-curl -s http://localhost:8090/actuator/health | jq .status   # trade-producer -> "UP"
-curl -s http://localhost:8091/actuator/health | jq .status   # dlq-harness    -> "UP"
-curl -s http://localhost:8085/actuator/health | jq .status   # replay-service -> "UP"
+docker compose -f infra/docker-compose.yml --profile observability up -d --build
+docker compose -f infra/docker-compose.yml ps
+curl -fsS http://localhost:8080/actuator/health/readiness
+curl -fsS http://localhost:8090/actuator/health
+curl -fsS http://localhost:8085/actuator/health
 ```
 
-Verify that Grafana is accessible at `http://localhost:3001` (Credentials: `admin` / `admin`) and that the dashboard **"Trade Pipeline (Phase 7)"** is present and receiving data from the `prometheus` datasource.
+Use actual readiness, not a fixed startup sleep. Do not run `make clean`, volume deletion or offset resets. Frontend: copy its environment example only if needed, then `npm install` and `npm run dev` from `frontend/`. Login at port 5173 as configured USER or SYSTEM_ADMIN; both see all global trades. The navbar shows the friendly role and logout is in the sidebar footer, including collapsed icon access.
+
+Grafana is at port 3001, with local anonymous Viewer and admin password from `GRAFANA_PASSWORD`. Check `Trade Pipeline (Phase 7)` and the Prometheus targets rather than assume a populated dataset.
+
 
 ---
 
@@ -32,100 +27,74 @@ Verify that Grafana is accessible at `http://localhost:3001` (Credentials: `admi
 
 ### Step 1: Baseline High-Throughput STP Run (500 trades @ 50/s)
 
-Demonstrate steady-state STP performance against configured throughput targets:
+The heading retains the old 500-at-50/s scenario; its recorded 49.7/s and millisecond timings were **harness delivery-to-parse observations**, not a full STP benchmark. For the backend, the intended paced command is:
 
 ```bash
-# Run 500 VALID trades at 50 msg/s
-python3 scripts/load-test.py --scenario VALID --count 500 --rate 50 --label valid
+python scripts/seed-loader.py --rate-test --rate 30 --fresh-run
 ```
 
 **What to point out:**
-- **Terminal output:** Shows effective throughput ~49.7 msg/s with p50 ~10.4 ms and p95 ~16.4 ms.
-- **Grafana dashboard:**
-  - `trades.produced` matches `trades.consumed` with 0 retries and 0 DLQ.
-  - Latency panels reflect sub-20ms delivery to parse success.
+- Backend latency starts at first backend Kafka intake and ends at persisted confirmation/exception; it excludes prior raw-topic wait, later work-item processing, PDF and browser time.
+- Compare actual persisted outcomes, duplicates and DLQ, producer pacing and committed lag. Rate-based throughput is not the cumulative total and 30 input messages/s does not prove 27.78 completed outcomes/s.
+- Valid ELECTRONIC and PAPER methods both qualify when all contract/reference checks pass. Electronic preview adds simulated MT 305-style text; paper PDF appends acceptance/signatures without legal or SWIFT compliance claims.
+
 
 ---
 
 ### Step 2: Idempotency Gate Verification (Duplicate Suppression)
 
-Demonstrate resilience against network re-transmissions and duplicate message delivery:
+Normal loader reruns preserve payloads and event/business IDs; `--fresh-run` intentionally creates a new workload. Once the dataset guard mismatch is resolved, use ordinary reruns for duplicate testing, not fresh identities:
 
 ```bash
-# Re-send the exact same 500 messageIds (2 passes)
-python3 scripts/load-test.py --scenario VALID --count 500 --rate 50 --label duplicate --passes 2
+python scripts/seed-loader.py --all --verify
+python scripts/seed-loader.py --all --verify
 ```
 
 **What to point out:**
-- **Terminal output:** 100% duplicate detection (`trades.duplicates.ignored = 500/500`).
-- **Structured logs (`dlq-harness`):**
-  ```bash
-  docker logs dlq-harness | grep "Duplicate ignored" | head -5
-  ```
-  Shows contract §6 enforcement: duplicate `messageId` entries are discarded without reprocessing or generating duplicate trade confirmations.
+- Persistent message/stage claims and CouchDB revisions/leases/fencing protect exact redelivery; unchanged trade identity/version/terms reconcile even under a new message ID.
+- Compare confirmation/work-item counts and snapshots, not just a harness duplicate counter. Different trade IDs remain separate trades.
+- AMEND and CANCEL retain their legitimate lifecycle rules. Delivery remains at least once; no cross-system exactly-once transaction is claimed.
+
 
 ---
 
 ### Step 3: Unrecoverable Malformed Data (Immediate DLQ Routing)
 
-Demonstrate that poison pills and unparseable JSON do not block consumer queues or retry endlessly:
-
-```bash
-python3 scripts/load-test.py --scenario MALFORMED --count 20 --rate 20 --label malformed
-```
+Use an existing permanent DLQ entry or, in a disposable harness exercise, the MALFORMED scenario described in `replay-demo.md`. Do not assume the first retained DLQ entry belongs to this rehearsal.
 
 **What to point out:**
-- **Zero retry loops:** All 20 malformed records are detected and immediately dispatched to `deadletter.trade`.
-- **Diagnostic headers:** Inspect dead-letter metadata:
-  ```bash
-  curl -s http://localhost:8085/api/replay/dlq | jq '.[0]'
-  ```
-  Highlight named headers:
-  - `failedStage`: `INGESTION`
-  - `failedByService`: `dlq-harness`
-  - `errorType`: `PERMANENT`
-  - `retryCount`: `"0"`
-  - `originalTopic`: `trade.raw`
+- Permanent malformed/header/contract failures skip retries and keep original payload diagnostics.
+- DLQ details show `failedStage`, `failedByService`, `errorType`, `retryCount` and original topic/partition/offset. The failing service may be backend or optional harness; distinguish them.
+- The frontend DLQ page requires login for both roles. SYSTEM_ADMIN replay of a permanent entry remains rejected with 422; USER replay is forbidden with 403 before eligibility checks.
+
 
 ---
 
 ### Step 4: Transient Retry Resilience & Head-of-Line Blocking Isolation
 
-Demonstrate transient error handling and backoff behavior:
-
-```bash
-# Run 60 SIMULATE_TIMEOUT trades at 20 msg/s
-python3 scripts/load-test.py --scenario SIMULATE_TIMEOUT --count 60 --rate 20 --label timeout-retry --drain-timeout 90
-```
+Use controlled failures only in the optional/disposable harness described in `replay-demo.md`, rather than interrupt a working shared database. Transient retries use 1s/2s/4s backoff; permanent failures do not.
 
 **What to point out:**
-- **0% DLQ Leakage:** All 60 trades retry after 1s backoff and complete successfully on attempt 2.
-- **Head-of-line blocking explanation:** Point out that p95 rises to ~21s due to partition pauses during backoff, justifying the non-blocking retry topic strategy documented in `docs/scaling.md`.
+- Observe attempts and eventual persistence or DLQ instead of promising a zero DLQ rate for arbitrary failures.
+- Blocking retries can stall a partition; dedicated retry topics are future scope and do not guarantee zero waiting or a fixed latency.
+- The old 21s p95 example belongs to the recorded harness workload, not a current backend result. Authentication is outside the Kafka listener path.
+
 
 ---
 
 ### Step 5: Dead-Letter Inspection & Controlled Replay Demo
 
-Demonstrate operator remediation and deterministic replay:
+Login as SYSTEM_ADMIN and inspect an actual transient DLQ record through the existing `/dlq` UI. Correct its cause, confirm an individual/batch replay and inspect refreshed status. Direct APIs are `POST /api/replay/{messageId}` and `POST /api/replay/batch` on port 8085; there is no `/reprocess` route.
 
-```bash
-# 1. Inspect un-replayed DLQ entries
-curl -s http://localhost:8085/api/replay/dlq | jq 'map({messageId, errorType, replayed})'
-
-# 2. Attempt replay of PERMANENT record (expect clean 422 rejection)
-PERM_ID=$(curl -s http://localhost:8085/api/replay/dlq | jq -r '.[] | select(.errorType=="PERMANENT") | .messageId' | head -1)
-curl -s -X POST "http://localhost:8085/api/replay/reprocess" \
-     -H "Content-Type: application/json" \
-     -d "{\"messageIds\": [\"$PERM_ID\"]}" | jq .
-
-# 3. Trigger a TRANSIENT failure and replay it successfully
-# (Execute replay sample demo)
-python3 scripts/load-test.py --scenario VALID --count 50 --rate 25 --label demo-replay --replay-sample 2
-```
+For direct calls, use backend cookie login and current `X-CSRF-TOKEN` as shown in `deployment.md` / `replay-demo.md`. The existing load tool can authenticate with host `BACKEND_USERNAME` / `BACKEND_PASSWORD` for optional replay, but replaying a VALID-only workload does not create a transient failure.
 
 **What to point out:**
-- PERMANENT entries cannot be blindly replayed (`NOT_REPLAYABLE=1`, 422 HTTP).
-- TRANSIENT entries get stamped with `replayedBy=operator`, `replayCount=1`, and republished to `trade.raw` with original payload integrity preserved.
+- USER sees the same DLQ/data/pages but cannot replay. SYSTEM_ADMIN is still subject to permanent-error restrictions, duplicate prevention and replay limits.
+- Replay audit uses the signed-in principal, not an arbitrary `replayedBy` query value.
+- Published means sent to Kafka; verify the stored trade outcome. No newer DLQ after 30s is an inference, not terminal success. Replay history/audit reset on service restart.
+- Inspect deterministic classification, owner/action/priority and linked mock work item for a business exception. K-Means and similar historical resolutions explain suggestions, not calibrated probabilities.
+- Workflow audit exists but stamps `DEMO_ANALYST`; full automatic transition audit and atomic state/audit persistence are not implemented.
+
 
 ---
 
@@ -133,7 +102,7 @@ python3 scripts/load-test.py --scenario VALID --count 50 --rate 25 --label demo-
 
 | Symptom | Cause | Remediation |
 |---|---|---|
-| Port collision on 8090, 8091, 8085 | Residual local process running | `kill -9 $(lsof -t -i:8090,8091,8085)` then restart |
-| `deadletter.trade` retains old records | Kafka topic persisted on volume | Run `make clean && make up-obs` |
-| Prometheus shows targets `DOWN` | Containers starting up | Wait 5-10s; verify `capstone-net` network is bridged |
-| Grafana shows "No Data" | Dashboard time window too narrow | Set time window to "Last 15 minutes" and auto-refresh to "5s" |
+| Port collision on 8090, 8091, 8085 | Residual local process running | Identify the owning container/process and stop only the intended service; preserve volumes |
+| `deadletter.trade` retains old records | Kafka topic persisted on volume | Retain history; filter by newly generated message IDs and failed service |
+| Prometheus shows targets `DOWN` | Containers starting up | Check readiness, configured backend/producer/replay targets and `capstone-net` connectivity |
+| Grafana shows "No Data" | Dashboard time window too narrow | Check actual metric samples/outcome counts and service restarts; cumulative SLA panels need completed outcomes, not artificial zeros |

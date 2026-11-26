@@ -20,19 +20,20 @@ help:
 	    desc="" \
 	  }' $(MAKEFILE_LIST)
 
-## Full demo stack: Kafka + UI + producer + harness + replay + couchdb
+## Full local stack: Kafka + UI + backend + producer + replay + optional harness
 up:
-	$(INFRA) --profile apps up -d
+	$(INFRA) --profile tools --profile harness up --build -d
 	@echo ""
+	@echo "  Backend         → http://localhost:8080/actuator/health/readiness"
 	@echo "  Kafka UI        → http://localhost:8089"
 	@echo "  Trade producer  → http://localhost:8090/actuator/health"
 	@echo "  DLQ harness     → http://localhost:8091/actuator/health"
 	@echo "  Replay service  → http://localhost:8085/actuator/health"
 	@echo "  CouchDB         → http://localhost:5984/_utils"
 
-## Kafka + Kafka UI only (for dev loops)
+## Kafka and Kafka UI only (for dev loops)
 up-infra:
-	$(INFRA) up -d
+	$(INFRA) --profile tools up -d
 
 ## Rebuild the three service images
 build:
@@ -40,13 +41,13 @@ build:
 
 ## Full stack + Prometheus + Grafana
 up-obs:
-	$(INFRA) --profile apps --profile observability up -d
+	$(INFRA) --profile tools --profile harness --profile observability up -d
 	@echo "  Prometheus → http://localhost:9090"
 	@echo "  Grafana    → http://localhost:3001  (admin/admin)"
 
 ## Stop containers (volumes and data are kept)
 down:
-	$(INFRA) --profile apps --profile observability down
+	$(INFRA) --profile tools --profile harness --profile observability down
 
 ## Stop containers and remove volumes (clean slate)
 clean:
@@ -54,11 +55,11 @@ clean:
 
 ## Show container status
 ps:
-	$(INFRA) --profile apps --profile observability ps
+	$(INFRA) --profile tools --profile harness --profile observability ps
 
 ## Tail application logs
 logs:
-	$(INFRA) --profile apps logs -f --tail=100
+	$(INFRA) --profile tools --profile harness --profile observability logs -f --tail=100
 
 ## List Kafka topics
 topics:
@@ -142,13 +143,13 @@ replay-demo:
 	@echo "  5. Replay:                      curl -X POST 'localhost:8085/api/replay/{messageId}'"
 	@echo "  6. Wait 31s, replay again:      409 ALREADY_SUCCEEDED"
 
-## Demo automation
+## Run PASS, FAIL, compliance review, AMEND and CANCEL through the backend pipeline
 demo:
-	bash scripts/demo.sh
+	python3 scripts/demo-pipeline.py
 
-## Same as demo, with no pauses (CI)
+## Compatibility alias for the automated pipeline demo
 demo-fast:
-	FAST=true bash scripts/demo.sh
+	python3 scripts/demo-pipeline.py
 
 ## Reset harness flags, DLQ, replay group, and generated data
 reset:
@@ -157,7 +158,7 @@ reset:
 ## Copy producer data files out of the container (tracked dataset is left untouched)
 export-data:
 	@mkdir -p services/trade-producer/data/export
-	$(DOCKER) cp capstone-trade-producer:/app/data/. services/trade-producer/data/export/
+	$(INFRA) cp trade-producer:/app/data/. services/trade-producer/data/export/
 	@echo "  exported to services/trade-producer/data/export/"
 
 ## Local build / test (no Docker)

@@ -83,6 +83,45 @@ class ConfirmationDocumentTests {
         verify(trades, never()).save(any());
     }
 
+    @Test void paperAppendsAcceptanceButElectronicKeepsOriginalDocument() throws Exception {
+        fixture();
+        try (var electronic = Loader.loadPDF(documents.download("CNF-PDF-TEST"))) {
+            assertFalse(new PDFTextStripper().getText(electronic).contains("Confirmation and Acceptance"));
+        }
+        Trade trade = trades.findById("TRD-PDF-TEST");
+        var old = trade.getTradeDetails();
+        trade.setTradeDetails(new TradeRequest.TradePayload(old.tradeId(), old.sourceSystemTradeId(), old.productType(),
+                old.tradeDate(), old.effectiveDate(), old.maturityDate(), old.parties(), old.economics(),
+                new TradeRequest.NonEconomicTerms("UK", "PAPER", old.nonEconomicTerms().templateHint())));
+        try (var paper = Loader.loadPDF(documents.download("CNF-PDF-TEST"))) {
+            String text = new PDFTextStripper().getText(paper);
+            assertTrue(text.contains("Confirmation and Acceptance"));
+            assertTrue(text.contains("For Barclays")); assertTrue(text.contains("For the Counterparty"));
+            assertTrue(text.contains("PTY-CP-101")); assertTrue(text.contains("ISDA-inspired academic simulation"));
+            assertTrue(text.contains("Signature")); assertTrue(text.contains("Name")); assertTrue(text.contains("Date"));
+            assertTrue(text.indexOf("Confirmation and Acceptance") > text.indexOf("SIMULATED CONFIRMATION"));
+            assertTrue(paper.getNumberOfPages() >= 2);
+            for (int page = 0; page < paper.getNumberOfPages(); page++) assertNotNull(new PDFRenderer(paper).renderImage(page));
+        }
+        verify(confirmations, never()).save(any()); verify(trades, never()).save(any());
+    }
+
+    @Test void historicalConfirmationMethodUsesSnapshotInsteadOfAmendedTrade() throws Exception {
+        var confirmation = fixture();
+        var old = trades.findById("TRD-PDF-TEST").getTradeDetails();
+        for (String method : List.of("PAPER", "ELECTRONIC")) {
+            confirmation.setContractTermsSnapshot(new com.capstone.events.model.TradeMessage.Trade(old.tradeId(), 1,
+                    old.sourceSystemTradeId(), old.productType(), old.tradeDate(), old.effectiveDate(), old.maturityDate(),
+                    List.of(new com.capstone.events.model.TradeMessage.Party("COUNTERPARTY", "SNAPSHOT-PARTY")), null,
+                    new com.capstone.events.model.TradeMessage.NonEconomicTerms("UK", method, "FX_OPTION_STANDARD")));
+            try (var pdf = Loader.loadPDF(documents.download("CNF-PDF-TEST"))) {
+                String text = new PDFTextStripper().getText(pdf);
+                assertEquals("PAPER".equals(method), text.contains("Confirmation and Acceptance"));
+                assertTrue(text.contains("SNAPSHOT-PARTY"));
+            }
+        }
+    }
+
     @Test void wrapsLongValuesAndPaginatesWithoutLosingEndOfContent() throws Exception {
         var confirmation = fixture();
         confirmation.setContent(("Long stored confirmation note with reference " + "X".repeat(120) + (char) 10).repeat(80) + "END-OF-CONFIRMATION");

@@ -1,22 +1,22 @@
 # Production Scaling, Partitioning & Operational Strategy
 
-This document details the production scaling architecture, partition topology, sizing calculations, failure domain isolation, and operational trade-offs for the Barclays Trade Confirmation & Exception Management platform. Numbers reflect empirical measurements verified during Phase 7 benchmarking on the canonical dataset.
+This document details the production scaling architecture, partition topology, sizing calculations, failure domain isolation, and operational trade-offs for the Barclays Trade Confirmation & Exception Management platform. The Phase 7 figures below are historical harness measurements, not evidence of present backend capacity. Production topologies and retry-topic options are future design considerations, not deployed infrastructure.
 
 ---
 
 ## 1. Verified Benchmark Baseline (Phase 7)
 
-All scaling models in this document are anchored to the measured performance figures recorded during Phase 7 load testing (`docs/phase-7-results.md`):
+The recorded Phase 7 harness results (`docs/phase-7-results.md`) measure producer-call throughput and delivery-to-parse latency. They exclude confirmation/exception persistence and cannot size the full backend:
 
 | Metric | Measured Baseline | Conditions |
 |---|---|---|
 | **Steady-State Throughput** | **49.7 msg/sec** (configured 50/s) | 500 VALID trades, rate=50/s, send window=10.1s |
 | **End-to-End Latency (p50)** | **10.4 ms** | Producer send timestamp to Ingestion parse success |
-| **End-to-End Latency (p95)** | **16.4 ms** | 99th percentile bounded under 25 ms |
+| **End-to-End Latency (p95)** | **16.4 ms** | Historical p95 only; no p99 bound established here |
 | **Idempotency Gate Accuracy** | **100% duplicate suppression** | 500 / 500 duplicate messageIds dropped in second pass |
 | **Permanent Exception Handling** | **100% zero-retry DLQ routing** | 20 / 20 MALFORMED records dead-lettered immediately with `reason=PERMANENT` |
 | **Transient Retry Reliability** | **0% DLQ on transient recovery** | 60 / 60 `SIMULATE_TIMEOUT` retried once and succeeded without DLQ leakage |
-| **Head-of-Line Blocking Impact** | **p95 = 21.0 s @ 20 msg/s** vs **p95 = 2.70 s @ 3 msg/s** | Demonstrates partition blocking during sequential 1s backoff |
+| **Head-of-Line Blocking Impact** | **p95 = 7.0 s @ 20 msg/s** vs **p95 = 2.70 s @ 3 msg/s** | Demonstrates partition blocking during sequential 1s backoff |
 
 ---
 
@@ -27,26 +27,20 @@ All scaling models in this document are anchored to the measured performance fig
 - **Exception Fallback:** For unparseable JSON payloads where `tradeId` cannot be extracted, the producer falls back to `messageId` as the key (e.g. `Scenario.MALFORMED`).
 
 ### 2.2 Strict Per-Trade Ordering & Out-of-Order Mitigations
-- In trade processing, lifecycle events for a single trade (`NEW`, `AMEND`, `CANCEL`) must be consumed in strict temporal sequence.
+- Lifecycle events use `NEW_TRADE`, `AMEND`, `CANCEL`; Kafka ordering is per partition, not a global timestamp-order guarantee.
 - Partitioning by `tradeId` guarantees that all state transitions for a given trade are routed to the **same partition**, preserving Kafka's per-partition FIFO ordering.
 - **Out-of-order lifecycle events** (such as `OUT_OF_ORDER_AMEND`, where version 2 arrives before version 1):
-  - Ingestion flags version gaps or missing ancestor states as business exceptions (`TECHNICAL_PROCESSING_FAILURE`), routing them to Exception Management rather than committing corrupted state.
+  - Ingestion rejects incompatible versions or missing ancestor state as permanent ingestion failures routed to DLQ. It does not automatically create a business exception for every lifecycle conflict.
 
 ### 2.3 Partition Count Calculation for 10,000 msg/s
 
-To size the platform for a 10,000 msg/sec peak target:
+The heading describes a hypothetical stretch workload, not the project's requirement. Actual targets are **1,000,000/day** (11.57/s average) and **100,000/hour** (27.78/s). No present full-pipeline capacity is established by the old 49.7/s producer/harness measurement.
 
-1. **Single-Threaded Consumer Capacity:**
-   $$\text{Processing Time per Valid Record} \approx 10\text{ ms (p50)}$$
-   $$\text{Max Throughput per Thread/Partition} = \frac{1000\text{ ms}}{10\text{ ms}} = 100\text{ msg/sec}$$
-2. **Target Throughput with Headroom:**
-   $$\text{Peak Demand} = 10,000\text{ msg/sec}$$
-   $$\text{Partitions Needed (Baseline)} = \frac{10,000}{100} = 100\text{ partitions}$$
-   $$\text{Safety Factor (for p95 bursts, rebalances, and retries)} = 1.5 \implies \mathbf{150\text{ partitions}}$$
-3. **Cluster Topology Recommendation:**
-   - **Brokers:** 6 dedicated brokers (spread across 3 Availability Zones).
-   - **Partitions per Topic:** 24 partitions in standard dev/test; **120 to 180 partitions** in enterprise production.
-   - **Replication Factor:** 3 ($min.insync.replicas = 2$, $acks = all$).
+1. **Measure real service demand:** time first backend intake through persisted confirmation/exception, and separately measure raw-topic backlog and committed-offset lag. The backend timer excludes wait before intake.
+2. **Size empirically:** estimate partitions from measured sustainable per-consumer throughput and workload-specific headroom. Do not invert a median end-to-end latency to claim per-thread capacity; asynchronous waits, database contention and retries matter.
+3. **Current topology:** all ten topics default to **3 partitions**, replication factor **1**, one broker and one CouchDB instance. Seven business consumer groups run within one backend with default concurrency **3**. Adding replicas beyond available partitions does not add active consumers per group. Multi-broker RF=3 and additional partitions are untested future options, not a chosen production size.
+
+`seed-loader.py --rate-test --rate 30 --fresh-run` is the full-backend paced-load path.
 
 ---
 
@@ -55,7 +49,6 @@ To size the platform for a 10,000 msg/sec peak target:
 ### 3.1 The Head-of-Line Problem with `DefaultErrorHandler`
 - As measured in Phase 7, when transient errors occur (such as downstream service timeouts or DB lock contention), Spring Kafka's `DefaultErrorHandler` retries locally on the consumer thread using exponential backoff (1s, 2s, 4s).
 - During this 7s backoff window, the consumer thread pauses partition consumption (`SeekUtils.seekOrRecover`).
-- Under a 20 msg/sec load with repeated timeouts, latency balloons from **10.4 ms** to **21.0 s (p95)** because valid messages behind the retrying message are stalled.
 
 ### 3.2 Production Remedy: Non-Blocking Retry Topics
 To achieve high-throughput resilience without partition stalling, enterprise production should adopt **non-blocking retry topics**:
@@ -87,10 +80,10 @@ To achieve high-throughput resilience without partition stalling, enterprise pro
                                                                 +--------------------------+
 ```
 
-- **Benefits:**
-  - `trade.raw` partition offset advances immediately; head-of-line blocking drops to **0 ms**.
-  - Retried trades remain isolated in dedicated retry topics with custom delay queues.
-  - Overall p95 for healthy trades remains strictly in the **16.4 ms** bracket.
+- **Potential benefits and limits (not implemented):**
+  - Retry topics could separate failed deliveries from normal consumption, but would add topics, coordination and lifecycle-ordering risks.
+  - The current v1 uses blocking retries and has no retry-topic services.
+  - No zero-wait or fixed p95 guarantee follows from this design; measure it before adoption.
 
 ---
 
@@ -105,7 +98,7 @@ To achieve high-throughput resilience without partition stalling, enterprise pro
 
 ### 4.2 Rebalance Mitigation
 - In high-throughput Kafka deployments, stop-the-world partition rebalances can trigger cascading consumer lag.
-- **Production Configuration:**
+- **Future tuning examples, not enforced deployment settings:**
   - `partition.assignment.strategy`: `org.apache.kafka.clients.consumer.CooperativeStickyAssignor` (migrates only affected partitions rather than revoking all).
   - `max.poll.interval.ms`: 300,000 ms (5 minutes) to accommodate transient downstream pauses without triggering accidental group ejection.
   - `session.timeout.ms`: 45,000 ms; `heartbeat.interval.ms`: 15,000 ms.
@@ -114,27 +107,26 @@ To achieve high-throughput resilience without partition stalling, enterprise pro
 
 ## 5. Storage Tiering & State Persistence (CouchDB vs Redis)
 
-| Capability | In-Memory (Phase 4–7 Baseline) | CouchDB (Audit & Exception Store) | Redis (Distributed Idempotency Cache) |
+| Capability | In-Memory (Harness / Replay) | CouchDB (Current Backend) | Redis (Future Option Only) |
 |---|---|---|---|
-| **Primary Role** | Fast prototyping & local validation | Immutable audit trail, exception workitems | Low-latency idempotency lock & deduplication |
-| **Write Latency** | $< 0.1\text{ ms}$ | $5 - 15\text{ ms}$ (HTTP/JSON + fsync) | $0.5 - 1.5\text{ ms}$ (in-memory cluster) |
-| **Query Pattern** | In-process HashMaps | MapReduce views, full-text JSON queries | Direct key-value lookup (`SET NX EX`) |
-| **TTL Expiration** | Manual cleanup loop | Periodic compaction required | Native key TTL (`EXPIRE 86400`) |
-| **High Availability** | None (lost on restart) | Multi-master active-active clustering | Redis Sentinel / Redis Cluster with failover |
+| **Primary Role** | Harness dedupe; replay history/audit and DLQ projection | Trades, confirmations, exceptions, work items, references, workflow audit and persistent stage claims | Not installed or used |
+| **Write Latency** | Not measured here | Workload-specific; HTTP bulk latency is per request, not per document | Not measured |
+| **Query Pattern** | Process-local state | Point/revision-aware writes, keyed `_all_docs`, `_changes`; some API/analytics full-collection reads | No implementation |
+| **TTL Expiration** | State lost on restart | Lease expiry is checked by application logic; compaction is not TTL | No implementation |
+| **High Availability** | None | Single-node local deployment; no failover evidence | No implementation |
 
 **Architecture Decision:**
-- **Redis** is positioned as the L1 front-line filter for `IdempotencyService` at the ingestion boundary to guarantee sub-millisecond deduplication at 10k msg/s.
-- **CouchDB** serves as the authoritative document database for exception work items, manual audit logs, and replay provenance records.
+- The backend's existing persistent `messageId` + stage claims use leases, ownership/fencing and CouchDB revisions. Unchanged business `tradeId`/version/terms reconcile even with a different message ID; legitimate AMEND/CANCEL and controlled retries remain distinct.
+- Normal dataset reruns retain payloads/IDs; `--fresh-run` deliberately creates new workload identities. Different business trade IDs are not merged by economic similarity.
+- Outbox intents are durable with trade state. Keyed reference reads, conditional claim writes, bounded idempotency coalescing (default 2 ms), batched publication marking and 250 ms polling reduce redundant I/O while retaining per-document success checks and acknowledgement ordering.
+- There is no Redis L1 filter or cross-document/Kafka atomic transaction. Replay audit/history remain in memory; workflow audit is stored separately and not guaranteed for every automatic Kafka transition.
+
 
 ---
 
 ## 6. Integration Test Suite Scope & CI Considerations
 
-- **Canonical Dataset Test:** `FullPipelineIntegrationTest` executes against a containerized Apache Kafka 3.8.0 broker via Testcontainers, verifying:
-  1. 500-record canonical ingestion.
-  2. 22 MALFORMED records routed immediately to DLQ with `RETRY_COUNT=0` and `ERROR_TYPE=PERMANENT`.
-  3. 25 DUPLICATE records suppressed cleanly by the idempotency filter.
-  4. Real transient retry exhaustion (`flags.setExhaust(true)`) verifying 3 retries, exponential backoff, and terminal DLQ dispatch with `RETRY_COUNT=3` and `ERROR_TYPE=TRANSIENT`.
-- **Test Suite Optimization:**
-  - Total test run time is bounded under 35 seconds.
-  - CI environment (`.github/workflows/ci.yml`) is provisioned with Docker socket permissions (`DOCKER_HOST: unix:///var/run/docker.sock` and `DOCKER_API_VERSION: "1.44"`) ensuring 100% deterministic, non-flaky test passes in pipeline runs.
+- **Harness tests:** `FullPipelineIntegrationTest` uses Kafka Testcontainers and the producer's separate 500-record `trades.jsonl`/`expected_outcomes.csv`. It validates parse, duplicate and technical retry/DLQ behaviour, not CouchDB confirmation persistence.
+- **Backend tests:** `KafkaCouchDbPipelineIntegrationTests` uses disposable Kafka and CouchDB, covering persisted outcomes, business duplicates, claim races/recovery, lifecycle events, compliance routing, both confirmation methods, PDF and real HTTP session/shared-visibility checks. `SecurityTests` and replay `ReplaySecurityTest` cover session/role/CSRF restrictions. Test definitions are not claims that a particular CI run passed.
+- **CI:** `.github/workflows/ci.yml` runs on push/pull request, uses Temurin Java 21 and `mvn -B install`, with `DOCKER_HOST=unix:///var/run/docker.sock`, `DOCKER_API_VERSION=1.44` and a 15-minute job timeout. Surefire reports are uploaded even after failures and retained seven days. There is no guaranteed runtime/non-flakiness, frontend job or Docker-image publication step.
+- **Separate frontend/script checks:** `npm run build`, `npm run test:api`, and `python scripts/test_seed_loader.py`. No full browser test or current throughput result is implied by CI configuration.

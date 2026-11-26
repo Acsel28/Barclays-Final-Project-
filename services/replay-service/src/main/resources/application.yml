@@ -44,4 +44,4 @@ replay:
   in-flight-window-seconds: 30
   batch-max: 50
   batch-rate-per-second: 5
-  cors-allowed-origins: "http://localhost:3000,http://localhost:80"
+  cors-allowed-origins: "http://localhost:3000,http://localhost:80,http://localhost:5173"

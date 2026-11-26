@@ -2,6 +2,7 @@ package com.barclays.trade.model;
 
 import com.barclays.trade.enums.Priority;
 import java.time.Instant;
+import com.fasterxml.jackson.annotation.JsonInclude;
 
 public class WorkItem extends CouchDocument {
     public record Comment(String commentId, String author, String content, Instant timestamp) {}
@@ -13,6 +14,8 @@ public class WorkItem extends CouchDocument {
     private String ownerQueue;
     private Priority priority;
     private String status = "OPEN";
+    private Long linkingFencingToken;
+    private String linkingPayloadHash;
     private Instant createdAt;
 
     public String getDocumentType() { return documentType; }
@@ -30,6 +33,12 @@ public class WorkItem extends CouchDocument {
     public void setPriority(Priority priority) { this.priority = priority; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public Long getLinkingFencingToken() { return linkingFencingToken; }
+    public void setLinkingFencingToken(Long value) { linkingFencingToken = value; }
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public String getLinkingPayloadHash() { return linkingPayloadHash; }
+    public void setLinkingPayloadHash(String value) { linkingPayloadHash = value; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
     private Instant updatedAt;
